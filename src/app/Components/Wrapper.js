@@ -59,6 +59,7 @@ import { resetPostHog } from "@/app/Components/PostHogProvider";
 import { MobileHeader, MobileMenu, MobileTabBar } from "@/app/Components/mobile/MobileShell";
 import UsageBeacon from "@/app/Components/UsageBeacon";
 import { appHref } from "@/app/Components/mobile/apps";
+import RouteFinder from "@/app/Components/RouteFinder";
 
 // Normalize ids (ObjectId / string)
 const toId = (v) =>
@@ -309,6 +310,8 @@ export default function Wrapper({ children }) {
 
   return (
     <div className="flex h-[calc(100dvh-var(--push-banner-h,0px))] bg-background">
+      {/* Ctrl+K / ⌘K: go to any page the user may open (no button: shortcut only) */}
+      {user?.business && user?.user && <RouteFinder />}
       {/* Desktop Sidebar */}
       <div className="hidden lg:flex w-64 shrink-0 border-r bg-card flex-col">
         {/* Logo */}
