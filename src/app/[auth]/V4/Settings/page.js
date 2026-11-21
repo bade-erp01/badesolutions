@@ -21,7 +21,7 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import moment from "moment";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import {
   ErrorMessage,
   SuccessToast,
@@ -69,11 +69,12 @@ export default function SettingsPage({
   // Determine user role
   const isAdmin = userData?.user?.isAdmin === true;
   const isHRM = userData?.user?.isHRM === true;
-  // ?tab=email (e.g. from the "your email account isn't sending" notification) opens that tab
+  // ?tab=email (e.g. from the "your email account isn't sending" notification, or the Ctrl+K
+  // page finder) opens that tab, also when the page is already open
+  const tabParam = useSearchParams().get("tab");
   useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get("tab");
-    if (tab && ["general", "users", "notifications", "delivery", "cancellations", "pricelists", "email", "nrs", "payments", "audit", "App"].includes(tab)) setActiveTab(tab);
-  }, []);
+    if (tabParam && ["general", "users", "notifications", "delivery", "cancellations", "pricelists", "email", "nrs", "birthdays", "payments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
+  }, [tabParam]);
   const [users] = useState(
     userList?.data?.filter((user) => user.isDev !== true) || [],
   );
