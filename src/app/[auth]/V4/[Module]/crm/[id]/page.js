@@ -673,6 +673,24 @@ export default function CustomerForm({
                     className={inputCls}
                   />
                 </div>
+                {/* optional: birthday wishes by email, when the business has them on (Settings) */}
+                <div className="space-y-1.5 min-w-0">
+                  <label htmlFor="dateOfBirth" className={labelCls}>
+                    Date of birth <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+                  </label>
+                  <input
+                    id="dateOfBirth"
+                    name="dateOfBirth"
+                    type="date"
+                    max={new Date().toISOString().slice(0, 10)}
+                    value={formData.dateOfBirth || ""}
+                    onChange={handleChange}
+                    className={inputCls}
+                  />
+                  {cust.birthdayWishedOn && (
+                    <p className="text-xs text-muted-foreground">Last birthday email: {cust.birthdayWishedOn}</p>
+                  )}
+                </div>
               </div>
             </div>
 

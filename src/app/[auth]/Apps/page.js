@@ -9,7 +9,7 @@ import {
   ErrorMessage,
   AppDescription,
 } from "../../../../Functions/Mics";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -124,6 +124,7 @@ const ModulesPage = ({ userInfo }) => {
 
 const ModuleCard = ({ item, userInfo }) => {
   const router = useRouter();
+  const params = useParams();
   const [expanded, setExpanded] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -146,6 +147,7 @@ const ModuleCard = ({ item, userInfo }) => {
       const request = await api.post("/api/Payment_Collection", module);
 
       const response = request.data;
+      if (!request.ok) throw new Error(response?.error || request.error || "Something went wrong...Please try again");
       if (!response) throw new Error(request.error);
 
       if (response.error) {
@@ -158,14 +160,17 @@ const ModuleCard = ({ item, userInfo }) => {
         window.location.href = target;
       }
     } catch (err) {
-      console.log(err.message);
-      ErrorMessage(`Something went wrong...Please try again`);
+      ErrorMessage(err.message || "Something went wrong...Please try again");
     } finally {
       setIsLoading(false);
     }
   };
 
   if (!isMounted) return null;
+
+  // a module that comes only with a higher plan (Accounting: Standard) isn't sold to a lower one
+  const plan = userInfo?.business?.subscriptionplan?.trim();
+  const needsPlan = item.onlyOnPlan && plan && plan !== item.onlyOnPlan ? item.onlyOnPlan : null;
 
   return (
     <Card className="group relative overflow-hidden border-slate-200 hover:border-slate-300 transition-all duration-300 hover:shadow-xl md:hover:scale-105 animate__animated animate__fadeInUp animate__faster">
@@ -297,14 +302,19 @@ const ModuleCard = ({ item, userInfo }) => {
             {/* catalogue: comingSoon / purchasable: false → listed, but not on sale */}
             <Button
               onClick={() => handlePayment(item)}
-              disabled={isLoading || item.purchasable === false || item.comingSoon}
+              disabled={isLoading || item.purchasable === false || item.comingSoon || Boolean(needsPlan)}
               className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-6 text-base disabled:bg-slate-300 disabled:text-slate-600"
             >
-              {item.comingSoon ? "Coming soon" : item.purchasable === false ? "Not available to buy" : isLoading ? "Processing..." : "Start Your Experience"}
+              {needsPlan ? `Comes with the ${needsPlan} plan` : item.comingSoon ? "Coming soon" : item.purchasable === false ? "Not available to buy" : isLoading ? "Processing..." : "Start Your Experience"}
             </Button>
 
             {/* how the app works: catalogue videoUrl, YouTube until each app has its own video */}
-            {!item.comingSoon && item.purchasable !== false && <WatchVideo url={item.videoUrl} name={item.Name} />}
+            {needsPlan && (
+              <Button variant="outline" className="w-full border-slate-300" onClick={() => router.push(`/${params?.auth || "auth"}/V4/Settings`)}>
+                Upgrade to {needsPlan}
+              </Button>
+            )}
+            {!needsPlan && !item.comingSoon && item.purchasable !== false && <WatchVideo url={item.videoUrl} name={item.Name} />}
           </>
         )}
 

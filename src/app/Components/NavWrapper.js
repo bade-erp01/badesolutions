@@ -499,16 +499,33 @@ export function DialogDemo({ userData }) {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="ContactPerson">Contact Person</Label>
-              <Input
-                required
-                id="ContactPerson"
-                name="ContactPerson"
-                placeholder="John Doe"
-                value={formData.ContactPerson || ""}
-                onChange={handleChange}
-              />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="ContactPerson">Contact Person</Label>
+                <Input
+                  required
+                  id="ContactPerson"
+                  name="ContactPerson"
+                  placeholder="John Doe"
+                  value={formData.ContactPerson || ""}
+                  onChange={handleChange}
+                />
+              </div>
+
+              {/* optional: birthday wishes by email, when the business has them on */}
+              <div className="space-y-2">
+                <Label htmlFor="dateOfBirth">
+                  Date of birth <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+                </Label>
+                <Input
+                  id="dateOfBirth"
+                  name="dateOfBirth"
+                  type="date"
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={formData.dateOfBirth || ""}
+                  onChange={handleChange}
+                />
+              </div>
             </div>
 
             <div className="space-y-2">

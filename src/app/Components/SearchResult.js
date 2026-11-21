@@ -36,6 +36,14 @@ const SearchCard = ({ data, module, UserData, selected, onToggle, showCheckbox }
         normalizedModule = "credit-note";
         setLink(`/${Path.auth}/V4/${Path.searchProduct}/accounting/credit-note/credit-note/${Encrypt(data._id)}`);
         break;
+      case "helpdesk":
+        // a ticket opens in the Help Desk app (plain id, as the app's links use)
+        setLink(`/${Path.auth}/V4/Helpdesk/Helpdesk?ticket=${data._id}`);
+        return;
+      case "pos":
+        // a POS sale is an invoice: open it in Sales
+        setLink(`/${Path.auth}/V4/Sales/Sales/${Encrypt(data._id)}`);
+        return;
       case "product-transfer":
         normalizedModule = "product-transfer";
         setLink(`/${Path.auth}/V4/transfer/transfer/${Encrypt(data._id)}`);
@@ -63,6 +71,9 @@ const SearchCard = ({ data, module, UserData, selected, onToggle, showCheckbox }
 
   // Optimized title selection
   const titleCandidates = [
+    data.TicketId ? `${data.TicketId} · ${data.subject || data.customerId?.Username || ""}` : "",
+    data.contractNumber && data.title ? `${data.contractNumber} · ${data.title}` : "",
+    data.title,
     data.firstName,
     data.Name,
     data.WHName,
@@ -84,6 +95,8 @@ const SearchCard = ({ data, module, UserData, selected, onToggle, showCheckbox }
 
   // Optimized subtitle selection
   const subtitleCandidates = [
+    data.TicketId ? [data.status, data.SLA, data.customerId?.Username].filter(Boolean).join(" · ") : "",
+    data.contractNumber || (data.title && data.customerId?.Username) ? [data.customerId?.Username, data.status].filter(Boolean).join(" · ") : "",
     data.CustomerCode,
     data.Email,
     data.billStatus,

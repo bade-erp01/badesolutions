@@ -273,6 +273,9 @@ function AddLeadSheet({ open, onClose, userData }) {
         <Field label="Email (optional)">
           <Input type="email" name="Email" value={form.Email || ""} onChange={set} placeholder="company@example.com" inputMode="email" />
         </Field>
+        <Field label="Contact's date of birth (optional)" hint="For a birthday email (the customer needs an email), if the business has them on.">
+          <Input type="date" name="dateOfBirth" value={form.dateOfBirth || ""} onChange={set} max={new Date().toISOString().slice(0, 10)} />
+        </Field>
         <Field label="Office address" hint={locating ? "Finding your address…" : form.latitude ? "Location saved with the lead." : ""}>
           <Textarea required name="billingAddress" value={form.billingAddress || ""} onChange={set} placeholder="Street, area, city" className="resize-none" />
         </Field>

@@ -425,7 +425,7 @@ export default function BusinessSetup() {
                               <>
                                 {o.monthly > 0 ? `${naira(o.monthly)}/month` : ""}
                                 {o.unit ? `${o.monthly > 0 ? " + " : ""}${naira(o.unit.monthly)} per ${o.unit.name}${o.monthly > 0 ? "" : "/month"}` : ""}
-                                {o.smsPrice ? ` · SMS ${naira(o.smsPrice)} each from your SMS credit` : ""}
+                                
                               </>
                             ) : (
                               <span className="text-muted-foreground">Price to be confirmed</span>

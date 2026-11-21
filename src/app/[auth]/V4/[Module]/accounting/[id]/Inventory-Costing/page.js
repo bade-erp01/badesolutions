@@ -54,6 +54,8 @@ export default function InventoryCosting() {
   const [status, setStatus] = useState(null);
   const [closed, setClosed] = useState("");
   const [error, setError] = useState("");
+  // stock rows switching on can't take (part of a piece), with what is wrong and how to fix each
+  const [issues, setIssues] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [preview, setPreview] = useState(null);
@@ -111,10 +113,12 @@ export default function InventoryCosting() {
   const action = async (name, path, body, after) => {
     setBusy(name);
     setError("");
+    setIssues(null);
     const r = await api.post(path, body ?? {}, { headers: { "Idempotency-Key": key() } });
     setBusy("");
     if (!r.ok) {
       setError(r.error);
+      setIssues(Array.isArray(r.data?.details?.issues) ? r.data.details.issues : null);
       return null;
     }
     if (r.data?.message) SuccessToast(r.data.message);
@@ -228,6 +232,43 @@ export default function InventoryCosting() {
           <p className="text-sm text-red-600" role="alert">
             {error}
           </p>
+        )}
+
+        {issues?.length > 0 && (
+          <div className="rounded-lg border border-red-200 bg-red-50/60 p-4 dark:border-red-900 dark:bg-red-950/30">
+            <p className="mb-3 text-sm font-semibold">
+              {issues.length} product{issues.length === 1 ? "" : "s"} to correct before switching on
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-left text-xs text-muted-foreground">
+                    <th className="py-2 pr-3 font-medium">Product</th>
+                    <th className="py-2 pr-3 font-medium">Warehouse</th>
+                    <th className="py-2 pr-3 font-medium">Stock now</th>
+                    <th className="py-2 pr-3 font-medium">Pieces per carton</th>
+                    <th className="py-2 pr-3 font-medium">Problem</th>
+                    <th className="py-2 font-medium">How to fix it</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {issues.map((it) => (
+                    <tr key={it.stockRowId} className="border-b align-top last:border-0">
+                      <td className="py-2 pr-3 font-medium">{it.product}</td>
+                      <td className="py-2 pr-3">{it.warehouse || "—"}</td>
+                      <td className="py-2 pr-3 whitespace-nowrap">
+                        {it.stock?.cartons} ctn{it.stock?.rolls ? `, ${it.stock.rolls} roll` : ""}, {it.stock?.pieces} pcs
+                        <span className="block text-xs text-muted-foreground">= {it.totalPieces} pieces</span>
+                      </td>
+                      <td className="py-2 pr-3">{it.piecesPerCarton}</td>
+                      <td className="py-2 pr-3">{it.problem}</td>
+                      <td className="py-2">{it.fix}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         )}
 
         {closed && (
