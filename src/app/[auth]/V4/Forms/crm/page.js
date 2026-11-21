@@ -201,6 +201,22 @@ export default function NewCustomerForm({
                   {errors.Email && <p className="text-red-500 text-xs mt-1">{errors.Email}</p>}
                 </div>
 
+                {/* Date of birth (optional): birthday wishes by email, when the business has them on */}
+                <div className="space-y-2">
+                  <Label htmlFor="dateOfBirth" className="text-sm font-semibold">
+                    Date of birth <span className="text-xs font-normal text-gray-500">(optional)</span>
+                  </Label>
+                  <Input
+                    id="dateOfBirth"
+                    name="dateOfBirth"
+                    type="date"
+                    value={formData.dateOfBirth || ""}
+                    max={new Date().toISOString().slice(0, 10)}
+                    onChange={handleChange}
+                  />
+                  <p className="text-xs text-gray-500">Used to send the customer a birthday email (they need an email address), if birthday messages are on in Settings.</p>
+                </div>
+
                 {/* Start Balance */}
                 <div className="space-y-2">
                   <Label htmlFor="Debt" className="text-sm font-semibold">

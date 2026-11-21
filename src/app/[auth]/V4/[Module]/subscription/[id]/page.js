@@ -4,44 +4,8 @@
 // several plans). Backend: controllers/subscriptions.js.
 
 import React, { useState, useEffect, useMemo, Suspense } from "react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardFooter,
-} from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Modal, btn, badge, cardCls, cardHeaderCls, cardTitleCls, cardContentCls, inputCls, selectCls, textareaCls, labelCls, checkboxCls, tableCls, theadRowCls, thCls, trCls, tdCls } from "../plainUi";
 import SuspenenseFallBack from "@/app/Components/SuspenenseFallBack";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -272,160 +236,148 @@ export default function Page({ data, subscribers }) {
   return (
     <Suspense fallback={<SuspenenseFallBack pagedata={`${formData.title}`} />}>
       <div className="space-y-6">
-        <Card>
-          <CardHeader className="pb-4">
+        <div className={cardCls}>
+          <div className={`${cardHeaderCls} pb-4`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-xl min-w-0 break-words">{data.title}</CardTitle>
-              <Badge variant={data.status === "active" ? "default" : "secondary"}>{data.status}</Badge>
+              <h2 className={`${cardTitleCls} text-xl min-w-0 break-words`}>{data.title}</h2>
+              <span className={badge(data.status === "active" ? "default" : "secondary")}>{data.status}</span>
             </div>
-          </CardHeader>
+          </div>
 
           <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-8">
+            <div className={`${cardContentCls} space-y-8`}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="title">Title</Label>
-                  <Input id="title" name="title" value={formData.title} onChange={handleChange} required maxLength={120} />
+                  <label htmlFor="title" className={labelCls}>Title</label>
+                  <input id="title" name="title" value={formData.title} onChange={handleChange} required maxLength={120} className={inputCls} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="plan">Bills every</Label>
-                  <Select value={formData.plan} onValueChange={(v) => set("plan", v)}>
-                    <SelectTrigger id="plan"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="monthly">Month</SelectItem>
-                      <SelectItem value="quarterly">Quarter (3 months)</SelectItem>
-                      <SelectItem value="yearly">Year</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <label htmlFor="plan" className={labelCls}>Bills every</label>
+                  <select id="plan" value={formData.plan} onChange={(e) => set("plan", e.target.value)} className={selectCls}>
+                    <option value="monthly">Month</option>
+                    <option value="quarterly">Quarter (3 months)</option>
+                    <option value="yearly">Year</option>
+                  </select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="fee">Fee per period, before VAT (₦)</Label>
-                  <Input id="fee" name="fee" type="number" min={0} step="0.01" value={formData.fee} onChange={handleChange} required />
+                  <label htmlFor="fee" className={labelCls}>Fee per period, before VAT (₦)</label>
+                  <input id="fee" name="fee" type="number" min={0} step="0.01" value={formData.fee} onChange={handleChange} required className={inputCls} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="vatRate">VAT (%)</Label>
-                  <Input id="vatRate" name="vatRate" type="number" min={0} max={100} step="0.01" value={formData.vatRate} onChange={handleChange} />
+                  <label htmlFor="vatRate" className={labelCls}>VAT (%)</label>
+                  <input id="vatRate" name="vatRate" type="number" min={0} max={100} step="0.01" value={formData.vatRate} onChange={handleChange} className={inputCls} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="status">Status</Label>
-                  <Select value={formData.status} onValueChange={(v) => set("status", v)}>
-                    <SelectTrigger id="status"><SelectValue placeholder="Select status" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="pending">Pending review</SelectItem>
-                      <SelectItem value="active">Active</SelectItem>
-                      <SelectItem value="inactive">Inactive (no new customers)</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
-                      <SelectItem value="cancelled">Cancelled</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <label htmlFor="status" className={labelCls}>Status</label>
+                  <select id="status" value={formData.status} onChange={(e) => set("status", e.target.value)} className={selectCls}>
+                    <option value="pending">Pending review</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive (no new customers)</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="completionDate">Duration (months)</Label>
-                  <Input id="completionDate" name="completionDate" type="number" min={1} value={formData.completionDate} onChange={handleChange} required />
+                  <label htmlFor="completionDate" className={labelCls}>Duration (months)</label>
+                  <input id="completionDate" name="completionDate" type="number" min={1} value={formData.completionDate} onChange={handleChange} required className={inputCls} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="billingDay">Billing day of the month (optional)</Label>
-                  <Input id="billingDay" name="billingDay" type="number" min={1} max={28} placeholder="Same day as the start" value={formData.billingDay} onChange={handleChange} />
+                  <label htmlFor="billingDay" className={labelCls}>Billing day of the month (optional)</label>
+                  <input id="billingDay" name="billingDay" type="number" min={1} max={28} placeholder="Same day as the start" value={formData.billingDay} onChange={handleChange} className={inputCls} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="trialDays">Free trial (days)</Label>
-                  <Input id="trialDays" name="trialDays" type="number" min={0} max={365} value={formData.trialDays} onChange={handleChange} />
+                  <label htmlFor="trialDays" className={labelCls}>Free trial (days)</label>
+                  <input id="trialDays" name="trialDays" type="number" min={0} max={365} value={formData.trialDays} onChange={handleChange} className={inputCls} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="graceDays">Days to pay before overdue</Label>
-                  <Input id="graceDays" name="graceDays" type="number" min={0} max={90} value={formData.graceDays} onChange={handleChange} />
+                  <label htmlFor="graceDays" className={labelCls}>Days to pay before overdue</label>
+                  <input id="graceDays" name="graceDays" type="number" min={0} max={90} value={formData.graceDays} onChange={handleChange} className={inputCls} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="suspendAfterDays">Pause after this many days overdue (0 = never)</Label>
-                  <Input id="suspendAfterDays" name="suspendAfterDays" type="number" min={0} max={365} value={formData.suspendAfterDays} onChange={handleChange} />
+                  <label htmlFor="suspendAfterDays" className={labelCls}>Pause after this many days overdue (0 = never)</label>
+                  <input id="suspendAfterDays" name="suspendAfterDays" type="number" min={0} max={365} value={formData.suspendAfterDays} onChange={handleChange} className={inputCls} />
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="whId">Invoice from (warehouse)</Label>
-                  <Select value={formData.whId} onValueChange={(v) => set("whId", v)}>
-                    <SelectTrigger id="whId"><SelectValue placeholder="First warehouse" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={FIRST_WAREHOUSE}>First warehouse</SelectItem>
-                      {warehouses.map((w) => (
-                        <SelectItem key={w._id} value={String(w._id)}>{w.WHName || w.InvoiceNo || String(w._id).slice(-6)}</SelectItem>
+                  <label htmlFor="whId" className={labelCls}>Invoice from (warehouse)</label>
+                  <select id="whId" value={formData.whId} onChange={(e) => set("whId", e.target.value)} className={selectCls}>
+                    <option value={FIRST_WAREHOUSE}>First warehouse</option>
+                    {warehouses.map((w) => (
+                        <option key={w._id} value={String(w._id)}>{w.WHName || w.InvoiceNo || String(w._id).slice(-6)}</option>
                       ))}
-                    </SelectContent>
-                  </Select>
+                  </select>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="contractId">Contract</Label>
-                  <Select value={formData.contractId} onValueChange={(v) => set("contractId", v)}>
-                    <SelectTrigger id="contractId"><SelectValue placeholder="No contract" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_CONTRACT}>No contract</SelectItem>
-                      {contracts.map((c) => (
-                        <SelectItem key={c._id} value={String(c._id)}>{c.title || c.customerId?.Username || String(c._id).slice(-6)}</SelectItem>
+                  <label htmlFor="contractId" className={labelCls}>Contract</label>
+                  <select id="contractId" value={formData.contractId} onChange={(e) => set("contractId", e.target.value)} className={selectCls}>
+                    <option value={NO_CONTRACT}>No contract</option>
+                    {contracts.map((c) => (
+                        <option key={c._id} value={String(c._id)}>{c.title || c.customerId?.Username || String(c._id).slice(-6)}</option>
                       ))}
-                    </SelectContent>
-                  </Select>
+                  </select>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea id="description" name="description" value={formData.description} onChange={handleChange} rows={4} maxLength={2000} />
+                <label htmlFor="description" className={labelCls}>Description</label>
+                <textarea id="description" name="description" value={formData.description} onChange={handleChange} rows={4} maxLength={2000} className={textareaCls} />
               </div>
 
-              <Separator />
+              <hr className="border-border" />
 
               <div className="space-y-4">
-                <Label className="text-base font-semibold">Settings</Label>
+                <p className="text-base font-semibold">Settings</p>
                 <div className="flex items-center space-x-3">
                   <Switch id="autoRenew" checked={formData.autoRenew} onCheckedChange={(c) => set("autoRenew", c)} />
-                  <Label htmlFor="autoRenew">Renew automatically at the end of the duration</Label>
+                  <label htmlFor="autoRenew" className={labelCls}>Renew automatically at the end of the duration</label>
                 </div>
                 <div className="flex items-center space-x-3">
                   <Switch id="autoCharge" checked={formData.autoCharge} onCheckedChange={(c) => set("autoCharge", c)} />
-                  <Label htmlFor="autoCharge">Charge a customer&apos;s saved card on each invoice (only customers who saved their card when paying online)</Label>
+                  <label htmlFor="autoCharge" className={labelCls}>Charge a customer&apos;s saved card on each invoice (only customers who saved their card when paying online)</label>
                 </div>
                 <div className="flex items-center space-x-3">
                   <Switch id="Sms" checked={formData.Sms} onCheckedChange={(c) => set("Sms", c)} />
-                  <Label htmlFor="Sms">Also send notices by SMS (₦8 per SMS from your SMS credit; skipped when the credit is used up)</Label>
+                  <label htmlFor="Sms" className={labelCls}>Also send notices by SMS (through your Termii account: Settings → Notifications; skipped when it isn't connected)</label>
                 </div>
                 <div className="flex items-center space-x-3">
                   <Switch id="generatDebit" checked={formData.generatDebit} onCheckedChange={(c) => set("generatDebit", c)} />
-                  <Label htmlFor="generatDebit">Generate a debit receipt when a subscription is billed</Label>
+                  <label htmlFor="generatDebit" className={labelCls}>Generate a debit receipt when a subscription is billed</label>
                 </div>
                 <div className="mt-4 pt-4 border-t border-border bg-amber-50 dark:bg-amber-950/30 rounded-lg p-4">
                   <div className="flex items-start gap-3">
                     <Switch id="Whatsapp" checked={formData.Whatsapp} onCheckedChange={(c) => set("Whatsapp", c)} className="mt-0.5" />
                     <div className="text-sm">
-                      <Label htmlFor="Whatsapp" className="font-medium text-amber-700 dark:text-amber-400">Send credit receipt via WhatsApp</Label>
+                      <label htmlFor="Whatsapp" className={`${labelCls} font-medium text-amber-700 dark:text-amber-400`}>Send credit receipt via WhatsApp</label>
                       <p className="text-amber-600/80 dark:text-amber-500 mt-1">This service may attract extra charges.</p>
                     </div>
                   </div>
                 </div>
               </div>
-            </CardContent>
+            </div>
 
-            <CardFooter className="flex flex-wrap justify-end gap-3 border-t pt-6">
-              <Button type="button" variant="outline" onClick={() => setFormData(formFrom(data))} disabled={saving}>Undo changes</Button>
-              <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save changes"}</Button>
-            </CardFooter>
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t p-6">
+              <button type="button" className={btn("outline")} onClick={() => setFormData(formFrom(data))} disabled={saving}>Undo changes</button>
+              <button type="submit" className={btn()} disabled={saving}>{saving ? "Saving…" : "Save changes"}</button>
+            </div>
           </form>
-        </Card>
+        </div>
 
         {/* ── Subscribers ── */}
-        <Card>
-          <CardHeader className="pb-3">
+        <div className={cardCls}>
+          <div className={`${cardHeaderCls} pb-3`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <CardTitle className="text-lg">Subscribers</CardTitle>
+                <h3 className={`${cardTitleCls} text-lg`}>Subscribers</h3>
                 <p className="text-sm text-muted-foreground mt-1">
                   {current.length} on this plan · {naira(monthlyValue)} per {data.plan === "yearly" ? "year" : data.plan === "quarterly" ? "quarter" : "month"} from active subscribers
                 </p>
@@ -433,16 +385,16 @@ export default function Page({ data, subscribers }) {
               <div className="flex flex-wrap items-center gap-3">
                 {cancelledCount > 0 && (
                   <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Checkbox checked={showCancelled} onCheckedChange={(c) => setShowCancelled(Boolean(c))} />
+                    <input type="checkbox" className={checkboxCls} checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} />
                     Show cancelled ({cancelledCount})
                   </label>
                 )}
-                <Button type="button" variant="outline" onClick={runBilling} disabled={running}>
+                <button type="button" className={btn("outline")} onClick={runBilling} disabled={running}>
                   {running ? "Billing…" : "Run billing now"}
-                </Button>
-                <Button type="button" onClick={openAdd} disabled={!open} title={open ? "" : "Only pending or active plans take new customers"}>
+                </button>
+                <button type="button" className={btn()} onClick={openAdd} disabled={!open} title={open ? "" : "Only pending or active plans take new customers"}>
                   Add customers
-                </Button>
+                </button>
               </div>
             </div>
             {billingRun && (
@@ -457,30 +409,30 @@ export default function Page({ data, subscribers }) {
                 ))}
               </div>
             )}
-          </CardHeader>
-          <CardContent className="p-0 overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Started</TableHead>
-                  <TableHead>Next bill</TableHead>
-                  <TableHead>Last invoice</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
-                  <TableHead className="text-right">Outstanding</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+          </div>
+          <div className="overflow-x-auto">
+            <table className={tableCls}>
+              <thead>
+                <tr className={theadRowCls}>
+                  <th className={thCls}>Customer</th>
+                  <th className={thCls}>Status</th>
+                  <th className={thCls}>Started</th>
+                  <th className={thCls}>Next bill</th>
+                  <th className={thCls}>Last invoice</th>
+                  <th className={`${thCls} text-right`}>Price</th>
+                  <th className={`${thCls} text-right`}>Outstanding</th>
+                  <th className={`${thCls} text-right`}>Actions</th>
+                </tr>
+              </thead>
+              <tbody className="[&_tr:last-child]:border-0">
                 {visible.length > 0 ? (
                   <>
                     {visible.map((row) => {
                       const e = row.enrolment;
                       const busy = busyRow === row._id;
                       return (
-                        <TableRow key={row._id}>
-                          <TableCell className="font-medium">
+                        <tr key={row._id} className={trCls}>
+                          <td className={`${tdCls} font-medium`}>
                             <Link className="text-indigo-600 hover:underline" href={`/${path.auth}/V4/crm/crm/${row._id}`}>
                               {row.Username ?? "—"}
                             </Link>
@@ -491,79 +443,79 @@ export default function Page({ data, subscribers }) {
                                 <button type="button" className="text-destructive hover:underline" onClick={() => removeCard(row)}>remove</button>
                               </div>
                             )}
-                          </TableCell>
-                          <TableCell>
+                          </td>
+                          <td className={tdCls}>
                             {e ? (
                               <div className="flex flex-col gap-1">
-                                <Badge variant={STATUS_STYLE[e.status] || "secondary"}>{STATUS_LABEL[e.status] || e.status}</Badge>
+                                <span className={badge(STATUS_STYLE[e.status] || "secondary")}>{STATUS_LABEL[e.status] || e.status}</span>
                                 {e.cancelAtPeriodEnd && e.status !== "cancelled" && <span className="text-xs text-muted-foreground">Ends {e.nextBillDate}</span>}
                               </div>
                             ) : (
                               "—"
                             )}
-                          </TableCell>
-                          <TableCell>{e?.startDate || "—"}</TableCell>
-                          <TableCell>{e && e.status !== "cancelled" && e.status !== "paused" ? e.nextBillDate || "—" : "—"}</TableCell>
-                          <TableCell>
+                          </td>
+                          <td className={tdCls}>{e?.startDate || "—"}</td>
+                          <td className={tdCls}>{e && e.status !== "cancelled" && e.status !== "paused" ? e.nextBillDate || "—" : "—"}</td>
+                          <td className={tdCls}>
                             {e?.lastBillRef ? (
                               <span className="whitespace-nowrap">{e.lastBillRef}<span className="block text-xs text-muted-foreground">{e.lastBilledOn}</span></span>
                             ) : "—"}
                             {e?.billingIssue && <span className="block text-xs text-destructive max-w-[16rem]">{e.billingIssue}</span>}
-                          </TableCell>
-                          <TableCell className="text-right">
+                          </td>
+                          <td className={`${tdCls} text-right`}>
                             {e ? `${naira(e.price ?? data.fee)}${Number(e.quantity) > 1 ? ` × ${e.quantity}` : ""}` : "—"}
-                          </TableCell>
-                          <TableCell className="text-right">{naira(row.Debt)}</TableCell>
-                          <TableCell className="text-right">
+                          </td>
+                          <td className={`${tdCls} text-right`}>{naira(row.Debt)}</td>
+                          <td className={`${tdCls} text-right`}>
                             <div className="flex flex-wrap justify-end gap-2">
                               {e?.lastBillId && Number(row.Debt) > 0 && (
-                                <Button size="sm" variant="outline" disabled={busy} onClick={() => copyPayLink(e.lastBillId)}>Pay link</Button>
+                                <button type="button" className={btn("outline", "sm")} disabled={busy} onClick={() => copyPayLink(e.lastBillId)}>Pay link</button>
                               )}
                               {e && ["trial", "active", "past_due"].includes(e.status) && (
-                                <Button size="sm" variant="outline" disabled={busy} onClick={() => act(row, "pause")}>Pause</Button>
+                                <button type="button" className={btn("outline", "sm")} disabled={busy} onClick={() => act(row, "pause")}>Pause</button>
                               )}
                               {e?.status === "paused" && (
-                                <Button size="sm" variant="outline" disabled={busy} onClick={() => act(row, "resume")}>Resume</Button>
+                                <button type="button" className={btn("outline", "sm")} disabled={busy} onClick={() => act(row, "resume")}>Resume</button>
                               )}
                               {e && e.status !== "cancelled" && !e.cancelAtPeriodEnd && (
-                                <Button size="sm" variant="outline" disabled={busy} onClick={() => act(row, "cancel", "period_end")}>End at period end</Button>
+                                <button type="button" className={btn("outline", "sm")} disabled={busy} onClick={() => act(row, "cancel", "period_end")}>End at period end</button>
                               )}
                               {e?.cancelAtPeriodEnd && e.status !== "cancelled" && (
-                                <Button size="sm" variant="outline" disabled={busy} onClick={() => act(row, "reinstate")}>Keep going</Button>
+                                <button type="button" className={btn("outline", "sm")} disabled={busy} onClick={() => act(row, "reinstate")}>Keep going</button>
                               )}
                               {e && e.status !== "cancelled" && (
-                                <Button size="sm" variant="destructive" disabled={busy} onClick={() => act(row, "cancel", "now")}>Cancel now</Button>
+                                <button type="button" className={btn("destructive", "sm")} disabled={busy} onClick={() => act(row, "cancel", "now")}>Cancel now</button>
                               )}
                             </div>
-                          </TableCell>
-                        </TableRow>
+                          </td>
+                        </tr>
                       );
                     })}
-                    <TableRow className="bg-muted/50 font-medium">
-                      <TableCell colSpan={6}>Total outstanding</TableCell>
-                      <TableCell className="text-right">
-                        <Badge variant={totalDebt > 0 ? "destructive" : "secondary"}>{naira(totalDebt)}</Badge>
-                      </TableCell>
-                      <TableCell />
-                    </TableRow>
+                    <tr className="border-b bg-muted/50 font-medium">
+                      <td colSpan={6} className={tdCls}>Total outstanding</td>
+                      <td className={`${tdCls} text-right`}>
+                        <span className={badge(totalDebt > 0 ? "destructive" : "secondary")}>{naira(totalDebt)}</span>
+                      </td>
+                      <td className={tdCls} />
+                    </tr>
                   </>
                 ) : (
-                  <TableRow>
-                    <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                  <tr className={theadRowCls}>
+                    <td colSpan={8} className={`${tdCls} h-24 text-center text-muted-foreground`}>
                       No customers on this plan yet. Use “Add customers”.
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
         {/* ── Activity ── */}
-        <Card>
-          <CardContent className="pt-6 space-y-4">
+        <div className={cardCls}>
+          <div className={`${cardContentCls} pt-6 space-y-4`}>
             <div className="space-y-2">
-              <Label>Activity log</Label>
+              <p className={labelCls}>Activity log</p>
               <div className="rounded-md border bg-muted/40 p-4 space-y-1.5">
                 {data.activityLog?.length > 0 ? (
                   data.activityLog.map((log, index) => (
@@ -579,25 +531,33 @@ export default function Page({ data, subscribers }) {
               <div><span className="font-medium text-foreground">Created:</span> {lagosTime(data.createdAt)}</div>
               <div><span className="font-medium text-foreground">Updated:</span> {lagosTime(data.updatedAt)}</div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Dialog open={addOpen} onOpenChange={setAddOpen}>
-          <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Add customers to {data.title}</DialogTitle>
-              <DialogDescription>
-                Pick the customers to put on this plan. Customers already on it are not listed. The first bill is on the start date{data.trialDays ? ` after a ${data.trialDays}-day trial` : ""}{data.billingDay ? `, on the ${data.billingDay}th of the month` : ""}.
-              </DialogDescription>
-            </DialogHeader>
+        <Modal
+          open={addOpen}
+          onClose={() => setAddOpen(false)}
+          busy={adding}
+          className="sm:max-w-lg"
+          title={`Add customers to ${data.title}`}
+          description={`Pick the customers to put on this plan. Customers already on it are not listed. The first bill is on the start date${data.trialDays ? ` after a ${data.trialDays}-day trial` : ""}${data.billingDay ? `, on the ${data.billingDay}th of the month` : ""}.`}
+          footer={
+            <>
+              <button type="button" className={btn("outline")} onClick={() => setAddOpen(false)} disabled={adding}>Close</button>
+              <button type="button" className={btn()} onClick={addPicked} disabled={adding || !picked.size || picked.size > 100 || !startDate}>
+                {adding ? "Adding…" : `Add ${picked.size || ""} customer${picked.size === 1 ? "" : "s"}`}
+              </button>
+            </>
+          }
+        >
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="startDate">Start date</Label>
-                <Input id="startDate" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <label htmlFor="startDate" className={labelCls}>Start date</label>
+                <input id="startDate" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="customerSearch">Customers</Label>
-                <Input id="customerSearch" placeholder="Search name, code, phone or email" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <label htmlFor="customerSearch" className={labelCls}>Customers</label>
+                <input id="customerSearch" placeholder="Search name, code, phone or email" value={search} onChange={(e) => setSearch(e.target.value)} className={inputCls} />
                 <div className="max-h-72 overflow-y-auto rounded-md border divide-y">
                   {allCustomers === null ? (
                     <p className="p-3 text-sm text-muted-foreground">Loading customers…</p>
@@ -606,7 +566,7 @@ export default function Page({ data, subscribers }) {
                   ) : (
                     candidates.map((c) => (
                       <label key={c._id} className="flex items-center gap-3 p-2.5 text-sm cursor-pointer hover:bg-muted/50">
-                        <Checkbox checked={picked.has(String(c._id))} onCheckedChange={() => toggle(String(c._id))} />
+                        <input type="checkbox" className={checkboxCls} checked={picked.has(String(c._id))} onChange={() => toggle(String(c._id))} />
                         <span className="flex-1 min-w-0">
                           <span className="font-medium">{c.Username}</span>
                           <span className="block text-xs text-muted-foreground truncate">{[c.CustomerCode, c.phone].filter(Boolean).join(" · ")}</span>
@@ -618,14 +578,7 @@ export default function Page({ data, subscribers }) {
                 <p className="text-xs text-muted-foreground">{picked.size} selected (up to 100 at a time)</p>
               </div>
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setAddOpen(false)} disabled={adding}>Close</Button>
-              <Button onClick={addPicked} disabled={adding || !picked.size || picked.size > 100 || !startDate}>
-                {adding ? "Adding…" : `Add ${picked.size || ""} customer${picked.size === 1 ? "" : "s"}`}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        </Modal>
       </div>
     </Suspense>
   );

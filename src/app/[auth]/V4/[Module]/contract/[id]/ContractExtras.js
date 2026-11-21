@@ -146,7 +146,7 @@ export default function ContractExtras({ contractId }) {
               <div className="space-y-2">
                 <label className="flex items-center gap-2"><input type="checkbox" checked={form.autoCharge} onChange={(e) => setForm({ ...form, autoCharge: e.target.checked })} /> Charge the customer&apos;s saved card on each due date</label>
                 <label className="flex items-center gap-2"><input type="checkbox" checked={form.Whatsapp} onChange={(e) => setForm({ ...form, Whatsapp: e.target.checked })} /> Also remind by WhatsApp</label>
-                <label className="flex items-center gap-2"><input type="checkbox" checked={form.Sms} onChange={(e) => setForm({ ...form, Sms: e.target.checked })} /> Also remind by SMS (₦8 each from your SMS credit)</label>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={form.Sms} onChange={(e) => setForm({ ...form, Sms: e.target.checked })} /> Also remind by SMS (through your Termii account: Settings → Notifications)</label>
               </div>
               <div className="flex gap-2">
                 <button className={primary} disabled={busy !== ""} onClick={saveSchedule}>{busy === "schedule" ? "Saving…" : s && s.enabled ? "Save changes" : "Start the schedule"}</button>

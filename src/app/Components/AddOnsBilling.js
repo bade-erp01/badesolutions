@@ -1,14 +1,13 @@
 "use client";
 
-// Monthly add-on apps and SMS credit, under Settings → Subscription and on the app store (admins).
-// Any active business can subscribe; SMS credit shows once the business pays for SMS (add-on billing
-// or an app that sends delivery codes). Backend: lib/payments/billing.js
-//   GET   /api/v1/billing/addons                 { enforced, smsCredit, addOns[], available[] }
+// Monthly add-on apps, under Settings → Subscription and on the app store (admins). Any active
+// business can subscribe. (SMS and WhatsApp go through the business's own Termii account:
+// Settings → Notifications.) Backend: lib/payments/billing.js
+//   GET   /api/v1/billing/addons                 { enforced, addOns[], available[] }
 //   POST  /api/v1/billing/addons/renew {ids, months}
 //   POST  /api/v1/billing/addons/:id {units}     add an app (first month)
 //   PATCH /api/v1/billing/addons/:id/units {units}
 //   POST  /api/v1/billing/addons/:id/cancel {cancel}
-//   POST  /api/v1/billing/sms {amount}
 // A paid change answers { url } (Paystack; back via ?payment=…); a free one (₦0) { applied, message }.
 
 import { useCallback, useEffect, useState } from "react";
@@ -30,11 +29,10 @@ const STATUS = {
   cancelling: ["Stops at period end", "outline"],
 };
 
-export default function AddOnsBilling({ title = "Monthly apps & SMS credit" }) {
+export default function AddOnsBilling({ title = "Monthly apps" }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState("");
   const [months, setMonths] = useState(1);
-  const [topUp, setTopUp] = useState("5000");
   const [units, setUnits] = useState({}); // add-on id → units typed
 
   const load = useCallback(async () => {
@@ -63,7 +61,6 @@ export default function AddOnsBilling({ title = "Monthly apps & SMS credit" }) {
   // Field sales starts with a seat for every user who already has Sales Portal access
   const firstUnits = (o) => Math.max(o.unit?.min ?? 1, (o.features || []).includes("salesPortal") ? data?.salesPortal?.used || 0 : 0);
   if (!data || (!data.enforced && !owned.length && !(data.available || []).length)) return null;
-  const paysSms = data.enforced || owned.some((a) => (a.features || []).includes("delivery"));
   const total = (data.addOns || []).filter((a) => a.status !== "cancelling").reduce((t, a) => t + a.monthly, 0);
 
   return (
@@ -73,25 +70,6 @@ export default function AddOnsBilling({ title = "Monthly apps & SMS credit" }) {
         <CardDescription>Apps you pay for month by month, on top of your yearly plan. Cancel any time; they keep working for 3 days after their month ends.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* SMS credit */}
-        {paysSms && (
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 rounded-lg border p-4">
-          <div>
-            <p className="text-sm text-muted-foreground">SMS credit (delivery codes)</p>
-            <p className="text-2xl font-bold">{naira(data.smsCredit)}</p>
-          </div>
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="text-sm">
-              <span className="mb-1 block text-muted-foreground">Top up (₦)</span>
-              <Input type="number" min={1000} step={500} value={topUp} onChange={(e) => setTopUp(e.target.value)} className="w-32" />
-            </label>
-            <Button disabled={busy === "sms"} onClick={() => run("sms", () => api.post("/api/v1/billing/sms", { amount: Number(topUp) }))}>
-              {busy === "sms" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Top up
-            </Button>
-          </div>
-        </div>
-        )}
-
         {/* apps the business has */}
         {(data.addOns || []).length > 0 && (
           <div className="space-y-3">

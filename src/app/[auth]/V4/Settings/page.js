@@ -38,6 +38,8 @@ import CancellationReasons from "./CancellationReasons";
 import PriceLists from "./PriceLists";
 import EmailSending from "./EmailSending";
 import NrsEInvoice from "./NrsEInvoice";
+import CustomerBirthdays from "./CustomerBirthdays";
+import MessagingSettings from "./MessagingSettings";
 import OnlinePayments from "./OnlinePayments";
 
 /* Shared Tailwind classes */
@@ -88,6 +90,7 @@ export default function SettingsPage({
       { id: "pricelists", label: "Price Lists" },
       { id: "email", label: "Email Sending" },
       { id: "nrs", label: "NRS E-Invoice" },
+      { id: "birthdays", label: "Customer Birthdays" },
       { id: "payments", label: "Online payments" },
       { id: "audit", label: "Audit Logs" },
       { id: "App", label: "App Store" },
@@ -144,7 +147,10 @@ export default function SettingsPage({
         )}
         {activeTab === "users" && (isAdmin || isHRM) && <UsersPermissionsPage users={users} />}
         {activeTab === "notifications" && isAdmin && (
-          <NotificationSettings data={businessInfo} userData={userData} />
+          <div className="space-y-6">
+            <NotificationSettings data={businessInfo} userData={userData} />
+            <MessagingSettings isAdmin={isAdmin} />
+          </div>
         )}
         {activeTab === "delivery" && isAdmin && <DeliveryFees isAdmin={userData?.user?.isAdmin === true} />}
         {activeTab === "cancellations" && isAdmin && <CancellationReasons isAdmin={isAdmin} />}
@@ -155,6 +161,9 @@ export default function SettingsPage({
             adminEmail={userData?.user?.Email}
             companyName={businessInfo?.companyName}
           />
+        )}
+        {activeTab === "birthdays" && isAdmin && (
+          <CustomerBirthdays isAdmin={isAdmin} businessName={businessInfo?.companyName} />
         )}
         {activeTab === "nrs" && isAdmin && (
           <NrsEInvoice isAdmin={userData?.user?.isAdmin === true} />
@@ -631,7 +640,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
           </CardContent>
         </Card>
 
-        {/* Monthly apps and SMS credit (shown to admins of businesses on add-on billing) */}
+        {/* Monthly apps (shown to admins of businesses on add-on billing) */}
         <AddOnsBilling />
 
         {/* Services */}

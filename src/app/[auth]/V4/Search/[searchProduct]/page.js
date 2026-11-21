@@ -81,7 +81,10 @@ export default function SearchResultPage({ result, linkData, baseUrl }) {
             "billReferenceNo","customerName","CustomerCode","startDate","RaiseBy","invoicelocation","WayBillNo",
             "DriverName","DriverNumber","vehicleNumber","priceList","category","Debt","ContactPerson","CreditId",
             "DebitId","customer","refNo","transferedDate","recievedDate","ResidualValue","AssetCode","SerialNumber",
-            "Category"
+            "Category",
+            // subscriptions, contracts, help desk tickets
+            "title","plan","contractNumber","type","TicketId","subject","comment","SLA","raisedByName",
+            "customerId.Username","customerId.CustomerCode"
           ],
         });
 

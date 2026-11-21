@@ -57,6 +57,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+// Information section: one look for every field
+const infoLabelCls = "block text-sm/6 font-medium";
+const infoInputCls =
+  "block w-full rounded-md bg-background px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6";
+
 export default function SingleProductpage({
   userInfo,
   businessInfo,
@@ -343,405 +348,298 @@ export default function SingleProductpage({
                 isOpen3 ? "block" : "hidden"
               }`}
             >
-              <div className="border-b bg- border-gray-900/10 pb-12">
-                <p className="mt-1 text-sm/6 ">
+              <div className="space-y-8 pb-6">
+                <p className="text-sm/6 text-muted-foreground">
                   Ensure to provide correct Information.
                 </p>
 
-                <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
-                  <div className="sm:col-span-3">
-                    <label
-                      htmlFor="Name"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Name
-                    </label>
-                    <div className="mt-2">
-                      {!Backdata.FOCID && !Backdata.isAservice ? (
+                {/* ── Product details ── */}
+                <section className="space-y-4">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Product details</h3>
+                  <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="sm:col-span-2">
+                      <label htmlFor="Name" className={infoLabelCls}>Name</label>
+                      <div className="mt-2">
+                        {!Backdata.FOCID && !Backdata.isAservice ? (
+                          <input
+                            id="Name"
+                            name="Name"
+                            type="text"
+                            value={formData.Name}
+                            required
+                            onChange={handleChange}
+                            autoComplete="Name-name"
+                            className={infoInputCls}
+                          />
+                        ) : (
+                          <>
+                            <p className="flex min-h-9 items-center font-semibold">{formData.Name}</p>
+                            <small title="Free of charge Product [FOC]">
+                              {formData.CopyID && Backdata.isAservice && (
+                                <Link href={`${link}`} className="text-blue-700">
+                                  View alternate Product for {formData.Name}
+                                </Link>
+                              )}
+                            </small>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className={infoLabelCls}>Product Code</span>
+                      <p className="mt-2 flex min-h-9 items-center rounded-md bg-muted/50 px-3 font-semibold sm:text-sm/6">
+                        {formData.ADCcode || formData.ACDcode || "—"}
+                      </p>
+                    </div>
+
+                    <div>
+                      <label htmlFor="category" className={infoLabelCls}>Product category</label>
+                      <div className="mt-2">
                         <input
-                          id="Name"
-                          name="Name"
+                          value={formData.category}
+                          id="category"
+                          name="category"
                           type="text"
-                          value={formData.Name}
+                          onChange={handleChange}
+                          autoComplete="category-level2"
+                          className={infoInputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="Subcategory" className={infoLabelCls}>Product Sub-Category</label>
+                      <div className="mt-2">
+                        <input
+                          value={formData.Subcategory}
+                          id="Subcategory"
+                          name="Subcategory"
+                          type="text"
+                          onChange={handleChange}
+                          autoComplete="Subcategory-level2"
+                          className={infoInputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="Vendor" className={infoLabelCls}>Vendor</label>
+                      <div className="mt-2 grid grid-cols-1">
+                        <select
+                          id="Vendor"
+                          name="Vendor"
                           required
                           onChange={handleChange}
-                          autoComplete="Name-name"
-                          className="block w-full rounded-md  px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-gray-300  focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                        />
-                      ) : (
-                        <>
-                          <h3 className="font-semibold">{formData.Name}</h3>
-                          <small title="Free of charge Product [FOC]">
-                            {formData.CopyID && Backdata.isAservice && (
-                              <Link href={`${link}`} className="text-blue-700 ">
-                                View alternate Product for {formData.Name}
-                              </Link>
-                            )}
-                          </small>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-3">
-                    <label
-                      htmlFor="ADCcode"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Product Code
-                    </label>
-                    <div className="mt-2">
-                      <h3 className="font-semibold ">
-                        {formData.ADCcode || formData.ACDcode}
-                      </h3>
-                      {/* <input
-                        value={formData.ADCcode || formData.ACDcode}
-                        id="ADCcode"
-                        name="ADCcode"
-                        type="text"
-                        onChange={handleChange}
-                        autoComplete="category-level2"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      /> */}
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2 sm:col-start-1">
-                    <label
-                      htmlFor="category"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Product category
-                    </label>
-                    <div className="mt-2">
-                      <input
-                        value={formData.category}
-                        id="category"
-                        name="category"
-                        type="text"
-                        onChange={handleChange}
-                        autoComplete="category-level2"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300  focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2 sm:col-start-1">
-                    <label
-                      htmlFor="Subcategory"
-                      className="block text-sm/6 font-medium"
-                    >
-                      Product Sub-Category
-                    </label>
-                    <div className="mt-2">
-                      <input
-                        value={formData.Subcategory}
-                        id="Subcategory"
-                        name="Subcategory"
-                        type="text"
-                        onChange={handleChange}
-                        autoComplete="Subcategory-level2"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="BuyingPrice"
-                      className="block text-sm/6 font-medium"
-                    >
-                      Buying Price
-                    </label>
-                    <div className="mt-2">
-                      {user.editPurchasePrice ? (
-                        <div className="max-w-md mx-auto p-6  rounded-xl shadow-lg border border-gray-200">
-                          <input
-                            value={BuyingPrice.BuyingPrice}
-                            required
-                            id="BuyingPrice"
-                            name="BuyingPrice"
-                            type="number"
-                            step="any"
-                            onChange={(e) => {
-                              const raw = e.target.value.replace(/,/g, "");
-                              const parsed = parseFloat(raw) || 0;
-                              setBuyingPrice((prev) => ({
-                                ...prev,
-                                BuyingPrice: parsed,
-                              }));
-                            }}
-                            autoComplete="address-level1"
-                            className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                          />
-                          <span
-                            onClick={() =>
-                              UpdateBuyingPrice(BuyingPrice.BuyingPrice)
-                            }
-                            className="mt-3 inline-block w-full text-center py-2 px-4 rounded-md font-semibold transition-colors duration-200 shadow-md cursor-pointer text-xs
-                                      bg-black text-white hover:bg-gray-800
-                                      dark:bg-white dark:text-black dark:hover:bg-gray-200"
-                          >
-                            Update Buying Price
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="block w-full rounded-md  px-3 py-1.5 text-base border border-gray-300 sm:text-sm/6">
-                          {BuyingPrice.BuyingPrice?.toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="Manufacturer"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Manufacturer
-                    </label>
-                    <div className="mt-2">
-                      <input
-                        value={formData.Manufacturer}
-                        id="Manufacturer"
-                        name="Manufacturer"
-                        type="text"
-                        onChange={handleChange}
-                        autoComplete="postal-code"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="Manufacture_code"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Bar Code
-                    </label>
-                    <div className="mt-2">
-                      <input
-                        value={formData.Manufacture_code}
-                        id="Manufacture_code"
-                        name="Manufacture_code"
-                        type="text"
-                        onChange={handleChange}
-                        autoComplete="Manufacture_code"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2 sm:col-start-1">
-                    <label
-                      htmlFor="Pieces"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Define Pieces in {formData.UMO || "Case"}
-                    </label>
-                    <div className="mt-2">
-                      <input
-                        value={formData.Pieces}
-                        id="Pieces"
-                        required
-                        name="Pieces"
-                        onChange={handleChange}
-                        type="number"
-                        autoComplete="Pieces-level2"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="Vendor"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Vendor
-                    </label>
-                    <div className="mt-2">
-                      <select
-                        id="Vendor"
-                        name="Vendor"
-                        required
-                        onChange={handleChange}
-                        autoComplete="stateOfOrigin"
-                        className="col-start-1 w-full row-start-1 appearance-none rounded-md  py-1.5 pr-8 pl-3 text-base  outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      >
-                        {/* <option  value={formData.Vendor}> {formData.Vendor}</option> */}
-                        {(() => {
-                          const Selectedvendor = vendor.find(
-                            (person) => person._id === formData.Vendor,
-                          );
-
-                          if (Selectedvendor) {
-                            return (
-                              <option defaultValue={Selectedvendor._id}>
-                                {Selectedvendor.Name} [CURRENT]
-                              </option>
+                          autoComplete="stateOfOrigin"
+                          className={`col-start-1 row-start-1 appearance-none pr-8 ${infoInputCls}`}
+                        >
+                          {(() => {
+                            const Selectedvendor = vendor.find(
+                              (person) => person._id === formData.Vendor,
                             );
-                          } else {
-                            return <option value="">Select one</option>;
-                          }
-                        })()}
 
-                        {vendor.map((Vend) => (
-                          <option key={Vend._id} value={Vend._id}>
-                            {Vend.Name}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDownIcon
-                        aria-hidden="true"
-                        className="pointer-events-auto col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-500 sm:size-4"
-                      />
+                            if (Selectedvendor) {
+                              return (
+                                <option defaultValue={Selectedvendor._id}>
+                                  {Selectedvendor.Name} [CURRENT]
+                                </option>
+                              );
+                            } else {
+                              return <option value="">Select one</option>;
+                            }
+                          })()}
+
+                          {vendor.map((Vend) => (
+                            <option key={Vend._id} value={Vend._id}>
+                              {Vend.Name}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDownIcon
+                          aria-hidden="true"
+                          className="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-gray-500 sm:size-4"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="Manufacturer" className={infoLabelCls}>Manufacturer</label>
+                      <div className="mt-2">
+                        <input
+                          value={formData.Manufacturer}
+                          id="Manufacturer"
+                          name="Manufacturer"
+                          type="text"
+                          onChange={handleChange}
+                          autoComplete="postal-code"
+                          className={infoInputCls}
+                        />
+                      </div>
                     </div>
                   </div>
+                </section>
 
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="UMO"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Standard Unit of Measure
-                    </label>
-                    <div className="mt-2">
-                      <input
-                        value={formData.UMO}
-                        id="UMO"
-                        name="UMO"
-                        type="text"
-                        onChange={handleChange}
-                        autoComplete="workTelephone"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      />
+                {/* ── Packaging & codes ── */}
+                <section className="space-y-4 border-t pt-6">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Packaging &amp; codes</h3>
+                  <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                      <label htmlFor="UMO" className={infoLabelCls}>Standard Unit of Measure</label>
+                      <div className="mt-2">
+                        <input
+                          value={formData.UMO}
+                          id="UMO"
+                          name="UMO"
+                          type="text"
+                          onChange={handleChange}
+                          autoComplete="workTelephone"
+                          className={infoInputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="Pieces" className={infoLabelCls}>Define Pieces in {formData.UMO || "Case"}</label>
+                      <div className="mt-2">
+                        <input
+                          value={formData.Pieces}
+                          id="Pieces"
+                          required
+                          name="Pieces"
+                          onChange={handleChange}
+                          type="number"
+                          autoComplete="Pieces-level2"
+                          className={infoInputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="Manufacture_code" className={infoLabelCls}>Bar Code</label>
+                      <div className="mt-2">
+                        <input
+                          value={formData.Manufacture_code}
+                          id="Manufacture_code"
+                          name="Manufacture_code"
+                          type="text"
+                          onChange={handleChange}
+                          autoComplete="Manufacture_code"
+                          className={infoInputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="Nafdac" className={infoLabelCls}>Nafdac Reg No:</label>
+                      <div className="mt-2">
+                        <input
+                          value={formData.Nafdac}
+                          id="Nafdac"
+                          name="Nafdac"
+                          type="text"
+                          onChange={handleChange}
+                          autoComplete="Nafdac"
+                          className={infoInputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="LeadTime" className={infoLabelCls}>Lead Time</label>
+                      <div className="mt-2">
+                        <input
+                          value={formData.LeadTime}
+                          id="LeadTime"
+                          name="LeadTime"
+                          onChange={handleChange}
+                          type="number"
+                          autoComplete="LeadTime"
+                          className={infoInputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="color" className={infoLabelCls}>Color</label>
+                      <div className="mt-2">
+                        <input
+                          value={formData.color}
+                          id="color"
+                          name="color"
+                          onChange={handleChange}
+                          type="color"
+                          autoComplete="address-level2"
+                          className="block h-9 w-full cursor-pointer rounded-md px-1 py-1 outline-1 -outline-offset-1 outline-gray-300 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600"
+                        />
+                      </div>
                     </div>
                   </div>
+                </section>
 
-                  <div className="sm:col-span-2">
-                    <label
-                      htmlFor="Nafdac"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Nafdac Reg No:
-                    </label>
-                    <div className="mt-2">
-                      <input
-                        value={formData.Nafdac}
-                        id="Nafdac"
-                        name="Nafdac"
-                        type="text"
-                        onChange={handleChange}
-                        autoComplete="Nafdac"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      />
+                {/* ── Pricing & tax ── */}
+                <section id="others" className="space-y-4 border-t pt-6">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Pricing &amp; tax</h3>
+                  <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                      <label htmlFor="BuyingPrice" className={infoLabelCls}>Buying Price</label>
+                      <div className="mt-2">
+                        {user.editPurchasePrice ? (
+                          <div className="flex gap-2">
+                            <input
+                              value={BuyingPrice.BuyingPrice}
+                              required
+                              id="BuyingPrice"
+                              name="BuyingPrice"
+                              type="number"
+                              step="any"
+                              onChange={(e) => {
+                                const raw = e.target.value.replace(/,/g, "");
+                                const parsed = parseFloat(raw) || 0;
+                                setBuyingPrice((prev) => ({
+                                  ...prev,
+                                  BuyingPrice: parsed,
+                                }));
+                              }}
+                              autoComplete="address-level1"
+                              className={`min-w-0 flex-1 ${infoInputCls}`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => UpdateBuyingPrice(BuyingPrice.BuyingPrice)}
+                              className="shrink-0 rounded-md bg-black px-3 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200"
+                            >
+                              Update
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="flex min-h-9 items-center rounded-md border border-gray-300 px-3 text-base sm:text-sm/6">
+                            {BuyingPrice.BuyingPrice?.toLocaleString(undefined, {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="VAT" className={infoLabelCls}>VAT Percentage (%)</label>
+                      <div className="mt-2">
+                        <input
+                          value={formData.VAT?.$numberDecimal ?? ""}
+                          id="VAT"
+                          name="VAT.$numberDecimal" // ← Important: Use dot notation
+                          onChange={handleChange}
+                          type="number"
+                          step="any"
+                          autoComplete="VAT"
+                          className={infoInputCls}
+                        />
+                      </div>
                     </div>
                   </div>
-
-                  <div className="sm:col-span-2 sm:col-start-1">
-                    <label
-                      htmlFor="color"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Color
-                    </label>
-                    <div className="mt-2">
-                      <input
-                        value={formData.color}
-                        id="color"
-                        name="color"
-                        onChange={handleChange}
-                        type="color"
-                        autoComplete="address-level2"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-2 sm:col-start-1">
-                    <label
-                      htmlFor="LeadTime"
-                      className="block text-sm/6 font-medium "
-                    >
-                      Lead Time
-                    </label>
-                    <div className="mt-2">
-                      <input
-                        value={formData.LeadTime}
-                        id="LeadTime"
-                        name="LeadTime"
-                        onChange={handleChange}
-                        type="number"
-                        autoComplete="LeadTime"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      />
-                    </div>
-                  </div>
-
-                  {/* <div className="sm:col-span-2">
-                <label
-                  htmlFor="Sellable"
-                  className="block text-sm font-medium "
-                >
-                  I want to Sell this product on BADE ERP?
-                </label>
-                <div className="mt-2 flex items-center gap-3">
-                  <input
-                    checked={formData.Sellable === "true" ? true : false }
-                    onChange={handleChange}
-                    id="Sellable"
-                    name="Sellable"
-                    type="checkbox"
-                    className="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                  />
-                </div>
-              </div> */}
-
-                  {/* <div className="sm:col-span-2">
-                <label
-                  htmlFor="Ecom_sale"
-                  className="block text-sm font-medium "
-                >
-                  I want to Sell this product on BADE E-commerce?
-                </label>
-                <div className="mt-2 flex items-center gap-3">
-                  <input
-                    checked={formData.Ecom_sale || false}
-                    onChange={handleChange}
-                    id="Ecom_sale"
-                    name="Ecom_sale"
-                    type="checkbox"
-                    className="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                  />
-                </div>
-              </div> */}
-
-                  <div id="others" className="sm:col-span-2 sm:col-start-1">
-                    <label
-                      htmlFor="VAT"
-                      className="block text-sm/6 font-medium "
-                    >
-                      VAT Percentage (%)
-                    </label>
-                    <div className="mt-2">
-                      <input
-                        value={formData.VAT?.$numberDecimal ?? ""}
-                        id="VAT"
-                        name="VAT.$numberDecimal" // ← Important: Use dot notation
-                        onChange={handleChange}
-                        type="number"
-                        step="any"
-                        autoComplete="VAT"
-                        className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                      />
-                    </div>
-                  </div>
-                </div>
+                </section>
               </div>
             </div>
             <br />
