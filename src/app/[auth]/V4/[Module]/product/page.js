@@ -7,7 +7,6 @@ import Link from "next/link";
 import ProductXLSXDownload from "@/app/Components/productListXLSX.js";
 import StockReportModal from "@/app/Components/Reports/StockReport";
 import StockandSalesReport from "@/app/Components/Reports/StockandSalesReport";
-import BulkUpdate from "@/app/Components/bulkUpdate";
 import { serverApi } from "@/lib/serverApi";
 import PurchaseDumpModal from "@/app/Components/Reports/PurchaseDump";
 import AddPriceListModal from "@/app/Components/PricelistCreate";
@@ -114,16 +113,14 @@ export default async function Productlayout({ children, params }) {
             </>
           )}
 
-          {userData?.user?.isAdmin && (
-            <>
-              <BulkUpdate
-                collectionName="product"
-                WHID={userData?._id}
-                products={productList}
-              />
-              <AddPriceListModal baseUrl={baseUrl} userData={userData} />
-            </>
+          {/* change many products at once from the filled template, ₦2,000 per upload */}
+          {(userData?.user?.isAdmin || userData?.user?.editProduct) && (
+            <Suspense fallback={null}>
+              <BulkUpload kind="product-updates" />
+            </Suspense>
           )}
+
+          {userData?.user?.isAdmin && <AddPriceListModal baseUrl={baseUrl} userData={userData} />}
         </Notch>
 
         <main className="flex-1 min-w-0 p-0 sm:p-4 lg:p-6">

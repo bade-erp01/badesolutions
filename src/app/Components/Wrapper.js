@@ -60,6 +60,8 @@ import { MobileHeader, MobileMenu, MobileTabBar } from "@/app/Components/mobile/
 import UsageBeacon from "@/app/Components/UsageBeacon";
 import { appHref } from "@/app/Components/mobile/apps";
 import RouteFinder from "@/app/Components/RouteFinder";
+import UpgradePlanButton from "@/app/Components/UpgradePlanButton";
+import { canOpenAppStore } from "@/lib/appStoreAccess";
 
 // Normalize ids (ObjectId / string)
 const toId = (v) =>
@@ -369,6 +371,31 @@ export default function Wrapper({ children }) {
             >
               Business Overview
             </Button>
+          )}
+
+          {/* App Store: administrators on every plan (lib/appStoreAccess.js) */}
+          {canOpenAppStore(user?.user, user?.business) && (
+            <Button
+              variant="ghost"
+              className="w-full justify-start cursor-pointer"
+              onClick={() => router.push(`/${Params.auth}/Apps`)}
+            >
+              App Store
+            </Button>
+          )}
+
+          {/* Basic plan: upgrade to Standard (only an administrator can pay for it) */}
+          {user?.business?.subscriptionplan?.trim() === "Basic" && (
+            <div className="mt-3 rounded-lg border p-3 space-y-2">
+              <p className="text-xs text-muted-foreground">
+                You&apos;re on the Basic plan. Standard adds Accounting, more users and more warehouses.
+              </p>
+              {user?.user?.isAdmin === true ? (
+                <UpgradePlanButton plan="Basic" />
+              ) : (
+                <p className="text-xs text-muted-foreground">Ask your administrator to upgrade.</p>
+              )}
+            </div>
           )}
 
           

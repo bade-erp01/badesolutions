@@ -1,9 +1,11 @@
 "use client";
 
-// "Bulk create" for products (Products page) and customers (CRM): up to 200 records from BADE's
-// Excel template, ₦1,500 per upload. Steps: download the template → upload it → BADE checks every
-// row (errors by row/column, free, as often as needed) → pay ₦1,500 (Paystack) → the records are
-// created in the background. Backend: lib/bulkImport.js, controllers/bulkUpload.js
+// Bulk uploads from BADE's Excel template: "Bulk create" for products (Products page) and customers
+// (CRM), ₦1,500 per upload; "Bulk update" of existing products (Products page), ₦2,000 per upload.
+// Steps: download the template (for updates: filled with every product) → upload it → BADE checks
+// every row (errors by row/column, free, as often as needed; updates show each change) → pay
+// (Paystack) → the records are created / updated in the background.
+// Backend: lib/bulkImport.js, controllers/bulkUpload.js
 //   GET /api/<kind>/bulk/template · POST /api/<kind>/bulk/validate { fileName, data }
 //   GET /api/<kind>/bulk/status · POST /api/<kind>/bulk/pay · DELETE /api/<kind>/bulk
 // Coming back from Paystack (?payment=…&bulk=<kind>) opens this dialog on its progress.
@@ -19,8 +21,9 @@ import { ErrorMessage, SuccessToast } from "../../../Functions/Mics";
 const naira = (n) => `₦${(Number(n) || 0).toLocaleString("en-NG")}`;
 
 const KINDS = {
-  products: { one: "product", many: "products", title: "Bulk create products", note: "Products are created with zero stock.", template: "your vendors, categories and price lists" },
-  customers: { one: "customer", many: "customers", title: "Bulk create customers", note: "New customers start blocked until an administrator activates them, like every new customer.", template: "your staff for the sales person column" },
+  products: { one: "product", many: "products", verb: "created", doing: "Creating", action: "create", button: "Bulk create", title: "Bulk create products", intro: "Create up to {max} products at once from BADE's Excel template", note: "Products are created with zero stock.", template: "Made for your business: your vendors, categories and price lists." },
+  customers: { one: "customer", many: "customers", verb: "created", doing: "Creating", action: "create", button: "Bulk create", title: "Bulk create customers", intro: "Create up to {max} customers at once from BADE's Excel template", note: "New customers start blocked until an administrator activates them, like every new customer.", template: "Made for your business: your staff for the sales person column." },
+  "product-updates": { one: "product", many: "products", verb: "updated", doing: "Updating", action: "update", button: "Bulk update", title: "Bulk update products", intro: "Change up to {max} existing products at once from BADE's Excel template", note: "Only product details change (pieces, category, prices, VAT, promos); stock quantities are never changed.", template: "Filled with every product and its current details: change only what you need.", changes: true },
 };
 
 /** @param {{ kind: "products" | "customers", className?: string }} props */
@@ -106,7 +109,7 @@ export default function BulkUpload({ kind = "products", className = "" }) {
       if (!r.ok) throw new Error(r.data?.error || r.error || "The file could not be checked");
       setBatch(r.data.batch);
       setUploadAnother(false);
-      SuccessToast(`All ${r.data.batch.count} ${K.many} are correct`);
+      SuccessToast(K.changes ? `${r.data.batch.count} ${r.data.batch.count === 1 ? K.one : K.many} will change` : `All ${r.data.batch.count} ${K.many} are correct`);
     } catch (err) {
       ErrorMessage(err.message);
     } finally {
@@ -146,7 +149,7 @@ export default function BulkUpload({ kind = "products", className = "" }) {
         className={className || "flex w-full items-center gap-3 rounded-md p-3 text-zinc-700 transition hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"}
       >
         <FileSpreadsheet className="h-4 w-4 shrink-0 text-zinc-600 dark:text-zinc-300" />
-        <span className="text-xs">Bulk create</span>
+        <span className="text-xs">{K.button}</span>
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -154,7 +157,7 @@ export default function BulkUpload({ kind = "products", className = "" }) {
           <DialogHeader>
             <DialogTitle>{K.title}</DialogTitle>
             <DialogDescription>
-              Create up to {batch?.maxRows || 200} {K.many} at once from BADE&apos;s Excel template, for {naira(batch?.price || 1500)} per
+              {K.intro.replace("{max}", batch?.maxRows || (K.changes ? 500 : 200))}, for {naira(batch?.price || (K.changes ? 2000 : 1500))} per
               upload. Every row is checked before you pay. {K.note}
             </DialogDescription>
           </DialogHeader>
@@ -166,21 +169,21 @@ export default function BulkUpload({ kind = "products", className = "" }) {
           {/* being created */}
           {batch && live && (
             <div className="space-y-3 rounded-lg border p-4">
-              <p className="flex items-center gap-2 font-medium"><Loader2 className="h-4 w-4 animate-spin" /> Creating your {K.many}…</p>
+              <p className="flex items-center gap-2 font-medium"><Loader2 className="h-4 w-4 animate-spin" /> {K.doing} your {K.many}…</p>
               <div className="h-2 w-full overflow-hidden rounded bg-muted">
                 <div className="h-full bg-primary transition-all" style={{ width: `${Math.min(100, Math.round(((batch.created || 0) / Math.max(1, batch.count)) * 100))}%` }} />
               </div>
-              <p className="text-sm text-muted-foreground">{batch.created || 0} of {batch.count} created. You can close this; you&apos;ll get a notification when it&apos;s done.</p>
+              <p className="text-sm text-muted-foreground">{batch.created || 0} of {batch.count} {K.verb}. You can close this; you&apos;ll get a notification when it&apos;s done.</p>
             </div>
           )}
 
           {/* finished */}
           {batch && status === "done" && !uploadAnother && (
             <div className="space-y-3 rounded-lg border p-4">
-              <p className="flex items-center gap-2 font-medium text-green-700 dark:text-green-400"><CheckCircle2 className="h-5 w-5" /> {batch.created} {batch.created === 1 ? K.one : K.many} created from {batch.fileName}</p>
+              <p className="flex items-center gap-2 font-medium text-green-700 dark:text-green-400"><CheckCircle2 className="h-5 w-5" /> {batch.created} {batch.created === 1 ? K.one : K.many} {K.verb} from {batch.fileName}</p>
               {batch.failed?.length > 0 && (
                 <div className="text-sm">
-                  <p className="font-medium text-amber-700 dark:text-amber-400">{batch.failed.length} row(s) were not created:</p>
+                  <p className="font-medium text-amber-700 dark:text-amber-400">{batch.failed.length} row(s) were not {K.verb}:</p>
                   <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
                     {batch.failed.map((f) => <li key={f.row}>Row {f.row} ({f.name}): {f.error}</li>)}
                   </ul>
@@ -196,7 +199,7 @@ export default function BulkUpload({ kind = "products", className = "" }) {
           {/* checked and waiting for payment */}
           {batch && status === "validated" && !uploadAnother && (
             <div className="space-y-3 rounded-lg border p-4">
-              <p className="flex items-center gap-2 font-medium text-green-700 dark:text-green-400"><CheckCircle2 className="h-5 w-5" /> {batch.fileName}: all {batch.count} {K.many} are correct</p>
+              <p className="flex items-center gap-2 font-medium text-green-700 dark:text-green-400"><CheckCircle2 className="h-5 w-5" /> {batch.fileName}: {K.changes ? `${batch.count} ${batch.count === 1 ? K.one : K.many} will change` : `all ${batch.count} ${K.many} are correct`}</p>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs text-muted-foreground">
@@ -216,7 +219,7 @@ export default function BulkUpload({ kind = "products", className = "" }) {
               <p className="text-xs text-muted-foreground">Checked by {batch.createdBy}. Pay within 24 hours, or upload the file again.</p>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={pay} disabled={!!busy}>
-                  {busy === "pay" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Pay {naira(batch.price)} and create {batch.count} {K.many}
+                  {busy === "pay" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Pay {naira(batch.price)} and {K.action} {batch.count} {batch.count === 1 ? K.one : K.many}
                 </Button>
                 <Button variant="outline" onClick={() => setUploadAnother(true)} disabled={!!busy}>Upload a different file</Button>
                 <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={discard} disabled={!!busy}>
@@ -233,7 +236,7 @@ export default function BulkUpload({ kind = "products", className = "" }) {
               <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-sm font-medium">1. Download the template</p>
-                  <p className="text-xs text-muted-foreground">Made for your business: {K.template}.</p>
+                  <p className="text-xs text-muted-foreground">{K.template}</p>
                 </div>
                 <Button variant="outline" onClick={downloadTemplate} disabled={!!busy}>
                   {busy === "template" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}Template (.xlsx)
@@ -242,7 +245,7 @@ export default function BulkUpload({ kind = "products", className = "" }) {
               <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-sm font-medium">2. Upload the filled template</p>
-                  <p className="text-xs text-muted-foreground">BADE checks every row before you pay. Up to {batch.maxRows || 200} {K.many}.</p>
+                  <p className="text-xs text-muted-foreground">{K.changes ? `BADE shows every change before you pay. Up to ${batch.maxRows || 500} changed products.` : `BADE checks every row before you pay. Up to ${batch.maxRows || 200} ${K.many}.`}</p>
                 </div>
                 <input ref={fileRef} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
                 <Button onClick={() => fileRef.current?.click()} disabled={!!busy}>

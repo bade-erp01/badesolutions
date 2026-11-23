@@ -63,6 +63,13 @@ export default function SalesRportModal({ user, business, baseUrl }) {
       const fetchedData = res.data || {};
       if (!res.ok) throw new Error(fetchedData.error || res.error || `Failed to fetch product data`);
 
+      // more than a year: prepared in the background and emailed (same Excel file)
+      if (fetchedData.queued) {
+        setDateDialogOpen(false);
+        Swal.fire({ icon: "success", title: "Report on its way", text: fetchedData.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
+        return;
+      }
+
 
       try {
         Swal.close();
