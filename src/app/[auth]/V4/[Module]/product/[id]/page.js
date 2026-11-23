@@ -21,7 +21,7 @@ import "driver.js/dist/driver.css"; // Make sure the CSS is imported!
 import { useState } from "react";
 import CreateFocButton from "@/app/Components/CreatefocButton";
 import DeleteButton from "@/app/Components/DeleteProduct";
-import AutoreplenishReminder from "@/app/Components/AutoreplenishReminder";
+import AutoreplenishReminder, { canSetMonitor } from "@/app/Components/AutoreplenishReminder";
 import ExcelDownloadBtn from "@/app/Components/ExcelDownloadBtn";
 import Image from "next/image";
 import SuspenenseFallBack from "@/app/Components/SuspenenseFallBack";
@@ -899,7 +899,7 @@ export default function SingleProductpage({
                             <TableHead>Store</TableHead>
                             <TableHead>Inventory Level</TableHead>
                             <TableHead className="w-32">Download</TableHead>
-                            {userInfo?.isAdmin && (
+                            {canSetMonitor(userInfo) && (
                               <TableHead className="w-[140px]">
                                 Monitor
                               </TableHead>
@@ -965,7 +965,7 @@ export default function SingleProductpage({
                                     />
                                   </div>
                                 </TableCell>
-                                {userInfo?.isAdmin && (
+                                {canSetMonitor(userInfo) && (
                                   <TableCell className="w-40">
                                     <AutoreplenishReminder
                                       storeProduct={product}
