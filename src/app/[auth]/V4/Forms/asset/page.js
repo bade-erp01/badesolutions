@@ -7,7 +7,7 @@ import {
 } from "../../../../../../Functions/Mics";
 import api from "@/lib/api";
 import { Dencrypt } from "../../../../../../Functions/Functions";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   Select,
@@ -22,8 +22,17 @@ import { Button } from "@/components/ui/button"
 export default function Page({ userInfo, baseUrl, StoresList }) {
   const [user] = useState(userInfo);
   const [Stores] = useState(StoresList || []);
-  const [formData, setFormData] = useState({});
+  // how the asset was paid for (its journal's credit side): from a bank account now, owed to the
+  // vendor, or already owned before it was entered in BADE
+  const [formData, setFormData] = useState({ paidFrom: "bank" });
+  const [banks, setBanks] = useState([]);
   const router = useRouter();
+
+  useEffect(() => {
+    api.get("/api/Bank/Accounts").then((r) => {
+      if (r.ok && Array.isArray(r.data)) setBanks(r.data.filter((b) => !b.inactive));
+    });
+  }, []);
   const Params = useParams();
 
   const handleChange = (e) => {
@@ -37,6 +46,7 @@ export default function Page({ userInfo, baseUrl, StoresList }) {
   const handleSubmit = async (e) => {
     try {
       e.preventDefault();
+      if (formData.paidFrom === "bank" && !formData.bankAccount) throw new Error("Choose the bank account the asset was paid from.");
       plsWait("Onboarding new Asset please wait...");
       const r = await api.post("/api/createAsset", formData);
       if (!r.ok) throw new Error(r.error);
@@ -210,7 +220,7 @@ export default function Page({ userInfo, baseUrl, StoresList }) {
                   htmlFor="CurrentValue"
                   className="block text-sm/6 font-medium "
                 >
-                  Currently Valued at
+                  Value now (leave empty for a new asset: its cost)
                 </label>
                 <div className="mt-2">
                   <input
@@ -227,6 +237,42 @@ export default function Page({ userInfo, baseUrl, StoresList }) {
                   />
                 </div>
               </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-sm/6 font-medium">Paid from</label>
+                <div className="mt-2">
+                  <Select value={formData.paidFrom} onValueChange={(value) => setFormData((prev) => ({ ...prev, paidFrom: value, ...(value !== "bank" ? { bankAccount: undefined } : {}) }))}>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="How was it paid for?" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="bank">A bank account (paid now)</SelectItem>
+                      <SelectItem value="payable">Owed to the vendor (pay later)</SelectItem>
+                      <SelectItem value="owned">Already owned before BADE</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {formData.paidFrom === "bank" && (
+                <div className="sm:col-span-2">
+                  <label className="block text-sm/6 font-medium">Bank account</label>
+                  <div className="mt-2">
+                    <Select value={formData.bankAccount || ""} onValueChange={(value) => setFormData((prev) => ({ ...prev, bankAccount: value }))}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder={banks.length ? "Choose the bank account" : "No bank account yet"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {banks.map((b) => (
+                          <SelectItem key={b._id} value={b._id}>
+                            {b.NAME} · {b.AccountNum}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              )}
 
               <div className="sm:col-span-2">
                 <label

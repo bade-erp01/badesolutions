@@ -425,6 +425,8 @@ export default function Page({ baseUrl, userData, data }) {
                 </div>
               )}
 
+              {(userData?.user?.isAdmin || userData?.user?.isCFO) && <IncomeTaxRate />}
+
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -442,23 +444,40 @@ export default function Page({ baseUrl, userData, data }) {
                 </TableHeader>
 
                 <TableBody>
+                  {/* sales net of VAT, less returns and revenue deferred to when the goods are delivered */}
                   <TableRow>
-                    <TableCell>[A] Revenue</TableCell>
+                    <TableCell>Sales (excluding VAT)</TableCell>
                     <TableCell className="text-right">
+                      <Amount value={salesExVat(totals)} currency={currency} />
+                    </TableCell>
+                  </TableRow>
+
+                  <TableRow>
+                    <TableCell className="pl-6 text-muted-foreground">Less: Returns and allowances</TableCell>
+                    <TableCell className="text-right text-muted-foreground">
+                      <Amount value={totals.salesReturns} currency={currency} />
+                    </TableCell>
+                  </TableRow>
+
+                  {Number(totals.revenueDeferred) > 0 && (
+                    <TableRow>
+                      <TableCell className="pl-6 text-muted-foreground">Less: Orders not yet delivered (deferred)</TableCell>
+                      <TableCell className="text-right text-muted-foreground">
+                        <Amount value={totals.revenueDeferred} currency={currency} />
+                      </TableCell>
+                    </TableRow>
+                  )}
+
+                  <TableRow>
+                    <TableCell className="font-semibold">[A] Revenue</TableCell>
+                    <TableCell className="text-right font-semibold">
                       <Amount value={totals.revenue} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[B] Returns [less]</TableCell>
-                    <TableCell className="text-right">
-                      <Amount value={totals.salesReturns} currency={currency} />
-                    </TableCell>
-                  </TableRow>
-
-                  <TableRow>
                     {/* First cell: the label */}
-                    <TableCell>[C] C.O.G.S</TableCell>
+                    <TableCell>[B] Cost of goods sold</TableCell>
 
                     {/* Second cell: accordion with value + expandable details */}
                     <TableCell className="text-right">
@@ -470,11 +489,12 @@ export default function Page({ baseUrl, userData, data }) {
                           <AccordionContent>
                             <dl className="ml-auto max-w-xs space-y-2 text-sm">
                               {[
-                                ["Opening Inventory", totals.OpeningInvntry],
-                                ["+ Net Purchase", totals.netPurchase],
-                                ["+ Goods in Transit", totals.gitTotal],
-                                ["C.O.G.A.S", totals.COGAS, "font-bold"],
-                                ["- Closing Inventory", totals.closingInvntry],
+                                ["Opening inventory", totals.OpeningInvntry],
+                                ["+ Net purchases", totals.netPurchase],
+                                ["Goods available for sale", totals.COGAS, "font-bold"],
+                                ["− Closing inventory", totals.closingInvntry],
+                                ...(Number(totals.undeliveredCost) > 0 ? [["(includes goods awaiting delivery)", totals.undeliveredCost, "text-muted-foreground"]] : []),
+                                ...(Number(totals.gitTotal) > 0 ? [["Goods in transit (not included)", totals.gitTotal, "text-muted-foreground"]] : []),
                               ].map(([label, value, cls]) => (
                                 <div key={label} className={`flex justify-between gap-4 ${cls || ""}`}>
                                   <dt className="text-left">{label}</dt>
@@ -491,42 +511,49 @@ export default function Page({ baseUrl, userData, data }) {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[D] Gross Profit</TableCell>
+                    <TableCell>[C] Gross profit (A − B)</TableCell>
                     <TableCell className="text-right">
                       <Amount value={totals.grossProfit} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[E] Operating Expenses</TableCell>
+                    <TableCell>[D] Operating expenses</TableCell>
                     <TableCell className="text-right font-semibold">
                       <Amount value={totals.operatingExpenses} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[F] EBIT</TableCell>
+                    <TableCell>[E] Operating profit (C − D)</TableCell>
                     <TableCell className="text-right">
                       <Amount value={totals.ebit} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[G] Other income</TableCell>
+                    <TableCell>[F] Other income</TableCell>
                     <TableCell className="text-right">
                       <Amount value={totals.otherIncome} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[H] Interest</TableCell>
+                    <TableCell>[G] Finance costs</TableCell>
                     <TableCell className="text-right">
                       <Amount value={totals.interest} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[I] Taxes</TableCell>
+                    <TableCell className="font-semibold">Profit before tax (E + F − G)</TableCell>
+                    <TableCell className="text-right font-semibold">
+                      <Amount value={profitBeforeTax(totals)} currency={currency} />
+                    </TableCell>
+                  </TableRow>
+
+                  <TableRow>
+                    <TableCell>[H] Income tax{Number(totals.incomeTaxProvision) ? " (provision)" : ""}</TableCell>
                     <TableCell className="text-right font-semibold">
                       <Amount value={totals.taxes} currency={currency} />
                     </TableCell>
@@ -546,5 +573,67 @@ export default function Page({ baseUrl, userData, data }) {
           </Card>
         </main>
       </div>
+  );
+}
+
+/** Sales net of VAT (older snapshots without the split show their revenue). */
+function salesExVat(t) {
+  if (t && t.grossSales !== undefined) return (Number(t.grossSales) || 0) - (Number(t.vatOnSales) || 0);
+  return (Number(t && t.revenue) || 0) + (Number(t && t.salesReturns) || 0);
+}
+
+/** Profit before tax (older snapshots: net income + taxes). */
+function profitBeforeTax(t) {
+  if (t && t.profitBeforeTax !== undefined) return Number(t.profitBeforeTax) || 0;
+  return (Number(t && t.netIncome) || 0) + (Number(t && t.taxes) || 0);
+}
+
+/**
+ * The business's income tax rate for the month-end provision (admins and CFOs). 0 % = none.
+ * Each close accrues the rate × the year's profit before tax so far, less what earlier months
+ * of the year already provided.
+ */
+function IncomeTaxRate() {
+  const [rate, setRate] = useState("");
+  const [saved, setSaved] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    api.get("/api/accounting/income-tax").then((r) => {
+      if (r.ok) {
+        setRate(String(r.data.rate ?? 0));
+        setSaved(Number(r.data.rate) || 0);
+      }
+    });
+  }, []);
+
+  const save = async () => {
+    try {
+      setBusy(true);
+      const r = await api.put("/api/accounting/income-tax", { rate: Number(rate) });
+      if (!r.ok) throw new Error(r.error || "Could not save the rate");
+      setSaved(r.data.rate);
+      SuccessToast(r.data.message);
+    } catch (err) {
+      ErrorMessage(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (saved === null) return null;
+  return (
+    <div className="mb-6 flex flex-wrap items-end gap-3 rounded-md border p-3">
+      <div className="space-y-1">
+        <Label htmlFor="income-tax-rate">Income tax rate (%)</Label>
+        <Input id="income-tax-rate" type="number" min={0} max={100} step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} className="w-32" />
+      </div>
+      <Button size="sm" onClick={save} disabled={busy || rate === "" || Number(rate) === saved}>
+        {busy && <Loader2 className="animate-spin" />}Save
+      </Button>
+      <p className="text-xs text-muted-foreground max-w-md">
+        Each month-end close provides for income tax at this rate on the year's profit before tax so far. 0 % means no provision.
+      </p>
+    </div>
   );
 }
