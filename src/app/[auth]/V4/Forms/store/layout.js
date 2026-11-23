@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import Notch from "@/app/Components/Notch";
 import {
@@ -108,7 +109,9 @@ export default async function StoreLayout({ children, params }) {
       </Notch>
       {/* Main Content Area */}
       <main className="flex-1 ">
-        <StoreForm business={userData.business} user={userData.user} />
+        <Suspense fallback={null}>
+          <StoreForm business={userData.business} user={userData.user} />
+        </Suspense>
       </main>
     </div>
   );

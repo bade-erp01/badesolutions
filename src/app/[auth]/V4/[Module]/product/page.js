@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import BulkUpload from "@/app/Components/BulkUpload";
 import ProductGrid from "./ProductGrid";
 import ProductSalesChart from "@/app/Components/productChart";
 import { fetchUser } from "../../../../../../Functions/useerDataRefresh";
@@ -75,6 +77,13 @@ export default async function Productlayout({ children, params }) {
               <Plus className="h-4 w-4 shrink-0 text-zinc-600 dark:text-zinc-300" />
               <span className="text-xs">New Product</span>
             </Link>
+          )}
+
+          {/* up to 200 products from the Excel template, ₦1,500 per upload */}
+          {(userData?.user?.createProduct || userData?.user?.isAdmin) && (
+            <Suspense fallback={null}>
+              <BulkUpload kind="products" />
+            </Suspense>
           )}
 
           {userData?.user?.ReportUser && (

@@ -8,7 +8,6 @@ import {
   ShoppingCartIcon,
   WrenchScrewdriverIcon,
 } from "@heroicons/react/24/outline";
-import BulkUpdate from "@/app/Components/bulkUpdate";
 import InventoryTable from "./InventoryTable"
 import Notch from "@/app/Components/Notch";
 
@@ -111,14 +110,6 @@ export default async function page({ children, params }) {
           />
         )}
 
-        {/* Bulk Update */}
-        {userData.user.isAdmin && (
-          <BulkUpdate
-            tenantId={userData}
-            collectionName={"inventory"}
-            WHID={data.Store._id}
-          />
-        )}
       </Notch>
 
       {/* Main Content */}

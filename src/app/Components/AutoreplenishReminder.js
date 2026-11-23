@@ -30,6 +30,10 @@ import { Label } from "@/components/ui/label";
 
 import { Badge } from "@/components/ui/badge";
 
+// who may set stock monitoring (the backend checks the same: Functions/AutoReplenishCheck.js)
+export const canSetMonitor = (user) =>
+  Boolean(user && (user.isAdmin === true || user.wareHouseManager === true || user.raiseLpo === true));
+
 export default function ReplenishFeature({
   storeProduct,
   business,
@@ -73,8 +77,6 @@ export default function ReplenishFeature({
           replenishLevel,
 
           replenishQuantity,
-
-          user: `${user.firstName} ${user.lastName}`,
         },
       );
 
@@ -82,9 +84,10 @@ export default function ReplenishFeature({
 
       if (!response.ok) {
         throw new Error(
-          data.message ||
+          data.error ||
+            data.message ||
             response.error ||
-            "Failed to action auto replenishment",
+            "Could not save the stock monitor",
         );
       }
 
@@ -133,8 +136,9 @@ export default function ReplenishFeature({
           </DialogTitle>
 
           <DialogDescription>
-            Configure minimum stock threshold and
-            replenishment quantity for this product.
+            When stock in this warehouse falls to the minimum level, admins, purchase
+            officers, invoicers and the storekeeper get a low-stock alert (checked every
+            hour). Set the level to 0 to switch monitoring off.
           </DialogDescription>
         </DialogHeader>
 

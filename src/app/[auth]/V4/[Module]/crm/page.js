@@ -6,7 +6,7 @@ import { serverApi } from "@/lib/serverApi";
 import { pricelistSetter } from "../../../../../../Functions/Functions";
 import CustomerCategoryPieChart from "@/app/Components/CustomerCategory";
 import ExcelDownloadBtn from "@/app/Components/ExcelDownloadBtn";
-import BulkUploader from "@/app/Components/BulkUploadProduct";
+import BulkUpload from "@/app/Components/BulkUpload";
 import { notFound } from "next/navigation";
 import { ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
 import React, { Suspense } from "react";
@@ -70,9 +70,15 @@ export default async function crmLayout({ params }) {
             <span className="text-xs">Sales Management</span>
           </Link>
 
+          {/* up to 200 customers from the Excel template, ₦1,500 per upload */}
+          {(userData?.user?.isAdmin || userData?.user?.createCustomer) && (
+            <Suspense fallback={null}>
+              <BulkUpload kind="customers" className="flex w-full items-center gap-3 rounded-md p-3 transition-colors hover:bg-accent hover:text-accent-foreground" />
+            </Suspense>
+          )}
+
           {userData?.user?.isAdmin && (
             <>
-              <BulkUploader tenantId={userData} collectionName="customer" />
               {customerList.length > 0 && (
                 <ExcelDownloadBtn
                   data={customerList.map((customer) => ({
