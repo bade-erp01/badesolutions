@@ -20,6 +20,7 @@ import { Separator } from "@/components/ui/separator";
 import { Loader2 } from "lucide-react";
 
 import { saveAs } from "file-saver";
+import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
 import moment from "moment";
 
@@ -176,7 +177,14 @@ const SalesDumpModal = ({ business, Employees, activeUser }) => {
       const data = res.data || {};
 
       if (!res.ok) {
-        alert(data.message || "Failed to fetch sales data");
+        alert(data.error || data.message || "Failed to fetch sales data");
+        return;
+      }
+
+      // more than a year: prepared in the background and emailed (same Excel file)
+      if (data.queued) {
+        setOpen(false);
+        Swal.fire({ icon: "success", title: "Report on its way", text: data.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
         return;
       }
 

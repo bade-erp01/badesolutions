@@ -175,7 +175,7 @@ const PurchaseDumpModal = ({
 
     try {
       const request = await api.get(
-        `/api/Purchasees/report?Startdate=${filters.startDate}&Enddate=${filters.endDate}&supplier=${filters.supplier}&store=${filters.store}`
+        `/api/Purchasees/report?Startdate=${filters.startDate}&Enddate=${filters.endDate}&supplier=${filters.supplier}&store=${filters.store}&product=${encodeURIComponent(filters.product || "")}`
       );
 
       const data = request.data || {};
@@ -183,9 +183,15 @@ const PurchaseDumpModal = ({
       if (!request.ok) {
         Swal.fire(
           "Error",
-          escapeHtml(data.message || "Failed to fetch purchase data."),
+          escapeHtml(data.error || data.message || "Failed to fetch purchase data."),
           "error"
         );
+        return;
+      }
+
+      // more than a year: prepared in the background and emailed (same Excel file)
+      if (data.queued) {
+        Swal.fire({ icon: "success", title: "Report on its way", text: data.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
         return;
       }
 

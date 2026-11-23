@@ -19,13 +19,16 @@ export const metadata = {
 import ModulesPage from './page'
 import { fetchUser } from '../../../../Functions/useerDataRefresh';
 import { notFound, redirect } from 'next/navigation';
+import { canOpenAppStore } from '@/lib/appStoreAccess';
 
 export default async function Appslayout({children}) {
    const userInfo = await fetchUser();
 
    // logged out (no business in the session): log in first instead of crashing
    if (!userInfo?.business) redirect("/Login")
-   if(userInfo.business.subscriptionplan !== "Standard")  return notFound()
+   // administrators on every plan, except All Channels (lib/appStoreAccess.js); a Basic business
+   // sees Standard-only modules (Accounting) marked "Comes with the Standard plan"
+   if (!canOpenAppStore(userInfo.user, userInfo.business)) return notFound()
 
 
   return <>
