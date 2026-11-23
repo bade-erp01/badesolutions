@@ -9,6 +9,7 @@
 //   PATCH /api/v1/billing/addons/:id/units {units}
 //   POST  /api/v1/billing/addons/:id/cancel {cancel}
 // A paid change answers { url } (Paystack; back via ?payment=…); a free one (₦0) { applied, message }.
+// children: more sections in the same card (the App Store puts its one-time apps here).
 
 import { useCallback, useEffect, useState } from "react";
 import moment from "moment";
@@ -29,7 +30,7 @@ const STATUS = {
   cancelling: ["Stops at period end", "outline"],
 };
 
-export default function AddOnsBilling({ title = "Monthly apps" }) {
+export default function AddOnsBilling({ title = "Monthly apps", description, children }) {
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState("");
   const [months, setMonths] = useState(1);
@@ -60,18 +61,19 @@ export default function AddOnsBilling({ title = "Monthly apps" }) {
   const owned = data?.addOns || [];
   // Field sales starts with a seat for every user who already has Sales Portal access
   const firstUnits = (o) => Math.max(o.unit?.min ?? 1, (o.features || []).includes("salesPortal") ? data?.salesPortal?.used || 0 : 0);
-  if (!data || (!data.enforced && !owned.length && !(data.available || []).length)) return null;
-  const total = (data.addOns || []).filter((a) => a.status !== "cancelling").reduce((t, a) => t + a.monthly, 0);
+  const hasAddOns = Boolean(data && (data.enforced || owned.length || (data.available || []).length));
+  if (!hasAddOns && !children) return null;
+  const total = (owned || []).filter((a) => a.status !== "cancelling").reduce((t, a) => t + a.monthly, 0);
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <CardDescription>Apps you pay for month by month, on top of your yearly plan. Cancel any time; they keep working for 3 days after their month ends.</CardDescription>
+        <CardDescription>{description || "Apps you pay for month by month, on top of your yearly plan. Cancel any time; they keep working for 3 days after their month ends."}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* apps the business has */}
-        {(data.addOns || []).length > 0 && (
+        {hasAddOns && (data.addOns || []).length > 0 && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <p className="text-sm font-medium">Your apps · {naira(total)}/month</p>
@@ -154,9 +156,9 @@ export default function AddOnsBilling({ title = "Monthly apps" }) {
         )}
 
         {/* apps the business can add */}
-        {(data.available || []).length > 0 && (
+        {hasAddOns && (data.available || []).length > 0 && (
           <div className="space-y-3">
-            <p className="text-sm font-medium">Add an app</p>
+            <p className="text-sm font-medium">{children ? "Monthly apps" : "Add an app"}</p>
             <div className="grid gap-3 md:grid-cols-2">
               {data.available.map((o) => {
                 const n = Number(units[`new-${o.id}`] ?? firstUnits(o));
@@ -204,6 +206,8 @@ export default function AddOnsBilling({ title = "Monthly apps" }) {
             </div>
           </div>
         )}
+
+        {children}
       </CardContent>
     </Card>
   );
