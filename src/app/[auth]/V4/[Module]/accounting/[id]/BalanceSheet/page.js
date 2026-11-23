@@ -1,111 +1,74 @@
 "use client";
 
-import { useState, useEffect } from "react";
+// Balance sheet (statement of financial position) from the ledger: the position now and the
+// month-end snapshots of the chosen year (backend lib/accounting/balanceSheet.js). Every line is
+// a cumulative ledger balance; "Profit for the year to date" and "Retained earnings (prior
+// years)" are the revenue and expense accounts not yet closed into equity, so the statement
+// balances whenever the books do. Lines marked "adjustment" only appear in the "now" view.
+
+import { useState, useMemo } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  LineChart,
-  Line,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
-import { ArrowTrendingUpIcon } from "@heroicons/react/24/outline";
+import { LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Dencrypt } from "../../../../../../../../Functions/Functions";
 import api from "@/lib/api";
 import BackButton from "@/app/Components/BackBotton";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import {
-  ErrorMessage,
-  plsWait,
-  SuccessToast,
-} from "../../../../../../../../Functions/Mics";
+import { ErrorMessage, plsWait, SuccessToast } from "../../../../../../../../Functions/Mics";
 import moment from "moment";
 import Notch from "@/app/Components/Notch";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 
+const naira = (n) => `₦${(Number(n) || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const SECTIONS = [
+  ["currentAssets", "Current assets"],
+  ["nonCurrentAssets", "Non-current assets"],
+  ["currentLiabilities", "Current liabilities"],
+  ["nonCurrentLiabilities", "Non-current liabilities"],
+  ["equity", "Equity"],
+];
+const decode = (v) => {
+  try {
+    return v ? Dencrypt(v) : null;
+  } catch {
+    return null;
+  }
+};
+const isLedgerV2 = (s) => s && s.method === "ledger-v2" && s.sections;
 
-export default function BalanceSheet({ data, baseUrl, userData }) {
-  const [balanceData, setBalance] = useState(Dencrypt(data.data));
+export default function BalanceSheet({ data }) {
+  const [snapshots, setSnapshots] = useState(decode(data.data) || []);
+  const [current, setCurrent] = useState(decode(data.current));
   const [year, setYear] = useState(new Date().getFullYear());
-  const [coa, setCoa] = useState(Dencrypt(data.coaBal));
-  const [InventoryValue, setInventoryValue] = useState(
-    data.inventortyValue || 0,
-  );
-  const [Assets] = useState(
-    Number(
-      (
-        coa
-          .filter((acc) => acc.type === "Asset")
-          .reduce((sum, acc) => sum + acc.balance, 0) + InventoryValue
-      ).toFixed(2),
-    ),
-  );
 
-  const [liability] = useState(
-    coa
-      .filter((acc) => acc.type === "Liability")
-      .reduce((sum, acc) => sum + acc.balance, 0),
-  );
-  const [equity] = useState(
-    coa
-      .filter((acc) => acc.type === "Equity")
-      .reduce((sum, acc) => sum + acc.balance, 0),
-  );
-
-  // Generate a range of years (e.g., 2000–2030)
   const startYear = 2026;
-  const currentYear = moment().year();
+  const years = Array.from({ length: moment().year() - startYear + 1 }, (_, i) => startYear + i);
 
-  const years = Array.from(
-    { length: currentYear - startYear + 1 },
-    (_, i) => startYear + i,
+  // month-end snapshots worked out the ledger way (older ones were computed wrongly and are left out)
+  const monthly = useMemo(
+    () => snapshots.filter(isLedgerV2).sort((a, b) => Number(a.generatedAt) - Number(b.generatedAt)),
+    [snapshots],
   );
-
-  const chartData = balanceData.map((item) => ({
-    month: `${item.generatedAt}-${item.period}`,
-    quarter: `${item.quarter}-${item.generatedAt}-${item.period}`, // e.g. "Q2"
-    assets: item.totals.assets,
-    liabilities: item.totals.liabilities,
-    equity: item.totals.equity,
-    Status: `${item.balanced ? "Balanced" : "Not balanced"}`,
+  const chartData = monthly.map((s) => ({
+    month: moment(Number(s.generatedAt), "M").format("MMM"),
+    assets: s.totals.assets,
+    liabilities: s.totals.liabilities,
+    equity: s.totals.equity,
   }));
 
-  // const handleExport = () => {
-  //   const data = JSON.stringify(chartData, null, 2);
-  //   const blob = new Blob([data], { type: "application/json" });
-  //   const a = document.createElement("a");
-  //   a.href = URL.createObjectURL(blob);
-  //   a.download = "balance-sheet.json";
-  //   a.click();
-  // };
-
-  // Function to fetch snapshot
-  const FetchSnapShot = async (year) => {
+  const FetchSnapShot = async (y) => {
     try {
-      plsWait(`Fecthing snapshots for ${year}`);
-      const res = await api.get(
-        `/api/Generate/BalanceSheet?period=${year}`,
-      );
-
-      if (!res.ok) {
-        throw new Error("Failed to fetch balance data");
-      }
-
-      const response = res.data;
-      setBalance(Dencrypt(response.data));
-      setYear(year);
-      setCoa(Dencrypt(response.coaBal));
-      setInventoryValue(response.InventoryValue || 0);
+      plsWait(`Fetching the balance sheets for ${y}`);
+      const res = await api.get(`/api/Generate/BalanceSheet?period=${y}`);
+      if (!res.ok) throw new Error(res.error || "Failed to fetch the balance sheet");
+      setSnapshots(decode(res.data.data) || []);
+      setCurrent(decode(res.data.current));
+      setYear(y);
       SuccessToast("");
     } catch (err) {
       ErrorMessage(err.message);
@@ -113,302 +76,214 @@ export default function BalanceSheet({ data, baseUrl, userData }) {
   };
 
   return (
-    <div className="flex flex-col ">
-        {/* Sidebar */}
-        <Notch>
-            <BackButton />
-            <Separator className="my-2" />
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" className={`w-full`}>
-                  {year}
+    <div className="flex flex-col">
+      <Notch>
+        <BackButton />
+        <Separator className="my-2" />
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className="w-full">{year}</Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[200px] p-2">
+            <div className="grid grid-cols-3 gap-2">
+              {years.map((y) => (
+                <Button key={y} variant={y === year ? "default" : "ghost"} className={cn("w-full")} onClick={() => FetchSnapShot(y)}>
+                  {y}
                 </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[200px] p-2">
-                <div className="grid grid-cols-3 gap-2">
-                  {years.map((y) => (
-                    <Button
-                      key={y}
-                      variant={y === year ? "default" : "ghost"}
-                      className={cn("w-full")}
-                      onClick={() => FetchSnapShot(y)}
-                    >
-                      {y}
-                    </Button>
-                  ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-        </Notch>
-
-        {/* Main Content */}
-        <main className="flex-1 min-w-0">
-          <div className="">
-              <Card className="border-0">
-                <CardHeader>
-                  <CardTitle className="text-lg sm:text-xl font-bold text-center ">
-                    Balance Sheet Overview
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {/* Financial Data */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 text-center mb-8">
-                    <Card className=" border-gray-100">
-                      <CardHeader>
-                        <CardTitle className=" text-base">
-                          Assets
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <Badge
-                          variant="default"
-                          className="text-lg sm:text-xl font-bold max-w-full whitespace-normal break-all text-purple-400"
-                        >
-                          {Assets}
-                        </Badge>
-                        <br />
-                        <Badge variant="default" className="text-xs">
-                          {InventoryValue > 0 ? "+ Inventory" : ""}
-                        </Badge>
-                      </CardContent>
-                    </Card>
-                    <Card className="border-gray-100">
-                      <CardHeader>
-                        <CardTitle className=" text-base">
-                          Liabilities
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <Badge
-                          variant="default"
-                          className="text-lg sm:text-xl font-bold max-w-full whitespace-normal break-all text-red-400"
-                        >
-                          {liability}
-                        </Badge>
-                      </CardContent>
-                    </Card>
-                    <Card className="border-gray-100">
-                      <CardHeader>
-                        <CardTitle className=" text-base">
-                          Equity
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <Badge
-                          variant="default"
-                          className="text-lg sm:text-xl font-bold max-w-full whitespace-normal break-all text-green-400"
-                        >
-                          {equity}
-                        </Badge>
-                      </CardContent>
-                    </Card>
-                  </div>
-
-                  {/* Financial Trends */}
-                  <h2 className="text-xs text-center mb-4 ">
-                    Financial Trends
-                  </h2>
-                  <div className="h-64 sm:h-80 p-2 rounded-md">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                        <XAxis dataKey="quarter" stroke="#9CA3AF" />
-                        <YAxis stroke="#9CA3AF" />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: "#1F2937",
-                            borderColor: "#374151",
-                            color: "#F9FAFB",
-                          }}
-                        />
-                        <Legend />
-                        <Line
-                          type="monotone"
-                          dataKey="assets"
-                          stroke="#A78BFA"
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="liabilities"
-                          stroke="#F87171"
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="equity"
-                          stroke="#34D399"
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <Separator className="my-2" />
-                </CardContent>
-                <footer className="backdrop-blur-md  px-4 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                  {/* Export Button */}
-                  <BalanceSheetExport chartData={balanceData} />
-                  <div className="flex items-center gap-2">
-                    <ArrowTrendingUpIcon className="h-6 w-6 text-green-400" />
-                    <span className="text-sm font-semibold">
-                      Assets & Equity Growth
-                    </span>
-                  </div>
-                </footer>
-              </Card>
+              ))}
             </div>
-        </main>
-        </div>
+          </PopoverContent>
+        </Popover>
+      </Notch>
+
+      <main className="flex-1 min-w-0">
+        <Card className="border-0">
+          <CardHeader>
+            <CardTitle className="text-lg sm:text-xl font-bold text-center">Balance Sheet</CardTitle>
+            {current && (
+              <p className="text-center text-sm text-muted-foreground">
+                As at {moment(current.asOf).format("D MMM YYYY, h:mm a")}{" "}
+                <Badge variant={current.balanced ? "secondary" : "destructive"}>{current.balanced ? "Balanced" : `Off by ${naira(current.totals.difference)}`}</Badge>
+              </p>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-8">
+            {current ? (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                  <Total title="Assets" value={current.totals.assets} className="text-purple-500" />
+                  <Total title="Liabilities" value={current.totals.liabilities} className="text-red-500" />
+                  <Total title="Equity" value={current.totals.equity} className="text-green-600" />
+                </div>
+                <Statement bs={current} />
+                {(current.checks || []).length > 0 && (
+                  <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-1">
+                    <p className="font-semibold">Checks</p>
+                    {current.checks.map((c, i) => (
+                      <p key={i}>{c.message}</p>
+                    ))}
+                  </div>
+                )}
+                {(current.adjustments || []).length > 0 && (
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    {current.adjustments.map((a, i) => (
+                      <p key={i}>• {a.note}</p>
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="text-center text-sm text-muted-foreground">The balance sheet could not be worked out right now.</p>
+            )}
+
+            <Separator />
+            <div>
+              <h2 className="text-sm font-semibold text-center mb-2">Month ends in {year}</h2>
+              {chartData.length ? (
+                <div className="h-64 sm:h-80 p-2">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
+                      <XAxis dataKey="month" stroke="#9CA3AF" />
+                      <YAxis stroke="#9CA3AF" />
+                      <Tooltip formatter={(v) => naira(v)} contentStyle={{ backgroundColor: "#1F2937", borderColor: "#374151", color: "#F9FAFB" }} />
+                      <Legend />
+                      <Line type="monotone" dataKey="assets" stroke="#A78BFA" />
+                      <Line type="monotone" dataKey="liabilities" stroke="#F87171" />
+                      <Line type="monotone" dataKey="equity" stroke="#34D399" />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <p className="text-center text-xs text-muted-foreground">No month-end balance sheet yet for {year}. One is saved on the 2nd of every month.</p>
+              )}
+            </div>
+          </CardContent>
+          <footer className="px-4 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <BalanceSheetExport monthly={monthly} current={current} />
+          </footer>
+        </Card>
+      </main>
+    </div>
   );
 }
 
-// download balance sheet for particular month
-import * as XLSX from "xlsx";
-import { saveAs } from "file-saver";
-import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectItem,
-  SelectValue,
-} from "@/components/ui/select"; // ShadCN UI Select
+function Total({ title, value, className }) {
+  return (
+    <Card className="border-gray-100">
+      <CardHeader>
+        <CardTitle className="text-base">{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <span className={cn("text-lg sm:text-xl font-bold break-all", className)}>{naira(value)}</span>
+      </CardContent>
+    </Card>
+  );
+}
 
-const months = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+function Statement({ bs }) {
+  const t = bs.totals;
+  const subtotal = { currentAssets: t.currentAssets, nonCurrentAssets: t.nonCurrentAssets, currentLiabilities: t.currentLiabilities, nonCurrentLiabilities: t.nonCurrentLiabilities, equity: t.equity };
+  const totalAfter = { nonCurrentAssets: ["Total assets", t.assets], nonCurrentLiabilities: ["Total liabilities", t.liabilities], equity: ["Total liabilities and equity", t.liabilitiesAndEquity] };
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <tbody>
+          {SECTIONS.map(([key, label]) => (
+            <SectionRows key={key} label={label} rows={(bs.sections && bs.sections[key]) || []} subtotal={subtotal[key]} total={totalAfter[key]} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
-export function BalanceSheetExport({ chartData }) {
-  const [selectedMonth, setSelectedMonth] = useState("");
+function SectionRows({ label, rows, subtotal, total }) {
+  return (
+    <>
+      <tr>
+        <td colSpan={2} className="pt-4 pb-1 font-semibold">{label}</td>
+      </tr>
+      {rows.length === 0 && (
+        <tr>
+          <td className="pl-4 text-muted-foreground">None</td>
+          <td className="text-right">{naira(0)}</td>
+        </tr>
+      )}
+      {rows.map((r, i) => (
+        <tr key={`${r.accountId || r.name}-${i}`} className="border-b border-gray-100">
+          <td className={cn("pl-4 py-1", (r.computed || r.adjustment) && "italic")}>
+            {r.code ? `${r.code} · ` : ""}
+            {r.name}
+          </td>
+          <td className={cn("text-right py-1 tabular-nums", r.balance < 0 && "text-red-600")}>{naira(r.balance)}</td>
+        </tr>
+      ))}
+      <tr>
+        <td className="pl-4 py-1 font-medium">Total {label.toLowerCase()}</td>
+        <td className="text-right py-1 font-medium tabular-nums">{naira(subtotal)}</td>
+      </tr>
+      {total && (
+        <tr className="border-t-2">
+          <td className="py-2 font-bold">{total[0]}</td>
+          <td className="text-right py-2 font-bold tabular-nums">{naira(total[1])}</td>
+        </tr>
+      )}
+    </>
+  );
+}
 
-  const handleExport = (month) => {
-    
-    const entry = chartData.find(
-      (item) => Number(item.generatedAt) === month + 1,
-    );
+// download a balance sheet (now, or a month end) as a spreadsheet
+export function BalanceSheetExport({ monthly, current }) {
+  const [choice, setChoice] = useState("");
 
-    if(!entry){
-      alert("No entry found for selected month.")
+  const handleExport = (value) => {
+    const entry = value === "now" ? current : monthly.find((s) => String(s.generatedAt) === String(value));
+    if (!entry) {
+      ErrorMessage("No balance sheet for that month.");
       return;
     }
-    // Prepare rows for Excel
-    const rows = [
-      { Notes: "Month", Value:  moment(month + 1, "M").format("MMMM") },
-      { Notes: "Period", Value: entry.period },
-      { Notes: "Quarter", Value: entry.quarter },
-    ];
-
-    // Display all Assets accounts
-    if (entry.assets && entry.assets.accounts) {
-      rows.push({ Notes: "Current Assets", Value: "" });
-      entry.assets.accounts.forEach((acc) => {
-        rows.push({
-          Notes: `${acc.code} - ${acc.name}`,
-          Value: acc.balance,
-        });
-      });
-
-      // non current assets [FIXED ASSET]
-      rows.push({ Notes: "Non-Current Assets", Value: "" });
-        rows.push({
-          Notes: `1300 - Property, plant and Equipment`,
-          Value: entry.PPE?.balance || 0 ,
-        });
-
-      rows.push({ Notes: "Total Assets",Value:"", Total: entry.totals.assets });
+    const asAt = value === "now" ? moment(entry.asOf).format("D MMM YYYY h:mm a") : moment(entry.asOf).format("D MMM YYYY");
+    const rows = [{ Line: "Balance sheet as at", Amount: asAt }, { Line: "", Amount: "" }];
+    const t = entry.totals;
+    const sub = { currentAssets: t.currentAssets, nonCurrentAssets: t.nonCurrentAssets, currentLiabilities: t.currentLiabilities, nonCurrentLiabilities: t.nonCurrentLiabilities, equity: t.equity };
+    const after = { nonCurrentAssets: ["Total assets", t.assets], nonCurrentLiabilities: ["Total liabilities", t.liabilities], equity: ["Total liabilities and equity", t.liabilitiesAndEquity] };
+    for (const [key, label] of SECTIONS) {
+      rows.push({ Line: label, Amount: "" });
+      for (const r of entry.sections[key] || []) rows.push({ Line: `   ${r.code ? `${r.code} · ` : ""}${r.name}`, Amount: r.balance });
+      rows.push({ Line: `Total ${label.toLowerCase()}`, Amount: sub[key] });
+      if (after[key]) rows.push({ Line: after[key][0], Amount: after[key][1] });
+      rows.push({ Line: "", Amount: "" });
     }
+    rows.push({ Line: "Balanced", Amount: entry.balanced ? "Yes" : `No (difference ${t.difference})` });
+    for (const c of entry.checks || []) rows.push({ Line: `Check: ${c.message}`, Amount: "" });
 
-    // Display all Liabilities accounts
-    if (entry.liabilities && entry.liabilities.accounts) {
-      rows.push({ Notes: "Current Liabilities", Value: "" });
-      entry.liabilities.accounts.forEach((acc) => {
-        rows.push({
-          Notes: `${acc.code} - ${acc.name}`,
-          Value: acc.balance,
-        });
-      });
-
-
-      // non current liabilities
-       rows.push({ Notes: "Non-Current Liabilities", Value: "" });
-        rows.push({
-          Notes: `Borrowing`,
-          Value: 0,
-        });
-
-         rows.push({
-          Notes: `Loan`,
-          Value: 0,
-        });
-
-
-      rows.push({
-        Notes: "Total Liabilities",
-        Value: "",
-        Total:entry.totals.liabilities,
-      });
-    }
-
-    // Display all Equity accounts
-    if (entry.equity && entry.equity.accounts) {
-      rows.push({ Notes: "Equity", Value: "" });
-      entry.equity.accounts.forEach((acc) => {
-        rows.push({
-          Notes: `${acc.code} - ${acc.name}`,
-          Value: acc.balance,
-        });
-      });
-      rows.push({ Notes: "Total Equity", Value:"", Total: entry.totals.equity });
-    }
-
-    // Add summary info
-    rows.push({
-      Notes: "Liabilities + Equity",
-      Value: entry.totals.liabilitiesAndEquity,
-    });
-    rows.push({ Notes: "Balanced?", Value: entry.balanced ? "Yes" : "No" });
-
-    // Create worksheet
     const worksheet = XLSX.utils.json_to_sheet(rows);
+    worksheet["!cols"] = [{ wch: 60 }, { wch: 20 }];
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "BalanceSheet");
-
-    // Convert workbook to binary array
-    const excelBuffer = XLSX.write(workbook, {
-      bookType: "xlsx",
-      type: "array",
-    });
-
-    // Save file
-    const data = new Blob([excelBuffer], { type: "application/octet-stream" });
-    saveAs(data, `BalanceSheet_${entry.generatedAt}.xlsx`);
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Balance sheet");
+    const buf = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    saveAs(new Blob([buf], { type: "application/octet-stream" }), `BalanceSheet_${value === "now" ? moment().format("YYYY-MM-DD") : moment(entry.asOf).format("YYYY-MM")}.xlsx`);
   };
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-base sm:text-lg font-semibold">
-        Download Balance Sheet
-      </h2>
+    <div className="space-y-2">
+      <h2 className="text-base sm:text-lg font-semibold">Download balance sheet</h2>
       <Select
-        onValueChange={(value) => {
-          setSelectedMonth(value);
-          handleExport(value); // trigger download immediately
+        value={choice}
+        onValueChange={(v) => {
+          setChoice(v);
+          handleExport(v);
         }}
       >
-        <SelectTrigger className="w-full sm:w-[200px]">
-          <SelectValue placeholder="Select Month" />
+        <SelectTrigger className="w-full sm:w-[240px]">
+          <SelectValue placeholder="Choose a date" />
         </SelectTrigger>
         <SelectContent>
-          {months.map((m, idx) => (
-            <SelectItem key={m} value={idx}>
-              {m}
+          {current && <SelectItem value="now">Now</SelectItem>}
+          {monthly.map((s) => (
+            <SelectItem key={s.generatedAt} value={String(s.generatedAt)}>
+              End of {moment(Number(s.generatedAt), "M").format("MMMM")}
             </SelectItem>
           ))}
         </SelectContent>

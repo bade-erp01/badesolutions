@@ -128,22 +128,26 @@ export async function downloadIncomeStatement({
   const section = (label) => ({ label, section: true });
   const line = (label, value, opts = {}) => ({ label, value, ...opts });
 
+  const salesExVat = t.grossSales !== undefined ? (Number(t.grossSales) || 0) - (Number(t.vatOnSales) || 0) : (Number(t.revenue) || 0) + (Number(t.salesReturns) || 0);
+  const pbt = t.profitBeforeTax !== undefined ? t.profitBeforeTax : (Number(t.netIncome) || 0) + (Number(t.taxes) || 0);
   const lines = [
-    line("Revenue", t.revenue),
-    line("Less: Sales returns", t.salesReturns, { indent: true }),
+    line("Sales (excluding VAT)", salesExVat),
+    line("Less: Returns and allowances", t.salesReturns, { indent: true }),
+    ...(Number(t.revenueDeferred) > 0 ? [line("Less: Orders not yet delivered (deferred)", t.revenueDeferred, { indent: true })] : []),
+    line("Revenue", t.revenue, { subtotal: true }),
     section("Cost of goods sold"),
     line("Opening inventory", t.OpeningInvntry, { indent: true }),
     line("Add: Net purchases", t.netPurchase, { indent: true }),
-    line("Add: Goods in transit", t.gitTotal, { indent: true }),
     line("Cost of goods available for sale", t.COGAS, { indent: true, subtotal: true }),
     line("Less: Closing inventory", t.closingInvntry, { indent: true }),
     line("Cost of goods sold", t.COGS, { subtotal: true }),
     line("Gross profit", t.grossProfit, { total: true }),
     line("Operating expenses", t.operatingExpenses),
-    line("EBIT", t.ebit, { total: true }),
+    line("Operating profit", t.ebit, { total: true }),
     line("Other income", t.otherIncome),
-    line("Interest", t.interest),
-    line("Taxes", t.taxes),
+    line("Finance costs", t.interest),
+    line("Profit before tax", pbt, { total: true }),
+    line("Income tax", t.taxes),
     line("Net profit", t.netIncome, { grand: true }),
   ];
 
