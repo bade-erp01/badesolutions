@@ -12,10 +12,13 @@ import { ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
 import React, { Suspense } from "react";
 import SuspenenseFallBack from "@/app/Components/SuspenenseFallBack";
 import CustomerGrid from "./CustomerGrid";
+import PipelineBoard from "./PipelineBoard";
 import Notch from "@/app/Components/Notch";
 import { PlusIcon, UserIcon,Plus,Package } from "lucide-react";
 
-export default async function crmLayout({ params }) {
+export default async function crmLayout({ params, searchParams }) {
+  // "Customers" (the list) or "Pipeline" (the lead board), chosen by ?view=pipeline
+  const view = (await searchParams)?.view === "pipeline" ? "pipeline" : "list";
   const userData = await fetchUser(); // Fetch user data
   const usersRes = await serverApi("/api/Users");
   const parsedUsers = (usersRes.data?.data || []).map(({ _id, firstName, lastName }) => ({
@@ -133,6 +136,23 @@ export default async function crmLayout({ params }) {
 
         {/* Main Content */}
         <main className="min-w-0">
+          <nav className="mb-4 inline-flex rounded-lg border p-1 text-sm" aria-label="CRM views">
+            <Link
+              href={`/${moduleParams.auth}/V4/${moduleParams.Module}/${moduleParams.Module}`}
+              className={`rounded-md px-3 py-1.5 ${view === "list" ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
+            >
+              Customers
+            </Link>
+            <Link
+              href={`/${moduleParams.auth}/V4/${moduleParams.Module}/${moduleParams.Module}?view=pipeline`}
+              className={`rounded-md px-3 py-1.5 ${view === "pipeline" ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}
+            >
+              Lead pipeline
+            </Link>
+          </nav>
+          {view === "pipeline" ? (
+            <PipelineBoard users={parsedUsers} />
+          ) : (
           <Suspense fallback={<SuspenenseFallBack pagedata={"Customer"} />}>
             <section className="w-full flex flex-col gap-6 rounded-lg">
               {customerList.length === 0 ? (
@@ -177,6 +197,7 @@ export default async function crmLayout({ params }) {
               )}
             </section>
           </Suspense>
+          )}
         </main>
       </div>
     </div>
