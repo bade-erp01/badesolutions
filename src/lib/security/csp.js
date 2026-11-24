@@ -49,6 +49,7 @@ const IMAGE_HOSTS = [
   "https://www.currencyremitapp.com",
   "https://api.badesolutions.com.ng",
   "https://via.placeholder.com",
+  "https://i.ytimg.com", // YouTube thumbnails (Components/YouTubeVideo.js)
 ];
 
 const ONESIGNAL = ["https://onesignal.com", "https://*.onesignal.com"];
@@ -132,6 +133,7 @@ export function buildCsp(nonce) {
       "https://www.google.com",
       "https://maps.google.com",
       "https://challenges.cloudflare.com", // Cloudflare Turnstile widget
+      "https://www.youtube-nocookie.com", // homepage product video (Components/YouTubeVideo.js)
       ...extra("CSP_EXTRA_FRAME_SRC"),
     ],
     "worker-src": ["'self'", "blob:"],
