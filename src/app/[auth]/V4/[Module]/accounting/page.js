@@ -15,7 +15,8 @@ import {
   Coins,
   Receipt,         // Tax Report
   ShieldAlert,     // Credit Risk
-  Layers           // Inventory Costing
+  Layers,          // Inventory Costing
+  CalendarCheck    // Books cut-over
 } from "lucide-react";
 import {useParams} from "next/navigation"
 import { useUser } from "@/components/UserProvider";
@@ -41,6 +42,7 @@ export default function AccountingERP() {
     { label: "Income Statement", id: "income-statement", icon: TrendingUp, badge: "Beta", url:"P&L", allowedRoles: cfoAdminOnlyRoles },
     { label: "Charts of Account", id: "chart-of-account", icon: BookOpen, badge: "Beta", url:"Chart-Of-Accounts", allowedRoles: cfoAdminOnlyRoles },
     { label: "Bank Account", id:"Bank-Accounts", icon: Building, badge:"Core", url:"Bank-Accounts", allowedRoles: accountingRoles},
+    { label: "Books Cut-over", id:"Books-Cutover", icon: CalendarCheck, badge:"New", url:"Books-Cutover", allowedRoles: accountingRoles},
     { label: "Pay Roll", id:"Pay-Roll", icon: Coins, badge:"New", url:"PayRoll", allowedRoles: [...accountingRoles, "hrm"]},
     { label: "Tax Report", id:"Tax-Report", icon: Receipt, badge:"New", url:"Tax-Report", allowedRoles: accountingRoles},
     { label: "Credit Risk", id:"Credit-Risk", icon: ShieldAlert, badge:"New", url:"Credit-Risk", allowedRoles: accountingRoles},

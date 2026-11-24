@@ -33,6 +33,7 @@ const ACCOUNTING = [
   ["Income Statement (P&L)", "P&L", ["admin", "cfo"]],
   ["Chart of Accounts", "Chart-Of-Accounts", ["admin", "cfo"]],
   ["Bank Accounts", "Bank-Accounts", ["admin", "cfo", "accountant"]],
+  ["Books Cut-over (opening balances)", "Books-Cutover", ["admin", "cfo", "accountant"]],
   ["Payroll", "PayRoll", ["admin", "cfo", "accountant", "hrm"]],
   ["Tax Report", "Tax-Report", ["admin", "cfo", "accountant"]],
   ["Credit Risk", "Credit-Risk", ["admin", "cfo", "accountant"]],
