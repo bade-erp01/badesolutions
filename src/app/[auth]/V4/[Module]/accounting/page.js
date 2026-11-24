@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import {useParams} from "next/navigation"
 import { useUser } from "@/components/UserProvider";
+import { hasActiveAddOn } from "@/lib/addons";
 
 export default function AccountingERP() {
   const router = useRouter();
@@ -43,8 +44,8 @@ export default function AccountingERP() {
     { label: "Pay Roll", id:"Pay-Roll", icon: Coins, badge:"New", url:"PayRoll", allowedRoles: [...accountingRoles, "hrm"]},
     { label: "Tax Report", id:"Tax-Report", icon: Receipt, badge:"New", url:"Tax-Report", allowedRoles: accountingRoles},
     { label: "Credit Risk", id:"Credit-Risk", icon: ShieldAlert, badge:"New", url:"Credit-Risk", allowedRoles: accountingRoles},
-    // paid add-on: the page explains when the business doesn't have it
-    { label: "Inventory Costing", id:"Inventory-Costing", icon: Layers, badge:"Add-on", url:"Inventory-Costing", allowedRoles: accountingRoles},
+    // paid add-on: shown only to a business that has it (App Store)
+    hasActiveAddOn(currentUser?.user?.business, "inventoryCosting") && { label: "Inventory Costing", id:"Inventory-Costing", icon: Layers, badge:"Add-on", url:"Inventory-Costing", allowedRoles: accountingRoles},
   ];
   const userRoles = [
     isAdmin && "admin",

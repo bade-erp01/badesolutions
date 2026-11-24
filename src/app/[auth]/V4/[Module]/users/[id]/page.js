@@ -897,7 +897,7 @@ export default function SingleEmployeeView({
           </div>
 
           {/* work information */}
-          {user.isHRM && (
+          {(user.isHRM || user.isAdmin) && ( /* HR managers and administrators */
             <div className="border rounded-lg overflow-hidden">
               <button
                 onClick={() => setIsOpen2(!isOpen2)}

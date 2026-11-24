@@ -15,6 +15,7 @@ import { CornerDownLeft } from "lucide-react";
 import { useUser } from "@/components/UserProvider";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { appHref, appMeta } from "@/app/Components/mobile/apps";
+import { hasActiveAddOn } from "@/lib/addons";
 
 const BASIC_APPS = [
   { Name: "CRM", url: "crm" },
@@ -87,6 +88,7 @@ export function routesFor({ auth, user, business }) {
   if (has.has("expense") && user.expenseUser) add("Create", "New expense", `${base}/Forms/expense`, "spend add");
   if (has.has("accounting")) {
     for (const [label, seg, allowed] of ACCOUNTING) {
+      if (seg === "Inventory-Costing" && !hasActiveAddOn(business, "inventoryCosting")) continue; // paid add-on
       if (allowed.some((r) => roles.has(r))) add("Accounting", label, `${base}/accounting/accounting/${seg}/${seg}`, "accounting finance");
     }
   }

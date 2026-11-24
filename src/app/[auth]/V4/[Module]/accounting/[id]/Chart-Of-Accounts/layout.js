@@ -69,7 +69,7 @@ export default async function AccountingPage({ children, params }) {
          
           {/* Main Content */}
           <main className="flex-1">
-           <FinancialOverview data={data.COA} url={baseUrl} userData={userData}/>
+           <FinancialOverview data={data} url={baseUrl} userData={userData}/>
           </main>
         </div>
     );
