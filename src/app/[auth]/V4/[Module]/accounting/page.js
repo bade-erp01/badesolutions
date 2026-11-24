@@ -46,7 +46,7 @@ export default function AccountingERP() {
     { label: "Credit Risk", id:"Credit-Risk", icon: ShieldAlert, badge:"New", url:"Credit-Risk", allowedRoles: accountingRoles},
     // paid add-on: shown only to a business that has it (App Store)
     hasActiveAddOn(currentUser?.user?.business, "inventoryCosting") && { label: "Inventory Costing", id:"Inventory-Costing", icon: Layers, badge:"Add-on", url:"Inventory-Costing", allowedRoles: accountingRoles},
-  ];
+  ].filter(Boolean); // the add-on entry is false when the business doesn't have it
   const userRoles = [
     isAdmin && "admin",
     isHRM && "hrm",
