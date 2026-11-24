@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import YouTubeVideo from "./Components/YouTubeVideo";
 
 // Module overview: real headings and copy for the search terms the site targets.
 const MODULES = [
@@ -112,6 +113,17 @@ export default function LandingPage() {
             <Link href="/Careers">Careers</Link>
           </Button>
         </div>
+      </section>
+
+      {/* PRODUCT VIDEO */}
+      <section aria-labelledby="video-heading" className="max-w-4xl mx-auto px-4 pb-12 sm:pb-20">
+        <h2 id="video-heading" className="text-center text-2xl sm:text-3xl font-semibold">
+          See B.A.D.E in action
+        </h2>
+        <p className="mt-3 mb-8 text-center text-zinc-500 max-w-2xl mx-auto">
+          A short walkthrough of the B.A.D.E cloud ERP: what it does and how it fits your business.
+        </p>
+        <YouTubeVideo id="C5f2orq5hTo" title="B.A.D.E ERP walkthrough" />
       </section>
 
       {/* BENTO GRID  */}
