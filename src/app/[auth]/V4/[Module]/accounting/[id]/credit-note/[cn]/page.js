@@ -36,7 +36,7 @@ export default function Page({ data, userData, baseurl }) {
         },
       });
 
-      if (!response.ok) throw new Error('Failed to process credit note');
+      if (!response.ok) throw new Error(response.error || response.data?.error || 'Failed to process credit note');
 
       const request = response.data;
       SuccessToast(request.message);
