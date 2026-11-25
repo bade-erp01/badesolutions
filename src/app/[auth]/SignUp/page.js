@@ -1,6 +1,7 @@
 "use client";
 
 import { termsAndConditions } from "../../../../Functions/Functions";
+import { referralCode, rememberReferral } from "@/lib/referral";
 import { SuccessToast, ErrorMessage } from "../../../../Functions/Mics";
 import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -45,6 +46,12 @@ export default function SignUpPage() {
     plan: plan,
     referalCode: "",
   });
+  // a referral partner's code from their link (src/lib/referral.js)
+  useEffect(() => {
+    rememberReferral();
+    const code = referralCode();
+    if (code) setFormData((f) => (f.referalCode ? f : { ...f, referalCode: code }));
+  }, []);
 
   // price and seats come from the backend (lib/plans.js); it also decides what is charged
   const [pricing, setPricing] = useState(null);
@@ -215,7 +222,7 @@ useEffect(() => {
 
                   {/* REFERRAL */}
                   <div className="space-y-2">
-                    <Label htmlFor="referalCode">Referal Code</Label>
+                    <Label htmlFor="referalCode">Referral code (optional)</Label>
                     <Input
                       id="referalCode"
                       name="referalCode"

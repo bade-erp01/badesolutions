@@ -34,7 +34,7 @@ const NOINDEX_PATH = new RegExp(
   [
     String.raw`^/[^/]+/(?:V4|account|Account_Activation|Apps|Forgot_password|Reset_password|SetUp|User_Activation)(?:/|$)`,
     String.raw`^/SalesPortal(?:/|$)`,
-    String.raw`^/(?:Order|Search|timeoff-request)(?:/|$)`,
+    String.raw`^/(?:Order|Search|timeoff-request|Referrer)(?:/|$)`,
     String.raw`^/(?:onboarding-success|onbarding-error|offline)(?:/|$)`,
   ].join("|")
 );

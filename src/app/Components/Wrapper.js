@@ -18,6 +18,8 @@ import {
   LogOut,
   Settings,
   ClipboardCheck,
+  ClipboardList,
+  Users,
   Sparkles
 } from "lucide-react";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
@@ -60,6 +62,7 @@ import { resetPostHog } from "@/app/Components/PostHogProvider";
 import { MobileHeader, MobileMenu, MobileTabBar } from "@/app/Components/mobile/MobileShell";
 import UsageBeacon from "@/app/Components/UsageBeacon";
 import { appHref, hasApp } from "@/app/Components/mobile/apps";
+import SwitchBusiness from "@/app/Components/SwitchBusiness";
 import RouteFinder from "@/app/Components/RouteFinder";
 import UpgradePlanButton from "@/app/Components/UpgradePlanButton";
 import { canOpenAppStore } from "@/lib/appStoreAccess";
@@ -735,6 +738,23 @@ export function UserProfile({ user, biz }) {
         </DropdownMenuLabel>
 
         <DropdownMenuSeparator />
+
+        {/* one login, several businesses (lib/memberships.js): shown only with more than one */}
+        <SwitchBusiness />
+
+        {/* BADE staff: career applications and referral partners (lib/referrals.js) */}
+        {user.isDev === true && (
+          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Bade-Referrals`)}>
+            <Users className="mr-2 h-4 w-4" />
+            Referral partners
+          </DropdownMenuItem>
+        )}
+
+        {/* team tasks (lib/teamTasks.js): everyone's own; HR managers also the team's */}
+        <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Tasks`)}>
+          <ClipboardList className="mr-2 h-4 w-4" />
+          My tasks
+        </DropdownMenuItem>
 
         {/* staff appraisals (the Human Resources app): everyone's own, the ones they review, HR's cycles */}
         {hasApp(biz, "hr") && (

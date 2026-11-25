@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
+import { rememberReferral } from "@/lib/referral";
 import { useRouter } from "next/navigation";
 import Nav1 from "../Components/Nav1";
 import Footer1 from "../Components/Footer1";
@@ -31,6 +32,8 @@ const STANDARD_TRIAL_WHATSAPP =
 
 export default function Pricing() {
   const router = useRouter();
+  // a referral partner's link (?ref=CODE): kept for the signup form (src/lib/referral.js)
+  useEffect(() => { rememberReferral(); }, []);
 
   return (
     <div className="min-h-screen bg-[#f8f9fb] text-zinc-900 flex flex-col">

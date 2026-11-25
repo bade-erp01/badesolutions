@@ -42,6 +42,8 @@ import NrsEInvoice from "./NrsEInvoice";
 import CustomerBirthdays from "./CustomerBirthdays";
 import MessagingSettings from "./MessagingSettings";
 import OnlinePayments from "./OnlinePayments";
+import DepartmentsSettings from "./DepartmentsSettings";
+import AddExistingUser from "./AddExistingUser";
 
 /* Shared Tailwind classes */
 const inputCls =
@@ -74,7 +76,7 @@ export default function SettingsPage({
   // page finder) opens that tab, also when the page is already open
   const tabParam = useSearchParams().get("tab");
   useEffect(() => {
-    if (tabParam && ["general", "users", "notifications", "delivery", "cancellations", "pricelists", "email", "nrs", "birthdays", "payments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
+    if (tabParam && ["general", "users", "notifications", "delivery", "cancellations", "pricelists", "email", "nrs", "birthdays", "payments", "departments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
   }, [tabParam]);
   const [users] = useState(
     userList?.data?.filter((user) => user.isDev !== true) || [],
@@ -86,6 +88,7 @@ export default function SettingsPage({
     tabs = [
       { id: "general", label: "Business Account" },
       { id: "users", label: "User and Permission" },
+      { id: "departments", label: "Departments & Job Titles" },
       { id: "notifications", label: "Notifications" },
       { id: "delivery", label: "Delivery Fees" },
       { id: "cancellations", label: "Cancellation Reasons" },
@@ -100,6 +103,7 @@ export default function SettingsPage({
   } else if (isHRM) {
     tabs = [
       { id: "users", label: "User and Permission" },
+      { id: "departments", label: "Departments & Job Titles" },
     ];
   }
 
@@ -171,6 +175,7 @@ export default function SettingsPage({
           <NrsEInvoice isAdmin={userData?.user?.isAdmin === true} />
         )}
         {activeTab === "payments" && isAdmin && <OnlinePayments isAdmin={isAdmin} />}
+        {activeTab === "departments" && (isAdmin || isHRM) && <DepartmentsSettings />}
         {activeTab === "audit" && isAdmin && <AuditLogsPanel logs={logs} />}
         {activeTab === "App" && isAdmin && (
           <Card>
@@ -890,6 +895,10 @@ function UsersPermissionsPage({ users }) {
   const Path = useParams();
   const currentUser = useUser();
   const pageSize = 10;
+  // useUser() is { user: <the session: { user, business }> }
+  const me = currentUser?.user?.user || {};
+  const [existingOpen, setExistingOpen] = useState(false);
+  const [existingEmail, setExistingEmail] = useState("");
 
   const [newUser, setNewUser] = useState({
     firstName: "",
@@ -962,7 +971,14 @@ function UsersPermissionsPage({ users }) {
 
       const res = req.data;
       if (!req.ok) {
-        throw new Error(res?.message || (req.status === 0 ? req.error : "Failed to create user"));
+        // the email already belongs to a BADE user: offer to add them as a member (lib/memberships.js)
+        if (res?.code === "ACCOUNT_EXISTS") {
+          setIsModalOpen(false);
+          setExistingEmail(payload.Email);
+          setExistingOpen(true);
+          return;
+        }
+        throw new Error(res?.error || res?.message || (req.status === 0 ? req.error : "Failed to create user"));
       }
 
       resetForm();
@@ -989,11 +1005,17 @@ function UsersPermissionsPage({ users }) {
             Manage user accounts, roles, and access permissions
           </p>
         </div>
-        {(currentUser?.user.isAdmin) && (
+        {(me.isAdmin === true || me.isHRM === true) && (
+          <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => { setExistingEmail(""); setExistingOpen(true); }}>
+            Add an existing BADE user
+          </Button>
+          <AddExistingUser key={existingEmail || "new"} open={existingOpen} onOpenChange={setExistingOpen} initialEmail={existingEmail} isAdmin={me.isAdmin === true} onAdded={() => router.refresh()} />
           <Button onClick={() => setIsModalOpen(true)}>
             <UserPlus className="w-4 h-4 mr-2" />
             Add New User
           </Button>
+          </div>
         )}
       </div>
 

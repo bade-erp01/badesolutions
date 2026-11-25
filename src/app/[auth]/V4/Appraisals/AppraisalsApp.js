@@ -92,7 +92,7 @@ export default function AppraisalsApp() {
         </p>
       </div>
 
-      <Tabs defaultValue={tabParam === "leave" ? "leave" : data.hrQueue.length ? "hr" : data.toReview.some((r) => r.stage === "manager") ? "review" : "mine"}>
+      <Tabs defaultValue={tabParam === "leave" ? "leave" : tabParam === "cycles" && data.hr ? "cycles" : data.hrQueue.length ? "hr" : data.toReview.some((r) => r.stage === "manager") ? "review" : "mine"}>
         <TabsList className="flex-wrap">
           <TabsTrigger value="mine">My appraisals ({data.mine.length})</TabsTrigger>
           <TabsTrigger value="leave">Leave</TabsTrigger>
