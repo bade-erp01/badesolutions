@@ -125,11 +125,14 @@ export default function SettingsPage({
           </p>
         </div>
 
-        <div className="inline-flex h-auto flex-wrap items-center justify-center rounded-md bg-muted p-1 text-muted-foreground gap-1">
+        <div className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+        <div role="tablist" aria-label="Settings sections" className="inline-flex min-w-max items-center gap-1 rounded-md bg-muted p-1 text-muted-foreground">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`${tabBtnCls} ${
                 activeTab === tab.id
@@ -141,8 +144,10 @@ export default function SettingsPage({
             </button>
           ))}
         </div>
+        </div>
 
-        {/* Render tab content only if user has access */}
+        {/* Render tab content only if user has access (min-w-0: wide content scrolls inside, not the page) */}
+        <div className="min-w-0">
         {activeTab === "general" && isAdmin && (
           <CompanyProfileForm
             data={businessInfo}
@@ -194,6 +199,7 @@ export default function SettingsPage({
             </CardContent>
           </Card>
         )}
+        </div>
       </div>
     </div>
   );
@@ -329,7 +335,8 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
         </CardHeader>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* two flowing columns: each card keeps its own height (no stretched, half-empty cards) */}
+      <div className="gap-4 lg:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid">
         {/* Company Information */}
         <Card>
           <CardHeader>
@@ -661,7 +668,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
 
         {/* Subscription Details — read only */}
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
             <CardTitle>Subscription Details</CardTitle>
             <span className={`${badgeCls} border text-foreground`}>
               {subscriptionLabel(formData.subscriptionEndDate) || "Subscription has expired."}
@@ -703,9 +710,6 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
           </CardContent>
         </Card>
 
-        {/* Monthly apps (shown to admins of businesses on add-on billing) */}
-        <AddOnsBilling />
-
         {/* Services */}
         <Card>
           <CardHeader>
@@ -743,6 +747,9 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
           </CardContent>
         </Card>
       </div>
+
+      {/* Monthly apps (shown to admins of businesses on add-on billing): full width */}
+      <AddOnsBilling />
 
       {/* Modules */}
       <Card>
@@ -1000,8 +1007,8 @@ function UsersPermissionsPage({ users }) {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold">User Management</h2>
-          <p className="text-muted-foreground mt-1">
+          <h2 className="text-xl font-semibold">User Management</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
             Manage user accounts, roles, and access permissions
           </p>
         </div>
