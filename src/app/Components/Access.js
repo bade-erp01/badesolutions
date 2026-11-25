@@ -23,16 +23,29 @@ export default function AccessControl({
     return biz?.companyName || "N/A";
   };
 
-  // backend: admins only, apps from this business's own modules (src/lib/api.js session)
+  // backend: admins only, apps from this business's own modules (src/lib/api.js session).
+  // The switch shows formData.Apps, so it is updated from the answer ({ granted }) at once:
+  // no page reload needed.
+  const [appBusy, setAppBusy] = useState("");
   const UpdateEmployeeModules = async (id, object) => {
+    if (appBusy) return;
+    setAppBusy(object.Name);
     try {
       plsWait("Attempting remote access on user Work space");
       const r = await api.patch(`/api/users/${id}/apps`, { appId: object._id });
       if (!r.ok) throw new Error(r.error);
+      const granted = r.data?.granted;
+      setFormData((prev) => {
+        const apps = (prev.Apps || []).filter((a) => a.Name !== object.Name);
+        const add = granted === undefined ? !(prev.Apps || []).some((a) => a.Name === object.Name) : granted;
+        return { ...prev, Apps: add ? [...apps, { Name: object.Name, url: object.url, icon: object.icon, _id: object._id }] : apps };
+      });
       SuccessToast(r.data.message);
       router.refresh();
     } catch (error) {
       ErrorMessage(error.message);
+    } finally {
+      setAppBusy("");
     }
   };
 
@@ -57,13 +70,7 @@ export default function AccessControl({
   };
 
   const handleChange2 = async (e) => {
-    const { name, value, type, checked } = e.target;
-
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
-
+    const { name } = e.target;
     const selectedAppName = name;
     const selectedModule = businessModules.find(
       (mod) => mod.Name === selectedAppName,
@@ -501,6 +508,7 @@ export default function AccessControl({
                       </label>
                       <Switch
                         checked={isChecked}
+                        disabled={Boolean(appBusy)}
                         onCheckedChange={(checked) => {
                           const fakeEvent = { target: { name: app.Name, checked } };
                           handleChange2(fakeEvent);

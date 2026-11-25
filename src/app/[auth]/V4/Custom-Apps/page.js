@@ -30,8 +30,9 @@ const STATUS = { submitted: "Sent: we'll confirm a call", "call-scheduled": "Cal
 
 export default function CustomAppsPage() {
   const { auth } = useParams() || {};
-  const data = useUser();
-  const isAdmin = Boolean(data?.user?.isAdmin);
+  // useUser() is { user: <the session: { user, business }> }
+  const { user: session } = useUser() || {};
+  const isAdmin = Boolean(session?.user?.isAdmin);
   const [info, setInfo] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

@@ -1,7 +1,6 @@
 "use client";
 import MainDash from "@/app/Components/MainDash";
 import HrmDashboard from "@/app/Components/HrmDashboard";
-import { hasApp } from "@/app/Components/mobile/apps";
 import { useUser } from "@/components/UserProvider";
 import moment from "moment";
 import SubscriptionReminder from "@/app/Components/SubscritionReminder";
@@ -223,13 +222,13 @@ export default function Dashboard() {
       <BirthdayGreetings Business={user?.business} user={user?.user} />
 
       {/* Dashboards */}
-      {user?.user?.c_levelDash || (user?.user?.isHRM && hasApp(user?.business, "hr")) ? (
+      {user?.user?.c_levelDash || user?.user?.isHRM ? (
         <>
           {user?.user?.c_levelDash && (
             <MainDash userData={user} />
           )}
 
-          {user?.user?.isHRM && hasApp(user?.business, "hr") && (
+          {user?.user?.isHRM && (
             <HrmDashboard userData={user} />
           )}
         </>

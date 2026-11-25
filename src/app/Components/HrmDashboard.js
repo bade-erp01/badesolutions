@@ -1,11 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+// HR manager dashboard (HR managers and admins; backend controllers/hrmDashboard.js):
+//   staff, team tasks (assign + track, lib/teamTasks.js), sales targets and payroll for every business;
+//   leave (on leave today, waiting for a decision, the next 14 days) and appraisals (open cycles,
+//   where each review is, what's overdue) when the business has the Human Resources app.
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import {
+  AlertTriangle,
+  ArrowRight,
+  Building2,
   CalendarDays,
+  ClipboardCheck,
   ClipboardList,
   Clock3,
   RefreshCw,
+  Sparkles,
   Target,
   UserPlus,
   UsersRound,
@@ -13,336 +25,282 @@ import {
 } from "lucide-react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { TaskForm, TaskList } from "@/app/Components/TeamTasks";
 
-const emptyDashboard = {
-  salesKpis: [],
-  activeUsers: [],
-  activeLeaves: [],
-  tasks: [],
-};
-
-function displayName(person) {
-  return [person.firstName, person.lastName].filter(Boolean).join(" ") || "Staff member";
-}
-
-function formatDate(value) {
-  if (!value) return "Date not set";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Date not set"
-    : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-}
-
-function money(value, currency) {
-  const amount = Number(value) || 0;
-  return `${currency}${amount.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-}
-
-function payrollMoney(value, currency) {
-  const amount = Number(value) || 0;
-  return `${currency}${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+const displayName = (p) => [p?.firstName, p?.lastName].filter(Boolean).join(" ") || p?.name || "Staff member";
+const fmt = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00+01:00`).toLocaleDateString("en-NG", { day: "numeric", month: "short" }) : "");
+const money = (v, c, dp = 0) => `${c}${(Number(v) || 0).toLocaleString("en-NG", { minimumFractionDigits: dp, maximumFractionDigits: dp })}`;
+const STAGE = [
+  ["self", "Self-review", "bg-slate-400"],
+  ["manager", "Manager", "bg-sky-500"],
+  ["hr", "HR sign-off", "bg-amber-500"],
+  ["acknowledge", "To acknowledge", "bg-violet-500"],
+  ["done", "Done", "bg-emerald-600"],
+];
 
 export default function HrmDashboard({ userData }) {
-  const [dashboard, setDashboard] = useState(emptyDashboard);
+  const { auth } = useParams() || {};
+  const base = `/${auth}/V4`;
+  const [data, setData] = useState(null);
   const [payroll, setPayroll] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [payrollLoading, setPayrollLoading] = useState(true);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [error, setError] = useState("");
-  const [payrollError, setPayrollError] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ title: "", notes: "", assigneeId: "", dueDate: "" });
+  const [loading, setLoading] = useState(true);
+  const [taskRefresh, setTaskRefresh] = useState(0);
+  const currency = userData?.business?.currency?.currency?.Symbol || "₦";
 
-  useEffect(() => {
-    let active = true;
-
-    const loadDashboard = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const response = await api.get("/api/HRM/dashboard");
-        if (!response.ok) throw new Error(response.error || "Could not load HR dashboard");
-        if (active) setDashboard({ ...emptyDashboard, ...(response.data?.data || {}) });
-      } catch (loadError) {
-        if (active) setError(loadError.message || "Could not load HR dashboard");
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    const loadPayroll = async () => {
-      setPayrollLoading(true);
-      setPayrollError("");
-      try {
-        const response = await api.get("/api/PayRoll");
-        if (!response.ok) throw new Error(response.data?.error || "Could not load payroll summary");
-        if (active) setPayroll(response.data || {});
-      } catch (loadError) {
-        if (active) setPayrollError(loadError.message || "Could not load payroll summary");
-      } finally {
-        if (active) setPayrollLoading(false);
-      }
-    };
-
-    loadDashboard();
-    loadPayroll();
-    return () => {
-      active = false;
-    };
-  }, [refreshKey]);
-
-  const activeUsers = dashboard.activeUsers || [];
-  const salesKpis = dashboard.salesKpis || [];
-  const activeLeaves = dashboard.activeLeaves || [];
-  const tasks = dashboard.tasks || [];
-  const payrollRows = payroll?.data || [];
-  const openTasks = tasks.filter((task) => !["done", "completed"].includes(String(task.status).toLowerCase()));
-  const currency = userData?.business?.currency?.currency?.Symbol || "";
-
-  const submitTask = async (event) => {
-    event.preventDefault();
-    if (!form.title.trim() || !form.assigneeId) return;
-
-    setSaving(true);
+  const load = useCallback(async () => {
+    setLoading(true);
     setError("");
-    try {
-      const response = await api.post("/api/HRM/tasks", {
-        title: form.title.trim(),
-        notes: form.notes.trim(),
-        assigneeId: form.assigneeId,
-        dueDate: form.dueDate || null,
-      });
-      if (!response.ok) throw new Error(response.error || "Could not assign task");
-      setForm({ title: "", notes: "", assigneeId: "", dueDate: "" });
-      setRefreshKey((key) => key + 1);
-    } catch (submitError) {
-      setError(submitError.message || "Could not assign task");
-    } finally {
-      setSaving(false);
-    }
-  };
+    const [d, p] = await Promise.all([api.get("/api/HRM/dashboard"), api.get("/api/PayRoll")]);
+    if (d.ok) setData(d.data?.data || null);
+    else setError(d.error || "Could not load the HR dashboard");
+    setPayroll(p.ok ? p.data || {} : null);
+    setLoading(false);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const people = data?.activeUsers || [];
+  const t = data?.tasks || { open: 0, inProgress: 0, overdue: 0, doneThisMonth: 0 };
+  const leave = data?.leave;
+  const ap = data?.appraisals;
+  const hrApp = Boolean(data?.hrApp);
 
   return (
     <section className="space-y-6" aria-labelledby="hr-dashboard-title">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 rounded-xl border bg-gradient-to-br from-emerald-50 via-background to-background p-5 dark:from-emerald-950/30">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">People operations</p>
-          <h2 id="hr-dashboard-title" className="mt-1 text-2xl font-semibold">HR team overview</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Sales targets, team tasks, and staff currently on leave.</p>
+          <h2 id="hr-dashboard-title" className="mt-1 text-2xl font-semibold">HR overview</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {data ? `${data.staff.active} active staff${hrApp ? ` · ${leave.onLeave.length} on leave today` : ""} · ${t.open + t.inProgress} open task${t.open + t.inProgress === 1 ? "" : "s"}` : "Your team at a glance."}
+          </p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading}>
-          <RefreshCw className={loading ? "animate-spin" : ""} />
-          Refresh
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline" size="sm"><Link href={`${base}/Tasks`}>All tasks</Link></Button>
+          {hrApp && <Button asChild variant="outline" size="sm"><Link href={`${base}/Appraisals`}>Human Resources</Link></Button>}
+          <Button type="button" variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button>
+        </div>
       </header>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 border-l-4 border-rose-500 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-md border-l-4 border-rose-500 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
           <span>{error}</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => setRefreshKey((key) => key + 1)}>Retry</Button>
+          <Button type="button" variant="outline" size="sm" onClick={load}>Retry</Button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <SummaryMetric icon={UsersRound} label="Active staff" value={activeUsers.length} tone="emerald" />
-        <SummaryMetric icon={CalendarDays} label="Currently on leave" value={activeLeaves.length} tone="amber" />
-        <SummaryMetric icon={ClipboardList} label="Open team tasks" value={openTasks.length} tone="coral" />
-      </div>
-
-      <section className="space-y-4" aria-labelledby="hr-payroll-title">
-        <div className="flex items-end justify-between gap-3 border-b border-border pb-3">
-          <div>
-            <h3 id="hr-payroll-title" className="flex items-center gap-2 text-lg font-semibold">
-              <Wallet className="h-5 w-5 text-emerald-700" /> Payroll snapshot
-            </h3>
-            <p className="mt-1 text-sm text-muted-foreground">Payout and pending-run overview for this tenant.</p>
-          </div>
-        </div>
-        {payrollError ? (
-          <div role="alert" className="border-l-4 border-rose-500 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
-            Payroll summary unavailable: {payrollError}
-          </div>
+      {/* headline figures */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Metric icon={UsersRound} label="Active staff" value={data?.staff.active} hint={data?.staff.suspended ? `${data.staff.suspended} suspended` : undefined} tone="emerald" loading={loading} />
+        <Metric icon={ClipboardList} label="Open tasks" value={data ? t.open + t.inProgress : undefined} hint={t.overdue ? `${t.overdue} overdue` : `${t.doneThisMonth} done this month`} alert={t.overdue > 0} tone="rose" loading={loading} />
+        {hrApp ? (
+          <>
+            <Metric icon={CalendarDays} label="On leave today" value={leave.onLeave.length} hint={leave.pendingCount ? `${leave.pendingCount} request${leave.pendingCount === 1 ? "" : "s"} waiting` : "No requests waiting"} alert={leave.pendingCount > 0} tone="amber" loading={loading} />
+            <Metric icon={ClipboardCheck} label="Appraisals to sign off" value={ap.toSignOff} hint={ap.overdue ? `${ap.overdue} review${ap.overdue === 1 ? "" : "s"} overdue` : `${ap.cycles.length} open cycle${ap.cycles.length === 1 ? "" : "s"}`} alert={ap.overdue > 0} tone="violet" loading={loading} />
+          </>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <SummaryMetric icon={Wallet} label="Total paid out" value={payrollLoading ? "..." : payrollMoney(payroll?.payout, currency)} tone="emerald" />
-              <SummaryMetric icon={UsersRound} label="Active employees" value={payrollLoading ? "..." : payroll?.staff ?? 0} tone="coral" />
-              <SummaryMetric icon={Clock3} label="Awaiting payment" value={payrollLoading ? "..." : payroll?.pendingCount ?? 0} tone="amber" />
-              <SummaryMetric icon={ClipboardList} label="Pending net pay" value={payrollLoading ? "..." : payrollMoney(payroll?.pendingAmount, currency)} tone="coral" />
-            </div>
-            <div className="border-y border-border">
-              <div className="flex items-center justify-between gap-3 py-3">
-                <h4 className="text-sm font-semibold">Recent payroll runs</h4>
-                <span className="text-xs text-muted-foreground">Latest {Math.min(payrollRows.length, 4)}</span>
-              </div>
-              {payrollLoading ? <LoadingRows /> : payrollRows.length ? payrollRows.slice(0, 4).map((run) => (
-                <div key={run._id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{run.title || "Payroll run"}</p>
-                    <p className="text-xs text-muted-foreground">{formatDate(run.date)} · {run.entryCount ?? 0} payslips</p>
-                  </div>
-                  <div className="flex items-center gap-3 text-sm">
-                    <span className="font-semibold tabular-nums">{payrollMoney(run.totalAmount, currency)}</span>
-                    <span className="rounded-sm bg-muted px-2 py-1 text-xs capitalize text-muted-foreground">{run.status || "Pending"}</span>
-                  </div>
-                </div>
-              )) : <EmptyState text="No payroll runs are available." />}
-            </div>
+            <Metric icon={Wallet} label="Pending payroll" value={payroll ? money(payroll.pendingAmount, currency) : "—"} hint={payroll ? `${payroll.pendingCount ?? 0} run(s) awaiting payment` : undefined} tone="amber" loading={loading} />
+            <Metric icon={Target} label="Staff with sales targets" value={data?.salesKpis.length} tone="violet" loading={loading} />
           </>
         )}
-      </section>
+      </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.8fr)]">
-        <Card className="min-w-0 shadow-none">
-          <CardHeader className="border-b border-border px-5 py-4">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Target className="h-4 w-4 text-emerald-700" /> Staff sales targets
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">Same achieved-sales / target measure used by the main dashboard.</p>
+      {/* team tasks */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.9fr)]">
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-row items-start justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base"><ClipboardList className="h-4 w-4 text-rose-600" /> Team tasks</CardTitle>
+              <CardDescription>The people they&apos;re assigned to update them; you see it here.</CardDescription>
+            </div>
+            <Link href={`${base}/Tasks`} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">All <ArrowRight className="h-3 w-3" /></Link>
           </CardHeader>
-          <CardContent className="space-y-4 px-5 py-4">
-            {loading ? (
-              <LoadingRows />
-            ) : salesKpis.length ? salesKpis.map((person) => {
-              const achieved = Number(person.percentage) || 0;
-              const progress = Math.min(Math.max(achieved, 0), 100);
-              return (
-                <div key={person.userId || person._id} className="grid gap-2 border-b border-border/70 pb-4 last:border-0 last:pb-0 sm:grid-cols-[minmax(140px,0.8fr)_minmax(0,1.4fr)_auto] sm:items-center">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{displayName(person)}</p>
-                    <p className="text-xs text-muted-foreground">{person.email || "Sales team"}</p>
-                  </div>
-                  <div>
-                    <div className="mb-1 flex justify-between gap-3 text-xs">
-                      <span className="text-muted-foreground">{money(person.totalSales, currency)} of {money(person.salesTarget, currency)}</span>
-                      <span className="font-semibold tabular-nums">{achieved.toFixed(1)}%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`${displayName(person)} sales target`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-                      <div className="h-full rounded-full bg-emerald-600 transition-all" style={{ width: `${progress}%` }} />
-                    </div>
-                  </div>
-                  <span className="text-xs text-muted-foreground sm:text-right">Target {money(person.salesTarget, currency)}</span>
-                </div>
-              );
-            }) : (
-              <EmptyState text={loading ? "Loading staff targets..." : "No staff sales targets are available."} />
-            )}
+          <CardContent>
+            <TaskList scope="team" people={people} refreshKey={taskRefresh} limit={6} onChanged={load} emptyText="No open team tasks. Assign one on the right." />
           </CardContent>
         </Card>
-
-        <Card className="min-w-0 shadow-none">
-          <CardHeader className="border-b border-border px-5 py-4">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <UserPlus className="h-4 w-4 text-emerald-700" /> Assign a team task
-            </CardTitle>
+        <Card className="h-fit">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base"><UserPlus className="h-4 w-4 text-emerald-700" /> Assign a team task</CardTitle>
+            <CardDescription>The person is told straight away and updates it from their Tasks page.</CardDescription>
           </CardHeader>
-          <CardContent className="px-5 py-4">
-            <form className="space-y-4" onSubmit={submitTask}>
-              <label className="block space-y-1.5 text-sm font-medium">
-                Task
-                <Input value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} maxLength={160} required placeholder="e.g. Submit weekly sales report" />
-              </label>
-              <label className="block space-y-1.5 text-sm font-medium">
-                Assign to active staff
-                <select className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={form.assigneeId} onChange={(event) => setForm((current) => ({ ...current, assigneeId: event.target.value }))} required disabled={loading || activeUsers.length === 0}>
-                  <option value="">{activeUsers.length ? "Choose a staff member" : "No active staff available"}</option>
-                  {activeUsers.map((person) => <option key={person._id} value={person._id}>{displayName(person)}{person.email ? ` · ${person.email}` : ""}</option>)}
-                </select>
-              </label>
-              <label className="block space-y-1.5 text-sm font-medium">
-                Notes <span className="font-normal text-muted-foreground">(optional)</span>
-                <Textarea value={form.notes} onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))} maxLength={1000} rows={3} placeholder="Add context or expected outcome" />
-              </label>
-              <label className="block space-y-1.5 text-sm font-medium">
-                Due date <span className="font-normal text-muted-foreground">(optional)</span>
-                <Input type="date" value={form.dueDate} onChange={(event) => setForm((current) => ({ ...current, dueDate: event.target.value }))} />
-              </label>
-              <Button type="submit" className="w-full" disabled={saving || loading || activeUsers.length === 0}>
-                <UserPlus /> {saving ? "Assigning..." : "Assign task"}
-              </Button>
-            </form>
+          <CardContent>
+            <TaskForm people={people} onSaved={() => { setTaskRefresh((n) => n + 1); load(); }} />
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="min-w-0 shadow-none">
-          <CardHeader className="border-b border-border px-5 py-4">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <CalendarDays className="h-4 w-4 text-amber-700" /> Staff on leave
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="divide-y divide-border px-5">
-            {loading ? <LoadingRows /> : activeLeaves.length ? activeLeaves.map((leave) => (
-              <div key={leave.leaveId || leave._id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">{displayName(leave)}</p>
-                  <p className="text-xs text-muted-foreground">{leave.leaveType || "Leave"} · through {formatDate(leave.endDate)}</p>
-                </div>
-                <div className="flex items-center gap-2 text-right text-sm">
-                  <Clock3 className="h-4 w-4 text-amber-700" />
-                  <span className="font-medium">{Number(leave.daysUntilResume) <= 0 ? "Resumes today" : `Resumes in ${leave.daysUntilResume} ${Number(leave.daysUntilResume) === 1 ? "day" : "days"}`}</span>
-                </div>
+      {/* Human Resources: leave and appraisals */}
+      {hrApp ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card className="min-w-0">
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-base"><CalendarDays className="h-4 w-4 text-amber-600" /> Leave</CardTitle>
+                <CardDescription>Today, the next 14 days, and requests waiting for a decision.</CardDescription>
               </div>
-            )) : <EmptyState text="No staff are currently on leave." />}
-          </CardContent>
-        </Card>
+              <Link href={`${base}/Appraisals?tab=leave`} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">Open <ArrowRight className="h-3 w-3" /></Link>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <LeaveGroup title="On leave today" rows={leave.onLeave} empty="Everyone's in today." render={(l) => (l.backIn <= 1 ? "Back tomorrow" : `Back in ${l.backIn} days`)} />
+              <LeaveGroup title="Waiting for a decision" rows={leave.pending} empty="No requests waiting." alert render={(l) => `${fmt(l.startDate)} – ${fmt(l.endDate)}`} />
+              <LeaveGroup title="Starting in the next 14 days" rows={leave.upcoming} empty="Nothing booked." render={(l) => `${fmt(l.startDate)} – ${fmt(l.endDate)}`} />
+            </CardContent>
+          </Card>
+          <Card className="min-w-0">
+            <CardHeader className="flex flex-row items-start justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-base"><ClipboardCheck className="h-4 w-4 text-violet-600" /> Appraisals</CardTitle>
+                <CardDescription>Where each open cycle&apos;s reviews are.</CardDescription>
+              </div>
+              <Link href={`${base}/Appraisals?tab=cycles`} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">Open <ArrowRight className="h-3 w-3" /></Link>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              {ap.cycles.length === 0 && <p className="py-4 text-sm text-muted-foreground">No appraisal cycle is open.</p>}
+              {ap.cycles.map((c) => (
+                <div key={c.id} className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="font-medium">{c.name}</span>
+                    <span className="text-xs text-muted-foreground">{c.done}/{c.total} done{c.overdue ? <span className="ml-1 font-medium text-rose-600">· {c.overdue} overdue</span> : null}</span>
+                  </div>
+                  <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${c.name} progress`}>
+                    {STAGE.map(([k, , cls]) => (c.stages[k] ? <div key={k} className={cls} style={{ width: `${(c.stages[k] / Math.max(1, c.total)) * 100}%` }} /> : null))}
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    {STAGE.map(([k, label, cls]) => (
+                      <span key={k} className="inline-flex items-center gap-1"><span className={`h-2 w-2 rounded-full ${cls}`} />{label} {c.stages[k] || 0}</span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      ) : (
+        data && (
+          <Card className="border-dashed">
+            <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+                <p className="text-sm text-muted-foreground">Add the <b>Human Resources</b> app to see staff leave and appraisals here: leave requests and approvals, and self → manager → HR reviews.</p>
+              </div>
+              {userData?.user?.isAdmin && <Button asChild size="sm" variant="outline"><Link href={`/${auth}/Apps`}>App store</Link></Button>}
+            </CardContent>
+          </Card>
+        )
+      )}
 
-        <Card className="min-w-0 shadow-none">
-          <CardHeader className="border-b border-border px-5 py-4">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <ClipboardList className="h-4 w-4 text-rose-700" /> Recent assigned tasks
-            </CardTitle>
+      {/* staff and sales */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.9fr)]">
+        <Card className="min-w-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base"><Target className="h-4 w-4 text-emerald-700" /> Staff sales targets</CardTitle>
+            <CardDescription>Achieved sales against each target, as on the main dashboard.</CardDescription>
           </CardHeader>
-          <CardContent className="divide-y divide-border px-5">
-            {loading ? <LoadingRows /> : tasks.length ? tasks.slice(0, 6).map((task) => (
-              <div key={task._id} className="flex items-start justify-between gap-4 py-4">
-                <div className="min-w-0">
-                  <p className="wrap-break-word text-sm font-semibold">{task.title}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{task.assigneeName || "Assigned staff"}{task.dueDate ? ` · Due ${formatDate(task.dueDate)}` : ""}</p>
+          <CardContent className="space-y-4">
+            {loading && !data ? <Rows /> : (data?.salesKpis || []).length ? data.salesKpis.map((p) => {
+              const pct = Number(p.percentage) || 0;
+              return (
+                <div key={p.userId || p._id} className="grid gap-2 sm:grid-cols-[minmax(140px,0.8fr)_minmax(0,1.4fr)] sm:items-center">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{displayName(p)}</p>
+                    <p className="text-xs text-muted-foreground">{money(p.totalSales, currency)} of {money(p.salesTarget, currency)}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, pct)} aria-label={`${displayName(p)} sales target`}>
+                      <div className={`h-full rounded-full ${pct >= 100 ? "bg-emerald-600" : pct >= 50 ? "bg-sky-500" : "bg-amber-500"}`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+                    </div>
+                    <span className="w-14 text-right text-xs font-semibold tabular-nums">{pct.toFixed(1)}%</span>
+                  </div>
                 </div>
-                <span className="shrink-0 rounded-sm bg-muted px-2 py-1 text-xs capitalize text-muted-foreground">{task.status || "open"}</span>
-              </div>
-            )) : <EmptyState text="No tasks assigned yet." />}
+              );
+            }) : <p className="py-6 text-sm text-muted-foreground">No staff have a sales target. Set one on a user&apos;s page (Work details).</p>}
           </CardContent>
         </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base"><Building2 className="h-4 w-4 text-sky-600" /> Staff by department</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {(data?.staff.byDepartment || []).map((d) => (
+                <div key={d.name} className="flex items-center gap-2 text-sm">
+                  <span className="w-36 truncate">{d.name}</span>
+                  <div className="h-2 flex-1 rounded-full bg-muted"><div className="h-2 rounded-full bg-sky-500" style={{ width: `${(d.count / Math.max(1, data.staff.active)) * 100}%` }} /></div>
+                  <span className="w-6 text-right tabular-nums text-xs">{d.count}</span>
+                </div>
+              ))}
+              {data && !data.staff.byDepartment.length && <p className="text-sm text-muted-foreground">No active staff.</p>}
+              <Link href={`${base}/Settings?tab=departments`} className="inline-block pt-1 text-xs text-muted-foreground hover:text-foreground">Manage departments →</Link>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base"><Wallet className="h-4 w-4 text-emerald-700" /> Payroll</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              {!payroll ? <p className="text-muted-foreground">Payroll summary unavailable.</p> : (
+                <>
+                  <Line label="Paid out" value={money(payroll.payout, currency, 2)} />
+                  <Line label="Awaiting payment" value={`${payroll.pendingCount ?? 0} run(s) · ${money(payroll.pendingAmount, currency, 2)}`} />
+                  {(payroll.data || []).slice(0, 3).map((run) => (
+                    <div key={run._id} className="flex items-center justify-between gap-2 border-t pt-2 text-xs">
+                      <span className="truncate">{run.title || "Payroll run"}</span>
+                      <span className="shrink-0 text-muted-foreground">{money(run.totalAmount, currency)} · {run.status}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </section>
   );
 }
 
-function SummaryMetric({ icon: Icon, label, value, tone }) {
-  const toneClasses = {
-    emerald: "border-l-emerald-600 text-emerald-700",
-    amber: "border-l-amber-500 text-amber-700",
-    coral: "border-l-rose-600 text-rose-700",
-  };
-
+function Metric({ icon: Icon, label, value, hint, tone, alert, loading }) {
+  const tones = { emerald: "text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40", rose: "text-rose-700 bg-rose-50 dark:bg-rose-950/40", amber: "text-amber-700 bg-amber-50 dark:bg-amber-950/40", violet: "text-violet-700 bg-violet-50 dark:bg-violet-950/40" };
   return (
-    <Card className={`rounded-md border-l-4 shadow-none ${toneClasses[tone]}`}>
-      <CardContent className="flex items-center justify-between gap-3 p-4">
-        <div>
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{value}</p>
+    <Card className="shadow-none">
+      <CardContent className="flex items-start justify-between gap-3 p-4">
+        <div className="min-w-0">
+          <p className="text-xs text-muted-foreground">{label}</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums">{loading && value === undefined ? "…" : value ?? 0}</p>
+          {hint && <p className={`mt-0.5 flex items-center gap-1 text-xs ${alert ? "font-medium text-rose-600" : "text-muted-foreground"}`}>{alert && <AlertTriangle className="h-3 w-3" />}{hint}</p>}
         </div>
-        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <span className={`rounded-lg p-2 ${tones[tone]}`}><Icon className="h-4 w-4" aria-hidden="true" /></span>
       </CardContent>
     </Card>
   );
 }
 
-function LoadingRows() {
+function LeaveGroup({ title, rows, empty, render, alert }) {
   return (
-    <div className="space-y-4 py-2" aria-label="Loading dashboard data">
-      {[0, 1, 2].map((row) => <div key={row} className="h-10 animate-pulse rounded-sm bg-muted" />)}
+    <div>
+      <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}{rows.length ? ` · ${rows.length}` : ""}</p>
+      {rows.length === 0 ? <p className="text-sm text-muted-foreground">{empty}</p> : (
+        <div className="divide-y rounded-md border">
+          {rows.slice(0, 5).map((l) => (
+            <div key={l.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+              <div className="min-w-0">
+                <p className="truncate font-medium">{l.employee?.name}</p>
+                <p className="text-xs text-muted-foreground">{l.type}{l.days ? ` · ${l.days} day${l.days === 1 ? "" : "s"}` : ""}</p>
+              </div>
+              <span className={`flex shrink-0 items-center gap-1 text-xs ${alert ? "font-medium text-amber-700" : "text-muted-foreground"}`}><Clock3 className="h-3 w-3" />{render(l)}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-function EmptyState({ text }) {
-  return <p className="py-8 text-center text-sm text-muted-foreground">{text}</p>;
+const Line = ({ label, value }) => (
+  <div className="flex items-center justify-between gap-2"><span className="text-muted-foreground">{label}</span><span className="font-medium tabular-nums">{value}</span></div>
+);
+function Rows() {
+  return <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-9 animate-pulse rounded bg-muted" />)}</div>;
 }

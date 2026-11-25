@@ -493,7 +493,7 @@ export default function PayrollPage() {
       </Card>
 
       {/* salaries straight to each employee's bank account (optional Payroll payouts app) */}
-      <PaystackPayouts payrollId={payroll._id} user={user?.user} onPaid={load} />
+      <PaystackPayouts payrollId={payroll._id} user={user?.user?.user} onPaid={load} />
 
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

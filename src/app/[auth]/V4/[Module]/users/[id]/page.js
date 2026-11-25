@@ -1,7 +1,5 @@
 "use client";
-import Plotly from "plotly.js-dist-min";
 import Swal from "sweetalert2";
-import { MapPin } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import {
@@ -111,6 +109,14 @@ export default function SingleEmployeeView({
   // what was last saved, to send only what changed
   const [savedValues, setSavedValues] = useState(() => employeeFormValues(Backdata));
   const [formData, setFormData] = useState(() => ({ ...Backdata, ...employeeFormValues(Backdata) }));
+  // the business's departments and job titles (Settings → Departments & job titles; backend lib/departments.js)
+  const [departments, setDepartments] = useState([]);
+  useEffect(() => {
+    api.get("/api/departments").then((r) => { if (r.ok) setDepartments(r.data?.departments || []); });
+  }, []);
+  const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+  const currentDepartment = departments.find((d) => sameName(d.name, formData.Department));
+  const jobTitleOptions = currentDepartment ? currentDepartment.jobTitles : [];
   const [isOpen, setIsOpen] = useState(false);
   const [isOpen2, setIsOpen2] = useState(false);
   const [isOpen3, setIsOpen3] = useState(false);
@@ -564,17 +570,8 @@ export default function SingleEmployeeView({
               />
             </div>
           </div>
-          {/* chart  */}
-          <SalePersonChart
-            customerId={Backdata._id}
-            customerName={Backdata.firstName}
-            business={businessInfo}
-            userInfo={user}
-            custList={custList || []}
-          />
-          <br />
-          {/* dashboard for sales person */}
-          <LiveLocationMap userData={data}/>
+          {/* the employee's sales (orders and invoices they are the sales person on) */}
+          <SalesRecord employeeId={Backdata._id} employeeName={[Backdata.firstName, Backdata.lastName].filter(Boolean).join(" ")} custList={custList || []} />
           <div className="border rounded-lg overflow-hidden">
             <button
               onClick={() => setIsOpen(!isOpen)}
@@ -990,15 +987,25 @@ export default function SingleEmployeeView({
                         Department
                       </label>
                       <div className="mt-2">
-                        <input
+                        <select
                           id="Department"
                           name="Department"
-                          value={formData.Department}
-                          onChange={handleChange}
-                          type="text"
-                          autoComplete="Department"
+                          value={currentDepartment ? currentDepartment.name : formData.Department || ""}
+                          onChange={(e) => {
+                            handleChange(e);
+                            // a job title belongs to a department: clear one that isn't in the new department
+                            const next = departments.find((d) => sameName(d.name, e.target.value));
+                            if (!next || !next.jobTitles.some((j) => sameName(j.name, formData.jobTittle))) handleChange({ target: { name: "jobTittle", value: "" } });
+                          }}
                           className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                        />
+                        >
+                          <option value="">Choose a department</option>
+                          {formData.Department && !currentDepartment && <option value={formData.Department}>{formData.Department} (not in the list)</option>}
+                          {departments.map((d) => (
+                            <option key={d.id} value={d.name}>{d.name}</option>
+                          ))}
+                        </select>
+                        {departments.length === 0 && <p className="mt-1 text-xs text-gray-500">Add departments in Settings → Departments &amp; Job Titles.</p>}
                       </div>
                     </div>
 
@@ -1007,18 +1014,23 @@ export default function SingleEmployeeView({
                         htmlFor="jobTittle"
                         className="block text-sm/6 font-medium "
                       >
-                        Job Tittle
+                        Job title
                       </label>
                       <div className="mt-2">
-                        <input
+                        <select
                           id="jobTittle"
                           name="jobTittle"
-                          type="text"
-                          value={formData.jobTittle}
+                          value={jobTitleOptions.find((j) => sameName(j.name, formData.jobTittle))?.name || formData.jobTittle || ""}
                           onChange={handleChange}
-                          autoComplete="jobTittle"
+                          disabled={!formData.Department}
                           className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                        />
+                        >
+                          <option value="">{formData.Department ? "Choose a job title" : "Choose the department first"}</option>
+                          {formData.jobTittle && !jobTitleOptions.some((j) => sameName(j.name, formData.jobTittle)) && <option value={formData.jobTittle}>{formData.jobTittle} (not in the list)</option>}
+                          {jobTitleOptions.map((j) => (
+                            <option key={j.id} value={j.name}>{j.name}</option>
+                          ))}
+                        </select>
                       </div>
                     </div>
 
@@ -1055,7 +1067,7 @@ export default function SingleEmployeeView({
                         onChange={handleChange}
                         id="LeaveDaysCount"
                         name="LeaveDaysCount"
-                        disabled={data.requestLeave}
+                        inputMode="numeric"
                         type="tel"
                         autoComplete="LeaveDaysCount"
                         className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
@@ -1513,188 +1525,114 @@ export default function SingleEmployeeView({
   );
 }
 
-function SalePersonChart({ customerId, customerName,userInfo, business, custList }) {
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState(null);
-  const [chartData, setChartData] = useState(null);
-  const [tottalSales, setTotalSales] = useState();
-  const [todaysSale, setTodaysSale] = useState(0);
+/**
+ * The employee's sales (backend lib/employeeSales.js, GET /api/employees/:id/sales-summary):
+ * the orders and invoices they are the sales person on, by month, today, and their target.
+ * Customers assigned and their debt come from the customer list the page already has.
+ */
+function SalesRecord({ employeeId, employeeName, custList }) {
+  const thisYear = Number(moment().format("YYYY"));
+  const [year, setYear] = useState(thisYear);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+
   useEffect(() => {
-    const fetchSalesData = async () => {
-      try {
-        const currentYear = moment().format("YYYY");
-        const url = `/api/SalseandStock?Year=${currentYear}`;
-
-        const request = await api.get(url);
-
-        const response = request.data || {};
-
-        if (!response.invoice) {
-          setErrorMsg("No sales records available.");
-          return;
-        }
-
-        const data = response.invoice.map((invoice) => ({
-          sold: invoice.grandTotal,
-          InvoiceDate: invoice.startDate,
-          salesPerson: invoice.salesPerson,
-        }));
-
-
-        setTodaysSale(
-          response.invoice.filter(
-            (item) =>
-              item.salesPerson === customerId &&
-            item.startDate === moment().format("YYYY-MM-DD"),
-          ).reduce((acc, curr) => acc + curr.grandTotal, 0),
-        )
-        
-        const productSales = data.filter(
-          (item) => item.salesPerson === customerId,
-        );
-
-        const monthlySales = productSales.reduce((acc, curr) => {
-          const month = moment(curr.InvoiceDate).format("MM");
-          acc[month] = acc[month] || { sold: 0 };
-          acc[month].sold += curr.sold;
-          return acc;
-        }, {});
-
-        for (let i = 1; i <= 12; i++) {
-          const monthStr = i.toString().padStart(2, "0");
-          if (!monthlySales[monthStr]) {
-            monthlySales[monthStr] = { sold: 0 };
-          }
-        }
-
-        const monthlySalesArray = Object.entries(monthlySales)
-          .map(([month, data]) => ({ month, ...data }))
-          .sort((a, b) => a.month.localeCompare(b.month));
-
-        const NDxArray = [
-          "Jan",
-          "Feb",
-          "Mar",
-          "Apr",
-          "May",
-          "Jun",
-          "Jul",
-          "Aug",
-          "Sep",
-          "Oct",
-          "Nov",
-          "Dec",
-        ];
-        const NDyArray = monthlySalesArray.map((item) => item.sold);
-        const NDlayout = {
-          title: `${escapeHtml(customerName)}s P2B Sales Trend for ${escapeHtml(currentYear)}`,
-        };
-        setTotalSales(`${customerName} P2B Sales Trend for ${currentYear}`);
-        const SECdata = [
-          {
-            x: NDxArray,
-            y: NDyArray,
-            type: "scatter",
-            mode: "lines+markers",
-            marker: { color: business.Color || "black" },
-          },
-        ];
-
-        setChartData({ SECdata, NDlayout });
-      } catch (err) {
-        setErrorMsg("Error generating chart.");
-      } finally {
-        setLoading(false);
-      }
+    let cancelled = false;
+    setData(null);
+    setError("");
+    api.get(`/api/employees/${employeeId}/sales-summary?year=${year}`).then((r) => {
+      if (cancelled) return;
+      if (r.ok) setData(r.data);
+      else setError(r.error || r.data?.error || "Could not load the sales.");
+    });
+    return () => {
+      cancelled = true;
     };
+  }, [employeeId, year]);
 
-    fetchSalesData();
-  }, [customerId, customerName, business]);
+  const naira = (n) => `₦${formatNumberShort(Number(n) || 0)}`;
+  const debt = (custList || []).reduce((t, c) => t + (Number(c.Debt) || 0), 0);
+  const max = data ? Math.max(1, ...data.months.map((m) => m.total)) : 1;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-  useEffect(() => {
-    if (!loading && chartData) {
-      Plotly.newPlot("myPlot", chartData.SECdata, chartData.NDlayout);
-    }
-  }, [loading, chartData]);
+  if (error) return null; // no access to this employee's sales: the section isn't shown
 
   return (
-    <>
-      {errorMsg ? (
-        <div className="flex justify-center items-center min-h-[50vh] text-red-500 text-lg">
-          {errorMsg}
-        </div>
-      ) : loading ? (
-        <div className="flex justify-center items-center min-h-[50vh]">
-          <div className="animate-spin rounded-full h-9 w-9 border-t-2 border-blue-500"></div>
-        </div>
-      ) : (
-        <div>
-          <DashboardStats Sales_Target={0} todaysSale={todaysSale} custList={custList}/>
-          <h5 className="text-lg font-semibold text-gray-700 mb-1">
-            Month-on-Month Insight for {tottalSales}
-            <br />
-          </h5>
-          <hr />
-          <br />
-          <i className="text-gray-500 text-sm">
-            Last updated: {moment().format("YYYY-MM-DD HH:mm:ss")}
-          </i>
-          <div id="myPlot" style={{ width: "100%", height: "400px" }} />
-        </div>
-      )}
-    </>
+    <Card className="mb-6">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <CardTitle className="text-base">Sales record{employeeName ? `: ${employeeName}` : ""}</CardTitle>
+        <select
+          aria-label="Year"
+          value={year}
+          onChange={(e) => setYear(Number(e.target.value))}
+          className="rounded-md border bg-background px-2 py-1 text-sm"
+        >
+          {[thisYear, thisYear - 1, thisYear - 2].map((y) => (
+            <option key={y} value={y}>{y}</option>
+          ))}
+        </select>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {!data ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading sales…</div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Sales in {data.year}</p>
+                <p className="text-lg font-bold sm:text-xl">{naira(data.yearTotal)}</p>
+                <p className="text-xs text-muted-foreground">{data.invoices} invoice{data.invoices === 1 ? "" : "s"}</p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Today</p>
+                <p className="text-lg font-bold sm:text-xl">{naira(data.today)}</p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Customers assigned</p>
+                <p className="text-lg font-bold sm:text-xl">{formatNumberShort((custList || []).length)}</p>
+                <p className="text-xs text-muted-foreground">owing {naira(debt)}</p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Sales target</p>
+                {data.target ? (
+                  <>
+                    <p className="text-lg font-bold sm:text-xl">{naira(data.target.achieved)} / {naira(data.target.amount)}</p>
+                    <div className="mt-1 h-1.5 w-full rounded bg-muted">
+                      <div className="h-1.5 rounded bg-primary" style={{ width: `${Math.min(100, data.target.percent)}%` }} />
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {data.target.percent}%{data.target.end ? ` · by ${moment(data.target.end).format("D MMM YYYY")}` : ""}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No target set (Work details → Sales target)</p>
+                )}
+              </div>
+            </div>
+
+            {data.invoices === 0 ? (
+              <p className="text-sm text-muted-foreground">No sales recorded for {employeeName || "this employee"} in {data.year}.</p>
+            ) : (
+              <div>
+                <p className="mb-2 text-sm font-medium">Month by month</p>
+                <div className="flex h-40 items-end gap-1.5">
+                  {data.months.map((m) => (
+                    <div key={m.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${MONTHS[m.month - 1]}: ${naira(m.total)} (${m.invoices} invoice${m.invoices === 1 ? "" : "s"})`}>
+                      <div className="w-full rounded-t bg-primary/80" style={{ height: `${Math.round((m.total / max) * 100)}%`, minHeight: m.total > 0 ? 2 : 0 }} />
+                      <span className="text-[10px] text-muted-foreground">{MONTHS[m.month - 1]}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
-
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
-
-export function DashboardStats({ Sales_Target,todaysSale,custList }) {
-  return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      {/* Today's Sales */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Today's Sales</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-xl sm:text-2xl font-bold">₦{formatNumberShort(todaysSale)}</p>
-        </CardContent>
-      </Card>
-
-      {/* Total Customers Assigned */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Customers Assigned</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-xl sm:text-2xl font-bold">{formatNumberShort(custList.length)}</p>
-        </CardContent>
-      </Card>
-
-      {/* Another metric (optional) */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Total Debt</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-xl sm:text-2xl font-bold">₦{formatNumberShort(custList.reduce((acc, curr) => acc + curr.Debt, 0))}</p>
-        </CardContent>
-      </Card>
-
-      {/* Empty card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Sales Target</CardTitle>
-        </CardHeader>
-        <CardContent>
-         <p className="text-lg font-bold">0/{formatNumberShort(Number(Sales_Target))}</p>
-        </CardContent>
-      </Card>
-    </div>
-  )
-}
-
 
 export function SendInviteButton({ id, user, biz }) {
   const [loading, setLoading] = useState(false);
@@ -1882,167 +1820,4 @@ export function AssignLicenceButton({ id, userToken, bizToken }) {
       </AlertDialogContent>
     </AlertDialog>
   );
-}
-
-
-export function LiveLocationMap({ userData, baseUrl }) {
-  const [coords, setCoords] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [lastUpdated, setLastUpdated] = useState(null);
-
-  const intervalRef = useRef(null);
-
-  const fetchLocationFromRedis = async () => {
-    try {
-      setError(null);
-
-      const res = await api.get(`/api/location/${userData.user._id}`);
-
-      if (!res.ok) {
-        throw new Error("Failed to fetch location");
-      }
-
-      const data = res.data || {};
-
-      // Expected response from Redis:
-      // { latitude: number, longitude: number, updatedAt: number } or null
-      if (data?.latitude && data?.longitude) {
-        setCoords({
-          lat: data.latitude,
-          lng: data.longitude,
-        });
-        setLastUpdated(data.updatedAt || Date.now());
-      } else {
-        setCoords(null);
-        setError("No live location available");
-      }
-    } catch (err) {
-      setError("Unable to load live location");
-      setCoords(null);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (!userData || !baseUrl) return;
-
-    // Fetch immediately
-    fetchLocationFromRedis();
-
-    // Auto refresh every 2 minutes
-    intervalRef.current = setInterval(() => {
-      fetchLocationFromRedis();
-    }, 2 * 60 * 1000);
-
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, [userData, baseUrl]);
-
-  // Loading state
-  if (loading) {
-    return (
-      <div className="h-[500px] flex flex-col items-center justify-center gap-3 rounded-xl border">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Loading live location...</p>
-      </div>
-    );
-  }
-
-  // Error / No location
-  if (error || !coords) {
-    return (
-      <div className="h-[400px] flex flex-col items-center justify-center gap-4 rounded-xl border bg-muted/20 px-6 text-center">
-        <div className="h-14 w-14 rounded-full bg-muted flex items-center justify-center">
-          <AlertCircle className="h-7 w-7 text-muted-foreground" />
-        </div>
-        <div className="space-y-1">
-          <p className="font-medium">Live location unavailable</p>
-          <p className="text-sm text-muted-foreground max-w-xs">
-            {error || "This user has no recent location in Redis."}
-          </p>
-        </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={fetchLocationFromRedis}
-          className="gap-2"
-        >
-          <RefreshCcw className="h-4 w-4" />
-          Try again
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="rounded-xl border p-4 bg-card flex items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 font-medium">
-            <MapPin className="h-5 w-5 text-primary" />
-            Current Live Location
-          </div>
-          <p className="text-xs text-muted-foreground mt-1.5">
-            Auto updates every 2 min
-            {lastUpdated && (
-              <> · Last updated: {new Date(lastUpdated).toLocaleTimeString()}</>
-            )}
-          </p>
-        </div>
-
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={fetchLocationFromRedis}
-          className="h-9 w-9"
-        >
-          <RefreshCcw className="h-4 w-4" />
-        </Button>
-      </div>
-
-      {/* Coordinates badge */}
-      <div className="flex flex-wrap gap-2">
-        <Badge variant="secondary">
-          Lat: {coords.lat.toFixed(6)}
-        </Badge>
-        <Badge variant="secondary">
-          Lng: {coords.lng.toFixed(6)}
-        </Badge>
-      </div>
-
-      {/* Google Map */}
-      <div className="overflow-hidden rounded-xl border">
-        <iframe
-          key={`${coords.lat}-${coords.lng}`}
-          width="100%"
-          height="500"
-          loading="lazy"
-          allowFullScreen
-          className="border-0 h-[350px] sm:h-[500px]"
-          src={`https://maps.google.com/maps?q=${encodeURIComponent(coords.lat)},${encodeURIComponent(coords.lng)}&z=16&output=embed`}
-        />
-      </div>
-    </div>
-  );
-}
-
-// Haversine formula to calculate distance in km
-function getDistance(lat1, lon1, lat2, lon2) {
-  const R = 6371; // Earth radius in km
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
 }
