@@ -66,7 +66,7 @@ export default function OnlinePayments({ isAdmin }) {
   if (!settings) return <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</p>;
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold">Online payments (Paystack)</h2>
         <p className="text-sm text-muted-foreground mt-1">

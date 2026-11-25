@@ -1,11 +1,16 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   AlertTriangle,
   Bot,
+  History,
+  MessageSquare,
+  Pencil,
+  Plus,
+  Trash2,
   CheckCircle2,
   Loader2,
   RotateCcw,
@@ -180,12 +185,122 @@ export default function AssistantPage() {
   const [error, setError] = useState("");
   const bottomRef = useRef(null);
   const abortRef = useRef(null);
+  // saved chats (backend lib/regAiChats.js): only this person's, in this business
+  const [chatId, setChatId] = useState(null);
+  const [chats, setChats] = useState(null);
+  const [chatsNext, setChatsNext] = useState(null); // the next page of the list (scrolling down)
+  const [loadingChat, setLoadingChat] = useState(false);
+  const [showChats, setShowChats] = useState(false); // phones: the list opens over the chat
+  // a chat's messages come a page at a time from the newest; older ones load on scrolling up
+  const [olderFrom, setOlderFrom] = useState(0); // index of the oldest message shown
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const scrollRef = useRef(null);
+  const keepScrollRef = useRef(null); // set while older messages are added on top
+  const listSentinelRef = useRef(null);
+  const loadingMoreChats = useRef(false);
+
+  const loadChats = useCallback(async () => {
+    const r = await api.get("/api/Invoice/agent/chats");
+    setChats(r.ok ? r.data?.chats || [] : []);
+    setChatsNext(r.ok ? r.data?.next || null : null);
+  }, []);
+  const loadMoreChats = useCallback(async () => {
+    if (!chatsNext || loadingMoreChats.current) return;
+    loadingMoreChats.current = true;
+    const r = await api.get(`/api/Invoice/agent/chats?before=${encodeURIComponent(chatsNext)}`);
+    loadingMoreChats.current = false;
+    if (!r.ok) return;
+    setChats((prev) => {
+      const seen = new Set((prev || []).map((c) => c.id));
+      return [...(prev || []), ...(r.data?.chats || []).filter((c) => !seen.has(c.id))];
+    });
+    setChatsNext(r.data?.next || null);
+  }, [chatsNext]);
+  // the list's next page when its end scrolls into view
+  useEffect(() => {
+    const el = listSentinelRef.current;
+    if (!el || !chatsNext || typeof IntersectionObserver === "undefined") return undefined;
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) loadMoreChats(); }, { rootMargin: "120px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [chatsNext, loadMoreChats, chats, showChats]);
+
+  const toMessage = (m) => ({ role: m.role, content: m.content, toolCalls: m.toolCalls || [], proposedActions: m.proposedActions || [] });
+  // older messages when the conversation is scrolled to the top (the view stays where it was)
+  const loadOlder = async () => {
+    if (!chatId || olderFrom <= 0 || loadingOlder || busy) return;
+    setLoadingOlder(true);
+    const r = await api.get(`/api/Invoice/agent/chats/${chatId}?before=${olderFrom}`);
+    setLoadingOlder(false);
+    if (!r.ok) return;
+    const el = scrollRef.current;
+    keepScrollRef.current = el ? { height: el.scrollHeight, top: el.scrollTop } : null;
+    setMessages((prev) => [...(r.data.messages || []).map(toMessage), ...prev]);
+    setOlderFrom(r.data.start || 0);
+  };
+  const onMessagesScroll = (e) => {
+    if (e.currentTarget.scrollTop < 60) loadOlder();
+  };
+  useEffect(() => {
+    loadChats();
+    // ?chat=<id>: open that chat (e.g. after a reload)
+    const id = new URLSearchParams(window.location.search).get("chat");
+    if (id) openChat(id); // eslint-disable-line no-use-before-define
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadChats]);
+
+  const setChatInUrl = (id) => {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("chat", id);
+    else url.searchParams.delete("chat");
+    window.history.replaceState(null, "", url.toString());
+  };
+
+  async function openChat(id) {
+    if (busy) return;
+    abortRef.current?.abort();
+    setLoadingChat(true);
+    setError("");
+    const r = await api.get(`/api/Invoice/agent/chats/${id}`);
+    setLoadingChat(false);
+    setShowChats(false);
+    if (!r.ok) {
+      setError(r.error || r.data?.error || "That chat couldn't be opened.");
+      setChatInUrl(null);
+      return;
+    }
+    setChatId(r.data.id);
+    setOlderFrom(r.data.start || 0);
+    setMessages((r.data.messages || []).map(toMessage));
+    setChatInUrl(r.data.id);
+  }
+
+  const renameChat = async (c) => {
+    const title = window.prompt("Name this chat", c.title);
+    if (!title || title.trim() === c.title) return;
+    const r = await api.patch(`/api/Invoice/agent/chats/${c.id}`, { title: title.trim() });
+    if (r.ok) loadChats();
+  };
+  const deleteChat = async (c) => {
+    if (!window.confirm(`Delete "${c.title}"? This can't be undone.`)) return;
+    const r = await api.del(`/api/Invoice/agent/chats/${c.id}`);
+    if (!r.ok) return setError(r.error || "That chat couldn't be deleted.");
+    if (c.id === chatId) resetChat(); // eslint-disable-line no-use-before-define
+    loadChats();
+  };
 
   // Payroll totals are only available to admins, accountants and HR (enforced by the backend too)
   const canSeePayroll = Boolean(user?.user?.isAdmin || user?.user?.isAccountant || user?.user?.isHRM);
   const suggestionGroups = SUGGESTION_GROUPS.filter((g) => !g.payroll || canSeePayroll);
 
   useEffect(() => {
+    // older messages were added on top: keep the view where it was instead of jumping down
+    const keep = keepScrollRef.current;
+    if (keep && scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight - keep.height + keep.top;
+      keepScrollRef.current = null;
+      return;
+    }
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy, waitStep]);
 
@@ -209,7 +324,8 @@ export default function AssistantPage() {
     setError("");
     setInput("");
 
-    // Backend history format: [{ role: "user" | "model", text }]
+    // Backend history format: [{ role: "user" | "model", text }]; for a saved chat the backend
+    // continues from what it saved and ignores this
     const history = messages
       .filter((m) => !m.error && m.content)
       .slice(-MAX_HISTORY)
@@ -229,7 +345,7 @@ export default function AssistantPage() {
     try {
       const res = await api.post(
         AGENT_URL,
-        { question: content, history },
+        { question: content, history, ...(chatId ? { chatId } : {}) },
         { signal: controller.signal },
       );
 
@@ -253,6 +369,12 @@ export default function AssistantPage() {
           proposedActions: body.proposedActions || [],
         },
       ]);
+      // saved: keep going in the same chat, and show it in the list
+      if (body.chatId) {
+        if (body.chatId !== chatId) setChatInUrl(body.chatId);
+        setChatId(body.chatId);
+        loadChats();
+      }
     } catch (err) {
       if (err.name === "AbortError" && !timedOut) return; // page closed
       const message = timedOut
@@ -267,12 +389,16 @@ export default function AssistantPage() {
     }
   };
 
-  const resetChat = () => {
+  function resetChat() {
     abortRef.current?.abort();
     setMessages([]);
     setError("");
     setInput("");
-  };
+    setChatId(null);
+    setOlderFrom(0);
+    setChatInUrl(null);
+    setShowChats(false);
+  }
 
   const onKeyDown = (e) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -281,8 +407,46 @@ export default function AssistantPage() {
     }
   };
 
+  const chatList = (
+    <div className="space-y-2">
+      <Button type="button" variant="outline" size="sm" className="w-full justify-start gap-2" onClick={resetChat} disabled={busy}>
+        <Plus className="h-4 w-4" /> New chat
+      </Button>
+      <p className="px-1 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Your chats</p>
+      {!chats && <p className="px-1 text-xs text-muted-foreground">Loading…</p>}
+      {chats && chats.length === 0 && <p className="px-1 text-xs text-muted-foreground">Your conversations are saved here. Only you can see them.</p>}
+      <div className="max-h-[60dvh] space-y-0.5 overflow-y-auto">
+        {(chats || []).map((c) => (
+          <div key={c.id} className={`group flex items-center gap-1 rounded-md px-2 py-1.5 text-sm ${c.id === chatId ? "bg-muted font-medium" : "hover:bg-muted/60"}`}>
+            <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => openChat(c.id)} disabled={busy}>
+              <MessageSquare className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <span className="min-w-0 flex-1 truncate">{c.title}</span>
+            </button>
+            <button type="button" className="rounded p-1 text-muted-foreground opacity-60 hover:text-foreground group-hover:opacity-100" onClick={() => renameChat(c)} aria-label={`Rename ${c.title}`}><Pencil className="h-3 w-3" /></button>
+            <button type="button" className="rounded p-1 text-muted-foreground opacity-60 hover:text-destructive group-hover:opacity-100" onClick={() => deleteChat(c)} aria-label={`Delete ${c.title}`}><Trash2 className="h-3 w-3" /></button>
+          </div>
+        ))}
+        {chatsNext && (
+          <div ref={listSentinelRef} className="flex items-center justify-center py-2 text-xs text-muted-foreground">
+            <Loader2 className="mr-1 h-3 w-3 animate-spin" /> Loading more…
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="w-full space-y-4">
+    <div className="flex w-full gap-4">
+      {/* saved chats: a column on wide screens */}
+      <Card className="hidden w-64 shrink-0 self-start lg:block">
+        <CardContent className="p-3">{chatList}</CardContent>
+      </Card>
+      {showChats && (
+        <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setShowChats(false)}>
+          <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-background p-3 shadow-xl" onClick={(e) => e.stopPropagation()}>{chatList}</div>
+        </div>
+      )}
+      <div className="min-w-0 flex-1 space-y-4">
       <Card>
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between gap-2">
@@ -297,17 +461,32 @@ export default function AssistantPage() {
                 your records and can check a change for you, but never changes anything itself.
               </CardDescription>
             </div>
-            {messages.length > 0 && (
-              <Button type="button" variant="ghost" size="sm" onClick={resetChat} disabled={busy} className="shrink-0 gap-1">
-                <RotateCcw className="h-4 w-4" /> New chat
+            <div className="flex shrink-0 gap-1">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setShowChats(true)} className="gap-1 lg:hidden">
+                <History className="h-4 w-4" /> Chats
               </Button>
-            )}
+              {messages.length > 0 && (
+                <Button type="button" variant="ghost" size="sm" onClick={resetChat} disabled={busy} className="gap-1">
+                  <RotateCcw className="h-4 w-4" /> New chat
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
 
         <CardContent className="space-y-4">
-          <div className="max-h-[55dvh] min-h-[40dvh] space-y-4 overflow-y-auto rounded-lg border bg-muted/30 p-3 sm:p-4">
-            {messages.length === 0 && (
+          <div ref={scrollRef} onScroll={onMessagesScroll} className="max-h-[55dvh] min-h-[40dvh] space-y-4 overflow-y-auto rounded-lg border bg-muted/30 p-3 sm:p-4">
+            {chatId && olderFrom > 0 && (
+              <div className="flex justify-center">
+                <Button type="button" variant="ghost" size="sm" onClick={loadOlder} disabled={loadingOlder} className="gap-1 text-xs text-muted-foreground">
+                  {loadingOlder && <Loader2 className="h-3 w-3 animate-spin" />} {loadingOlder ? "Loading earlier messages…" : "Earlier messages"}
+                </Button>
+              </div>
+            )}
+            {loadingChat && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Opening the chat…</div>
+            )}
+            {messages.length === 0 && !loadingChat && (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">Try one of these, or type your own question:</p>
                 {suggestionGroups.map((group) => (
@@ -416,6 +595,7 @@ export default function AssistantPage() {
           </form>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

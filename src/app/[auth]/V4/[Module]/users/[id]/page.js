@@ -253,28 +253,20 @@ export default function SingleEmployeeView({
     }
   };
 
-  const getStatus = (lastSeen) => {
-    // If lastSeen is explicitly "Online"
-    if (lastSeen === "Online") {
-      return "Not Logged in";
-    }
-
-    const lastSeenTime = moment(lastSeen, moment.ISO_8601, true);
-
-    // Validate date
-    if (!lastSeenTime.isValid()) {
-      return "Unknown status";
-    }
-
-    const diffMinutes = moment().diff(lastSeenTime, "minutes");
-
-    if (diffMinutes <= 5) {
-      return "Online"; // Active within the last 5 minutes
-    } else if (diffMinutes < 1440) {
-      return `Last login ${lastSeenTime.fromNow()}`; // Shows relative time (e.g., "3 hours ago")
-    } else {
-      return "Offline"; // Inactive for more than a day
-    }
+  // lastSeen: an ISO time written by the backend at sign-in and every few minutes of use
+  // (lib/sessions.js markSeen); older records hold a date ("YYYY-MM-DD"), "Offline" or "".
+  const seenState = (person) => {
+    if (person.status === "suspended" || person.status === "Suspended") return { label: "Suspended", tone: "red" };
+    const v = person.lastSeen;
+    const t = moment(v, moment.ISO_8601, true);
+    if (!v || !t.isValid()) return { label: "Not signed in yet", tone: "grey" };
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(String(v));
+    if (!dateOnly && moment().diff(t, "minutes") <= 10) return { label: "Online", tone: "green" };
+    return {
+      label: dateOnly ? `Last seen ${t.format("D MMM YYYY")}` : `Last seen ${t.fromNow()}`,
+      title: dateOnly ? undefined : t.format("D MMM YYYY, HH:mm"),
+      tone: "grey",
+    };
   };
 
   const handleChange = (e) => {
@@ -473,15 +465,16 @@ export default function SingleEmployeeView({
               {data.firstName.charAt(0).toUpperCase() + data.firstName.slice(1)}
               &apos;s profile
             </h4>
-            <span
-              className={`px-5 py-1.5 rounded-full text-sm tracking-wide shadow-sm border ${
-                data.lastSeen === ""
-                  ? "bg-red-50 text-red-600 border-red-200"
-                  : "bg-green-50 text-green-700 border-green-200"
-              }`}
-            >
-              {getStatus(data.lastSeen)}
-            </span>
+            {(() => {
+              const seen = seenState(data);
+              const tone = { red: "bg-red-50 text-red-600 border-red-200", green: "bg-green-50 text-green-700 border-green-200", grey: "bg-muted text-muted-foreground border-border" }[seen.tone];
+              return (
+                <span title={seen.title} className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm tracking-wide shadow-sm ${tone}`}>
+                  {seen.tone === "green" && <span className="h-2 w-2 rounded-full bg-green-500" aria-hidden="true" />}
+                  {seen.label}
+                </span>
+              );
+            })()}
           </div>
 
           {/* Avatar & Attachment */}
