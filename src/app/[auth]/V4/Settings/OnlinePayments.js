@@ -1,8 +1,9 @@
 "use client";
 
-// Online payments into the business's OWN Paystack account: customers pay subscription invoices
-// and contract instalments from a link (and may save a card for automatic charges).
-// Backend: lib/subscriptions/payments.js, /api/subscriptions/payments/settings.
+// Online payments: the business's OWN Paystack account, on its own (not part of the Subscription
+// app). Customers pay subscription invoices and contract instalments from a link (and may save a
+// card for automatic charges); the Payroll payouts add-on pays salaries from the same account.
+// Backend: lib/subscriptions/payments.js, /api/online-payments/settings.
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, Copy, Loader2, ShieldCheck, Trash2 } from "lucide-react";
@@ -22,7 +23,7 @@ export default function OnlinePayments({ isAdmin }) {
   const [busy, setBusy] = useState("");
 
   const load = async () => {
-    const r = await api.get("/api/subscriptions/payments/settings");
+    const r = await api.get("/api/online-payments/settings");
     if (!r.ok) {
       setProblem(r.data?.error || r.error || "Could not load the payment settings");
       return;
@@ -42,7 +43,7 @@ export default function OnlinePayments({ isAdmin }) {
     setBusy("save");
     const body = { publicKey: form.publicKey, bankAccountId: form.bankAccountId || undefined, enabled: form.enabled };
     if (form.secretKey.trim()) body.secretKey = form.secretKey.trim();
-    const r = await api.put("/api/subscriptions/payments/settings", body);
+    const r = await api.put("/api/online-payments/settings", body);
     setBusy("");
     if (!r.ok) return ErrorMessage(r.data?.error || r.error || "Not saved");
     SuccessToast(r.data?.message || "Saved");
@@ -53,7 +54,7 @@ export default function OnlinePayments({ isAdmin }) {
   const disconnect = async () => {
     if (!window.confirm("Disconnect Paystack? Pay links stop working and saved cards can no longer be charged.")) return;
     setBusy("remove");
-    const r = await api.del("/api/subscriptions/payments/settings");
+    const r = await api.del("/api/online-payments/settings");
     setBusy("");
     if (!r.ok) return ErrorMessage(r.data?.error || r.error || "Not removed");
     SuccessToast("Paystack disconnected");
@@ -69,7 +70,7 @@ export default function OnlinePayments({ isAdmin }) {
       <div>
         <h2 className="text-lg font-semibold">Online payments (Paystack)</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Connect your own Paystack account so customers can pay subscription invoices and contract instalments from a link, straight into your account.
+          Connect your own Paystack account so customers can pay subscription invoices and contract instalments from a link, straight into your account. With the Payroll payouts app, salaries are paid from the same account.
           Customers can choose to save their card; saved cards are charged automatically on each new invoice or due instalment. Payments are posted to the customer&apos;s account automatically.
         </p>
       </div>

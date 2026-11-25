@@ -51,7 +51,7 @@ const RenewSubscription = ({ business,baseUrl ,User}) => {
           </div>
         </div>
         {User.isAdmin &&(
-          <RenewButton id={Encrypt(business.tenantId)} baseUrl={baseUrl} User={Encrypt(User)}/>
+          <RenewButton business={business} />
         )}
         <p className="mt-5 text-sm text-gray-500">
           Questions?{" "}

@@ -1,9 +1,13 @@
 "use client";
 
-// Settings → Notifications → SMS & WhatsApp: the business connects ITS OWN Termii account
-// (https://termii.com) and pays Termii directly; BADE only sends through it (backend lib/messaging).
-// Used for delivery codes (email when not connected), subscription and contract reminders.
-//   GET    /api/messaging/settings   { connected, senderId, channel, whatsapp, baseUrl, keyHint, balance, currency, problem }
+// Settings → Notifications → SMS & WhatsApp. Two ways to send (backend lib/messaging):
+//   - BADE's account (the default): messages go out on BADE's sender ID with the business name
+//     first, paid from prepaid message credit bought here (₦2k–₦25k bundles, via Paystack);
+//   - the business's OWN Termii account (https://termii.com), paid to Termii directly.
+// Used for delivery codes (email when it can't send), subscription and contract reminders.
+//   GET    /api/messaging/settings   { connected, senderId, channel, whatsapp, baseUrl, keyHint, balance, currency, problem,
+//                                      bade: { available, whatsapp, senderId, balance, prices, bundles, thisMonth } }
+//   POST   /api/v1/billing/messaging-credit { amount }   → { url } (Paystack; back to ?tab=notifications&credit=1&payment=…)
 //   PUT    /api/messaging/settings   { apiKey, senderId, channel, whatsapp, baseUrl }   checked with Termii, then saved
 //   DELETE /api/messaging/settings   disconnect
 //   POST   /api/messaging/test       { to, channel: "sms" | "whatsapp" }
@@ -41,7 +45,8 @@ export default function MessagingSettings({ isAdmin }) {
   const apply = (d) => {
     setState(d);
     setForm({ apiKey: "", senderId: d.senderId || "", channel: d.channel || "generic", whatsapp: d.whatsapp === true, baseUrl: d.baseUrl || DEFAULT_BASE_URL });
-    setEditing(!d.connected);
+    // with BADE's account available, the own-Termii form opens only when asked for
+    setEditing(!d.connected && !d.bade?.available);
   };
 
   const load = async () => {
@@ -52,6 +57,15 @@ export default function MessagingSettings({ isAdmin }) {
   useEffect(() => {
     if (isAdmin) load();
   }, [isAdmin]);
+  // back from Paystack: the app-wide PaymentReturnNotice shows the result; the balance loads above
+
+  const buy = async (amount) => {
+    setBusy(`buy-${amount}`);
+    const r = await api.post("/api/v1/billing/messaging-credit", { amount });
+    setBusy("");
+    if (!r.ok || !r.data?.url) return ErrorMessage(r.error || r.data?.error || "Couldn't start the payment");
+    window.location.assign(r.data.url);
+  };
 
   if (!isAdmin) return null;
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
@@ -67,7 +81,7 @@ export default function MessagingSettings({ isAdmin }) {
   };
 
   const disconnect = async () => {
-    if (!window.confirm("Disconnect Termii? Delivery codes will go by email, and SMS/WhatsApp reminders will stop.")) return;
+    if (!window.confirm(state?.bade?.available ? "Disconnect your Termii account? Messages will then go out on BADE's account, paid from your message credit." : "Disconnect Termii? Delivery codes will go by email, and SMS/WhatsApp reminders will stop.")) return;
     setBusy("remove");
     const r = await api.del("/api/messaging/settings");
     setBusy("");
@@ -90,11 +104,13 @@ export default function MessagingSettings({ isAdmin }) {
       <div className="flex flex-col space-y-1.5 p-6">
         <h3 className="flex flex-wrap items-center gap-2 font-semibold leading-none tracking-tight">
           <MessageSquare className="h-5 w-5" /> SMS &amp; WhatsApp
-          {state?.connected ? <Badge variant="secondary">Connected to Termii</Badge> : state ? <Badge variant="outline">Not connected</Badge> : null}
+          {state?.connected ? <Badge variant="secondary">Your own Termii account</Badge> : state?.bade?.available ? <Badge variant="secondary">BADE&apos;s account</Badge> : state ? <Badge variant="outline">Not connected</Badge> : null}
         </h3>
         <p className="text-sm text-muted-foreground">
-          Connect your own Termii account to send delivery codes and subscription/contract reminders by SMS (and WhatsApp).
-          You pay Termii directly for each message. Without it, delivery codes go to the customer by email.
+          Delivery codes and subscription/contract reminders by SMS (and WhatsApp).
+          {state?.bade?.available
+            ? " They go out on BADE's account, paid from your message credit, unless you connect your own Termii account."
+            : " Connect your own Termii account; you pay Termii directly for each message. Without it, delivery codes go to the customer by email."}
         </p>
       </div>
 
@@ -103,6 +119,53 @@ export default function MessagingSettings({ isAdmin }) {
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</p>
         )}
         {problem && !state && <p className="text-sm text-red-600">{problem}</p>}
+
+        {/* BADE's account: prepaid message credit */}
+        {state && !state.connected && state.bade?.available && !editing && (
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border p-4">
+                <p className="text-xs text-muted-foreground">Message credit</p>
+                <p className={`text-2xl font-bold ${state.bade.balance < 500 ? "text-amber-600" : ""}`}>{naira(state.bade.balance)}</p>
+              </div>
+              <div className="rounded-lg border p-4 text-sm">
+                <p className="text-xs text-muted-foreground">Prices</p>
+                <p>SMS {naira(state.bade.prices.smsPage)} per page (160 characters)</p>
+                <p>WhatsApp {naira(state.bade.prices.whatsapp)} per message{state.bade.whatsapp ? "" : " (coming soon)"}</p>
+              </div>
+              <div className="rounded-lg border p-4 text-sm">
+                <p className="text-xs text-muted-foreground">This month</p>
+                <p>{state.bade.thisMonth.sms || 0} SMS{state.bade.thisMonth.whatsapp ? `, ${state.bade.thisMonth.whatsapp} WhatsApp` : ""}</p>
+                <p>{naira(state.bade.thisMonth.spent || 0)} spent</p>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Sent from BADE&apos;s sender ID &quot;{state.bade.senderId}&quot; with your business name at the start of each message. A message is only sent when there is enough credit; if it fails to send, its cost goes back to your credit.
+            </p>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Buy credit</p>
+              <div className="flex flex-wrap gap-2">
+                {(state.bade.bundles || []).map((b) => (
+                  <Button key={b} type="button" variant="outline" disabled={!!busy} onClick={() => buy(b)}>
+                    {busy === `buy-${b}` && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{naira(b)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-end">
+              <div className="flex-1 space-y-1">
+                <Label htmlFor="badeTestTo">Send a test to</Label>
+                <Input id="badeTestTo" inputMode="tel" placeholder="0803 000 0000" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
+              </div>
+              <Button type="button" variant="outline" disabled={!!busy || !(state.bade.balance > 0)} onClick={() => test("sms")}>
+                {busy === "test-sms" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Test SMS ({naira(state.bade.prices.smsPage)})
+              </Button>
+            </div>
+            <div className="flex justify-end">
+              <Button type="button" variant="ghost" onClick={() => setEditing(true)}>Use my own Termii account instead</Button>
+            </div>
+          </div>
+        )}
 
         {state?.connected && !editing && (
           <div className="space-y-4">
@@ -186,7 +249,7 @@ export default function MessagingSettings({ isAdmin }) {
               <Switch checked={form.whatsapp} onCheckedChange={(c) => set("whatsapp", c)} aria-label="WhatsApp through Termii" />
             </label>
             <div className="flex flex-wrap justify-end gap-2">
-              {state.connected && <Button type="button" variant="ghost" onClick={() => apply(state)}>Cancel</Button>}
+              {(state.connected || state.bade?.available) && <Button type="button" variant="ghost" onClick={() => apply(state)}>Cancel</Button>}
               <Button type="submit" disabled={busy === "save"}>
                 {busy === "save" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{state.connected ? "Save" : "Connect Termii"}
               </Button>

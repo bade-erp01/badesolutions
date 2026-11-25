@@ -63,7 +63,7 @@ export default function UpgradePlanButton({ plan }) {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Upgrade to Standard</DialogTitle>
-            <DialogDescription>Accounting, 2 more users and more warehouses, from the moment you pay.</DialogDescription>
+            <DialogDescription>Accounting, 6 more users and more warehouses, from the moment you pay.</DialogDescription>
           </DialogHeader>
           {!quote && !error && (
             <div className="flex justify-center py-6">

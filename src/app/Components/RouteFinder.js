@@ -14,7 +14,7 @@ import { useParams, useRouter } from "next/navigation";
 import { CornerDownLeft } from "lucide-react";
 import { useUser } from "@/components/UserProvider";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
-import { appHref, appMeta } from "@/app/Components/mobile/apps";
+import { appHref, appMeta, hasApp } from "@/app/Components/mobile/apps";
 import { hasActiveAddOn } from "@/lib/addons";
 
 const BASIC_APPS = [
@@ -60,11 +60,14 @@ export function routesFor({ auth, user, business }) {
   if (!auth || !user) return [];
   const base = `/${auth}/V4`;
   const out = [{ group: "Go to", label: "Dashboard", href: base, keywords: "home start" }];
+  // the Human Resources app: everyone's own appraisals
+  if (hasApp(business, "hr")) out.push({ group: "Go to", label: "Appraisals", href: `${base}/Appraisals`, keywords: "appraisal performance review kpi hr" });
+  if (user.isAdmin) out.push({ group: "Go to", label: "Request a custom app", href: `${base}/Custom-Apps`, keywords: "custom app build develop request feature" });
   const add = (group, label, href, keywords = "") => out.push({ group, label, href, keywords });
 
-  const apps = business?.subscriptionplan?.trim() === "Basic"
+  const apps = (business?.subscriptionplan?.trim() === "Basic"
     ? BASIC_APPS
-    : (user.Apps || []).filter((a) => a && a.url && a.url !== "employee");
+    : (user.Apps || []).filter((a) => a && a.url && a.url !== "employee")).filter((a) => String(a.url).toLowerCase() !== "hr"); // HR: "Appraisals" above
   const has = new Set(apps.map((a) => String(a.url).toLowerCase()));
   for (const app of apps) add("Apps", app.Name || appMeta(app).short, appHref(auth, app), `${appMeta(app).short} ${app.url}`);
 

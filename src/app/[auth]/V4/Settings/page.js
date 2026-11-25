@@ -30,6 +30,7 @@ import {
 import api from "@/lib/api";
 import BuyLicencesButton from "@/app/Components/BuyLicencesButton";
 import UpgradePlanButton from "@/app/Components/UpgradePlanButton";
+import RenewButton from "@/app/Components/Renew";
 import AddOnsBilling from "@/app/Components/AddOnsBilling";
 import { useUser } from "@/components/UserProvider";
 import { safeUrl } from "@/lib/security/safeUrl";
@@ -243,7 +244,10 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
         allowCreditLimit: formData.allowCreditLimit || "",
         clearNotification: formData.clearNotification || "",
         EcommerceStore: formData.EcommerceStore || "",
+        // "" = the POS sells from the e-commerce store's warehouse
+        posWarehouse: formData.posWarehouse || "",
         posBiller: formData.posBiller || "",
+        invoicePaper: formData.invoicePaper === "80mm" ? "80mm" : "A4",
       };
 
       const res = await api.patch(`/api/account/${formData._id}`, payload);
@@ -447,6 +451,31 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
           </CardContent>
         </Card>
 
+        {/* Printing */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Printing</CardTitle>
+            <CardDescription>The paper your invoices print on. POS receipts always print on 80mm.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2 max-w-sm">
+              <label htmlFor="invoicePaper" className={labelCls}>
+                Invoice paper
+              </label>
+              <select
+                id="invoicePaper"
+                name="invoicePaper"
+                value={formData.invoicePaper === "80mm" ? "80mm" : "A4"}
+                onChange={handleChange}
+                className={selectCls}
+              >
+                <option value="A4">A4 (full page, PDF)</option>
+                <option value="80mm">80mm (receipt printer roll)</option>
+              </select>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Status Flags */}
         {formData.subscriptionplan === "Standard" && (
           <Card>
@@ -579,6 +608,27 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
               </div>
 
               <div className="space-y-2">
+                <label htmlFor="posWarehouse" className={labelCls}>
+                  P.O.S warehouse
+                </label>
+                <select
+                  id="posWarehouse"
+                  name="posWarehouse"
+                  value={formData.posWarehouse || ""}
+                  onChange={handleChange}
+                  className={selectCls}
+                >
+                  <option value="">Same as the e-commerce store</option>
+                  {stores.map((store) => (
+                    <option key={store._id} value={store._id}>
+                      {store.WHName || store.name || "Unnamed Store"}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-muted-foreground">The cash register sells and takes stock from this warehouse.</p>
+              </div>
+
+              <div className="space-y-2">
                 <label htmlFor="posBiller" className={labelCls}>
                   P.O.S Biller
                 </label>
@@ -630,12 +680,19 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
             <hr className="border-border" />
             <div className="flex flex-wrap justify-between gap-2 text-sm">
               <div>
-                Amount: ₦
-                {Number(formData.SubcriptionAmount || 0).toLocaleString()}
+                {formData.trial?.status === "active" ? (
+                  <span>Free month until {formData.trial.endsAt}. Pay monthly or yearly to keep going after it.</span>
+                ) : (
+                  <span>
+                    Amount: ₦{Number(formData.SubcriptionAmount || 0).toLocaleString()} {formData.billingCycle === "monthly" ? "a month" : "a year"}
+                  </span>
+                )}
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <span>Pending License: {formData.Pendinglicense}</span>
-                <BuyLicencesButton plan={formData.subscriptionplan} />
+                {/* no extra users during the free month (backend lib/payments/billing.js startLicences) */}
+                {formData.trial?.status !== "active" && <BuyLicencesButton plan={formData.subscriptionplan} />}
+                <RenewButton business={formData} />
               </div>
             </div>
           </CardContent>

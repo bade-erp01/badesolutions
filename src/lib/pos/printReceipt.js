@@ -3,6 +3,10 @@
 // then printed. (Printing the POS page itself and hiding the rest of the app at print time gave
 // a blank Letter/A4 page: the receipt sat inside the app layout and "@page { size: 80mm auto }"
 // isn't valid CSS, so the paper size was ignored.)
+//
+// Also prints a confirmed sales invoice in the same roll format (Sales page "Print receipt"):
+// optional receipt.title ("SALES INVOICE"), receipt.issuedBy instead of the cashier, each line's
+// qtyLabel ("2 case + 3 pcs") instead of "pcs × price", and no "Paid" row without a payment.
 
 const esc = (v) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -22,7 +26,7 @@ export function receiptHtml(receipt, business = {}) {
       (l) => `
       <div class="line">
         <div class="name">${esc(l.name)}</div>
-        ${row(`${esc(l.pcs)} pcs × ${esc(money(l.piecePrice))}${Number(l.vatPercent) > 0 ? ` +${esc(l.vatPercent)}% VAT` : ""}`, esc(money(l.total)))}
+        ${row(`${l.qtyLabel ? esc(l.qtyLabel) : `${esc(l.pcs)} pcs × ${esc(money(l.piecePrice))}`}${Number(l.vatPercent) > 0 ? ` +${esc(l.vatPercent)}% VAT` : ""}`, esc(money(l.total)))}
       </div>`,
     )
     .join("");
@@ -51,9 +55,10 @@ export function receiptHtml(receipt, business = {}) {
     <div class="shop">${esc(business.name)}</div>
     ${business.address ? `<div>${esc(business.address)}</div>` : ""}
     ${business.phone ? `<div>Tel: ${esc(business.phone)}</div>` : ""}
+    ${r.title ? `<div style="margin-top:2mm;font-weight:700">${esc(r.title)}</div>` : ""}
     <div style="margin-top:2mm">${esc(when.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }))}</div>
     <div>${esc(r.reference)}</div>
-    <div>Cashier: ${esc(pay.cashier || r.cashier)}</div>
+    ${r.issuedBy ? `<div>Issued by: ${esc(r.issuedBy)}</div>` : `<div>Cashier: ${esc(pay.cashier || r.cashier)}</div>`}
     ${r.customer ? `<div>Customer: ${esc(r.customer)}</div>` : ""}
   </div>
   <div class="rule"></div>
@@ -63,8 +68,8 @@ export function receiptHtml(receipt, business = {}) {
   ${Number(r.discount) > 0 ? row("Discount", `-${esc(money(r.discount))}`) : ""}
   ${Number(r.vat) > 0 ? row("VAT included", esc(money(r.vat))) : ""}
   <div class="row total"><span>TOTAL</span><span>${esc(money(r.grandTotal))}</span></div>
-  ${row(`Paid (${esc(pay.method || "")})`, esc(money(pay.tendered ?? r.grandTotal)))}
-  ${Number(pay.change) > 0 ? row("Change", esc(money(pay.change))) : ""}
+  ${r.payment ? row(`Paid (${esc(pay.method || "")})`, esc(money(pay.tendered ?? r.grandTotal))) : ""}
+  ${r.payment && Number(pay.change) > 0 ? row("Change", esc(money(pay.change))) : ""}
   <div class="rule"></div>
   <div class="center">
     <div>Thank you for your patronage!</div>
