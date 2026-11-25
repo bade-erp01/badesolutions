@@ -422,19 +422,6 @@ export default function AccessControl({
 
           <div className="flex items-center justify-between w-full max-w-md">
             <label className="text-sm font-medium cursor-pointer">
-              Appraisal User
-            </label>
-            <Switch
-              checked={formData.AppraisalUser || false}
-              onCheckedChange={(checked) => {
-                const fakeEvent = { target: { name: "AppraisalUser", checked } };
-                handleChange(fakeEvent);
-              }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer">
               Approve Leave
             </label>
             <Switch
@@ -454,19 +441,6 @@ export default function AccessControl({
               checked={formData.isAccountant || false}
               onCheckedChange={(checked) => {
                 const fakeEvent = { target: { name: "isAccountant", checked } };
-                handleChange(fakeEvent);
-              }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer">
-              Appraisal Manager
-            </label>
-            <Switch
-              checked={formData.approveLeave || false}
-              onCheckedChange={(checked) => {
-                const fakeEvent = { target: { name: "approveLeave", checked } };
                 handleChange(fakeEvent);
               }}
             />

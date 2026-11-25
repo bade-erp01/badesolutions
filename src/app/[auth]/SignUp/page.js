@@ -234,15 +234,13 @@ useEffect(() => {
                         </p>
 
                         <p className="text-sm mt-2">
-                          ₦{pricing.monthly.toLocaleString()} × {pricing.months} months
+                          ₦{pricing.monthly.toLocaleString()} a month, or ₦{pricing.yearly.toLocaleString()} a year (one month free)
                           {pricing.vatIncluded && ", 7.5% VAT included."}
                         </p>
-                        <br/>
-
-                        <p className="text-xs text-zinc-500">Total due after setup</p>
-                        <p className="text-xl font-semibold">
-                          ₦{pricing.yearly.toLocaleString()}
-                        </p>
+                        <p className="text-xs text-zinc-500 mt-2">You choose monthly or yearly when you finish setting up.</p>
+                        {pricing.freeMonth && (
+                          <p className="mt-2 text-sm font-semibold text-emerald-700">Start with a free month: no payment to start.</p>
+                        )}
                       </>
                     ) : (
                       <p className="text-sm text-zinc-500">{pricingError || "Loading price…"}</p>

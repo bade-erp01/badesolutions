@@ -3,6 +3,7 @@
 
 import {
   Briefcase,
+  ClipboardCheck,
   Calculator,
   ClipboardList,
   Factory,
@@ -36,6 +37,7 @@ const APPS = {
   manufacturing: { short: "Production", icon: Factory },
   assistant: { short: "Reg AI", icon: Sparkles },
   helpdesk: { short: "Help Desk", icon: LifeBuoy },
+  hr: { short: "HR", icon: ClipboardCheck },
 };
 
 // bottom tabs: Home, then the first three of these the user has, then More
@@ -54,16 +56,23 @@ export function tabApps(apps = []) {
 // Apps whose page sits directly at /<business>/V4/<url> rather than /<url>/<url>
 // (Reg AI, url "Assistant", is the existing Assistant page).
 const SINGLE_SEGMENT = new Set(["assistant"]);
+// Apps whose page has another name: the Human Resources app (url "hr") opens Appraisals
+const PAGE_OF = { hr: "Appraisals" };
+
+/** Has the business installed this app (its modules list)? */
+export const hasApp = (business, url) => (business?.modules || []).some((m) => String(m?.url || "").toLowerCase() === String(url).toLowerCase());
 
 /** Where an app's tile goes. */
 export const appHref = (auth, app) => {
   const url = String(app?.url || "");
+  if (PAGE_OF[url.toLowerCase()]) return `/${auth}/V4/${PAGE_OF[url.toLowerCase()]}`;
   return SINGLE_SEGMENT.has(url.toLowerCase()) ? `/${auth}/V4/${url}` : `/${auth}/V4/${url}/${url}`;
 };
 
 /** Is `pathname` inside this app? (/<business>/V4/<url>/...) */
 export const inApp = (pathname, auth, app) => {
-  const base = `/${String(auth || "").toLowerCase()}/v4/${String(app?.url || "").toLowerCase()}`;
+  const page = PAGE_OF[String(app?.url || "").toLowerCase()];
+  const base = `/${String(auth || "").toLowerCase()}/v4/${String(page || app?.url || "").toLowerCase()}`;
   const p = String(pathname || "").toLowerCase();
-  return p.startsWith(`${base}/`) || (SINGLE_SEGMENT.has(String(app?.url || "").toLowerCase()) && p === base);
+  return p.startsWith(`${base}/`) || ((page || SINGLE_SEGMENT.has(String(app?.url || "").toLowerCase())) && p === base);
 };

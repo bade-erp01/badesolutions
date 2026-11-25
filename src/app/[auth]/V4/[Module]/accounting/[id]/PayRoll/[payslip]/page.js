@@ -25,6 +25,7 @@ import {
   SuccessToast,
 } from "../../../../../../../../../Functions/Mics";
 import backendApi from "@/lib/api";
+import PaystackPayouts from "./PaystackPayouts";
 
 import {
   Table,
@@ -466,12 +467,12 @@ export default function PayrollPage() {
                   <Pencil className="h-4 w-4" /> Edit details
                 </Button>
               )}
-              {perms.pay && isPending && (
+              {perms.pay && isPending && !payroll.payout && (
                 <Button size="sm" className="gap-2 bg-emerald-600 text-white hover:bg-emerald-700" onClick={openPay} disabled={busy || !entries.length}>
                   <Banknote className="h-4 w-4" /> Pay salaries
                 </Button>
               )}
-              {perms.reverse && payroll.status === "Paid" && (
+              {perms.reverse && payroll.status === "Paid" && !payroll.payout && (
                 <Button variant="destructive" size="sm" className="gap-2" onClick={() => setReverseOpen(true)} disabled={busy}>
                   <Undo2 className="h-4 w-4" /> Reverse payment
                 </Button>
@@ -490,6 +491,9 @@ export default function PayrollPage() {
           )}
         </CardHeader>
       </Card>
+
+      {/* salaries straight to each employee's bank account (optional Payroll payouts app) */}
+      <PaystackPayouts payrollId={payroll._id} user={user?.user} onPaid={load} />
 
       {/* KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

@@ -116,7 +116,7 @@ export default async function layout({ children }) {
           <UserProvider user={userData}>
             <Wrapper>
               {/* apps this business hasn't installed don't open (e.g. after switching business) */}
-              <AppInstalledGuard lockedApps={businessInfo.lockedApps || []} businessName={businessInfo.companyName}>
+              <AppInstalledGuard lockedApps={businessInfo.lockedApps || []} businessName={businessInfo.companyName} modules={businessInfo.modules || []}>
                 {children}
               </AppInstalledGuard>
             </Wrapper>

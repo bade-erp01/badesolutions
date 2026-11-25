@@ -36,6 +36,46 @@ import { pricelistSetter } from "../../../../../../../Functions/Functions";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { safeUrl } from "@/lib/security/safeUrl";
+import { printReceipt } from "@/lib/pos/printReceipt";
+
+// a confirmed sale on the POS roll printer (80 mm), like a POS receipt (src/lib/pos/printReceipt.js),
+// for businesses that print invoices on 80mm (Settings → Business account → Invoice paper)
+const NO_RECEIPT = ["DRAFT", "REQUISITION", "PROCESSING", "CANCELLED"];
+const n0 = (v) => {
+  const x = Number(v && typeof v === "object" && "$numberDecimal" in v ? v.$numberDecimal : v);
+  return Number.isFinite(x) ? x : 0;
+};
+function printSaleReceipt(bill, business, userInfo) {
+  const status = String(bill?.billStatus || "").toUpperCase();
+  const lines = (bill?.orders || [])
+    .filter((o) => n0(o?.Qty) > 0 || n0(o?.pcsReq) > 0 || n0(o?.ROLQTY) > 0)
+    .map((o) => ({
+      name: o?.item?.Name || "Item",
+      qtyLabel: [n0(o?.Qty) > 0 && `${n0(o.Qty)} case`, n0(o?.ROLQTY) > 0 && `${n0(o.ROLQTY)} roll`, n0(o?.pcsReq) > 0 && `${n0(o.pcsReq)} pcs`].filter(Boolean).join(" + "),
+      total: n0(o?.total),
+    }));
+  printReceipt(
+    {
+      title: status === "INVOICE" ? "SALES INVOICE" : status,
+      reference: `${status.slice(0, 3)}/${bill?.billReferenceNo || ""}${bill?.invoicelocation ? `/${bill.invoicelocation}` : ""}`,
+      date: bill?.createdAt,
+      issuedBy: bill?.RaiseBy || [userInfo?.user?.firstName, userInfo?.user?.lastName].filter(Boolean).join(" "),
+      customer: bill?.customerName || bill?.customer?.Username || "",
+      lines,
+      subTotal: n0(bill?.subTotal),
+      discount: n0(bill?.discount),
+      vat: n0(bill?.taxRate),
+      grandTotal: n0(bill?.grandTotal),
+      payment: bill?.posPayment || null,
+    },
+    {
+      name: business?.companyName || "",
+      address: [business?.shopAddress, business?.companyCity, business?.companyState].filter(Boolean).join(", "),
+      phone: business?.Tel || "",
+      logo: business?.companyLogo || "",
+    },
+  );
+}
 
 export default function InvoicePage({
   userInfo,
@@ -2077,11 +2117,15 @@ const generatePdf = async (business, customer, bill) => {
             <button
               title={`Download and Print ${Singlebill.billStatus}`}
               onClick={() =>
-                generatePdf(
-                  userInfo.business,
-                  Singlebill.customer,
-                  Singlebill,
-                )
+                // the business's invoice paper: 80mm roll (confirmed sales only) or the A4 PDF
+                userInfo.business?.invoicePaper === "80mm" &&
+                !NO_RECEIPT.includes(String(Singlebill.billStatus || "").toUpperCase())
+                  ? printSaleReceipt(Singlebill, userInfo.business, userInfo)
+                  : generatePdf(
+                      userInfo.business,
+                      Singlebill.customer,
+                      Singlebill,
+                    )
               }
               className="inline-flex items-center gap-2 px-3 py-2.5 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 font-semibold text-xs sm:text-sm border border-border transition"
             >

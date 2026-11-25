@@ -17,6 +17,7 @@ import {
   Calendar,
   LogOut,
   Settings,
+  ClipboardCheck,
   Sparkles
 } from "lucide-react";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
@@ -58,7 +59,7 @@ import { resetPostHog } from "@/app/Components/PostHogProvider";
 // phones (below 768px) only: header, bottom tabs and menu in the Sales Portal's style
 import { MobileHeader, MobileMenu, MobileTabBar } from "@/app/Components/mobile/MobileShell";
 import UsageBeacon from "@/app/Components/UsageBeacon";
-import { appHref } from "@/app/Components/mobile/apps";
+import { appHref, hasApp } from "@/app/Components/mobile/apps";
 import RouteFinder from "@/app/Components/RouteFinder";
 import UpgradePlanButton from "@/app/Components/UpgradePlanButton";
 import { canOpenAppStore } from "@/lib/appStoreAccess";
@@ -734,6 +735,14 @@ export function UserProfile({ user, biz }) {
         </DropdownMenuLabel>
 
         <DropdownMenuSeparator />
+
+        {/* staff appraisals (the Human Resources app): everyone's own, the ones they review, HR's cycles */}
+        {hasApp(biz, "hr") && (
+          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Appraisals`)}>
+            <ClipboardCheck className="mr-2 h-4 w-4" />
+            Appraisals
+          </DropdownMenuItem>
+        )}
 
        {(user.isAdmin || user.isHRM) && (
         <DropdownMenuItem

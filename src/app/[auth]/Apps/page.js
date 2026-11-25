@@ -6,7 +6,8 @@ import { plsWait, ErrorMessage } from "../../../../Functions/Mics";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, PlayCircle, Shield, Zap } from "lucide-react";
+import { Loader2, PlayCircle, Shield, Sparkles, Zap } from "lucide-react";
+import Link from "next/link";
 import { safeUrlOrNull } from "@/lib/security/safeUrl";
 import AddOnsBilling from "@/app/Components/AddOnsBilling";
 
@@ -37,7 +38,7 @@ const ModulesPage = ({ userInfo }) => {
   }, []);
 
   return (
-    <div className="min-h-dvh bg-linear-to-br from-slate-50 via-white to-slate-100 pt-20">
+    <div className="min-h-dvh w-full bg-linear-to-br from-slate-50 via-white to-slate-100 pt-20">
       {/* Hero Section */}
       <div className="relative overflow-hidden px-4 sm:px-6 lg:px-8 py-12 sm:py-24">
         <div className="absolute inset-0 -z-10">
@@ -74,7 +75,9 @@ const ModulesPage = ({ userInfo }) => {
 
       {/* every app in one box: monthly add-ons, then one-time apps, in the same tiles */}
       {isMounted && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 sm:pb-24">
+        <div className="mx-auto w-full max-w-[1600px] space-y-6 px-4 pb-12 sm:px-6 sm:pb-24 lg:px-10">
+          {/* custom apps (Standard): a request with a call, backend lib/customApps.js */}
+          <CustomAppCard userInfo={userInfo} />
           <AddOnsBilling
             title="Apps"
             description="Monthly apps are paid month by month on top of your yearly plan (cancel any time; they keep working for 3 days after their month ends). One-time apps are paid once and stay installed."
@@ -83,7 +86,7 @@ const ModulesPage = ({ userInfo }) => {
               <p className="text-sm font-medium">One-time apps</p>
               {!modules && <p className="text-sm text-muted-foreground">{loadError || "Loading apps…"}</p>}
               {modules && modules.length === 0 && <p className="text-sm text-muted-foreground">No one-time apps right now.</p>}
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {(modules || []).map((item, index) => (
                   <ModuleTile key={item.id || index} item={item} userInfo={userInfo} />
                 ))}
@@ -92,6 +95,31 @@ const ModulesPage = ({ userInfo }) => {
           </AddOnsBilling>
         </div>
       )}
+    </div>
+  );
+};
+
+/** Need something that isn't here? Standard businesses request a custom app (₦3,000 request fee). */
+const CustomAppCard = ({ userInfo }) => {
+  const { auth } = useParams() || {};
+  const plan = String(userInfo?.business?.subscriptionplan || "").trim();
+  const standard = Boolean(plan) && plan !== "Basic";
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl border bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-start gap-3">
+        <Sparkles className="mt-0.5 h-6 w-6 shrink-0" />
+        <div>
+          <p className="font-semibold">Need an app built for your business?</p>
+          <p className="text-sm text-muted-foreground">
+            {standard
+              ? "Describe how it should work and book a call with our development team. The ₦3,000 request fee isn't the price of the app; we quote after the call."
+              : "Custom apps are for the Standard plan. Upgrade under Settings → Subscription to request one."}
+          </p>
+        </div>
+      </div>
+      <Button asChild className="shrink-0">
+        <Link href={standard ? `/${auth}/V4/Custom-Apps` : `/${auth}/V4/Settings`}>{standard ? "Request a custom app" : "See plans"}</Link>
+      </Button>
     </div>
   );
 };
@@ -130,7 +158,10 @@ const ModuleTile = ({ item, userInfo }) => {
   // a module that comes only with a higher plan (Accounting: Standard) isn't sold to a lower one
   const plan = userInfo?.business?.subscriptionplan?.trim();
   const needsPlan = item.onlyOnPlan && plan && plan !== item.onlyOnPlan ? item.onlyOnPlan : null;
-  const onSale = !item.installed && !needsPlan && !item.comingSoon && item.purchasable !== false;
+  // the signup apps ("Sales": Stores, Products, CRM, Cash Register) come with every plan, and plan-only
+  // apps (Accounting) with their plan: neither has a price or a buy button
+  const included = item.included === true;
+  const onSale = !item.installed && !included && !needsPlan && !item.onlyOnPlan && !item.comingSoon && item.purchasable !== false;
   const apps = (item.apps || []).map((a) => a.Name).filter(Boolean);
 
   return (
@@ -141,11 +172,14 @@ const ModuleTile = ({ item, userInfo }) => {
           {item.installed && <Badge variant="secondary">Installed</Badge>}
           {!item.installed && item.comingSoon && <Badge variant="outline">Coming soon</Badge>}
           {!item.installed && needsPlan && <Badge variant="outline">{needsPlan} plan</Badge>}
+          {!item.installed && included && <Badge variant="outline">Included with every plan</Badge>}
         </div>
         {item.Description && <p className="text-sm text-muted-foreground">{item.Description}</p>}
         {apps.length > 1 && <p className="mt-1 text-xs text-muted-foreground">Includes: {apps.join(", ")}</p>}
         {!item.installed && (
-          <p className="mt-1 text-sm">{Number(item.Amount) > 0 ? `${naira(item.Amount)} one-time` : "Price to be confirmed"}</p>
+          <p className="mt-1 text-sm">
+            {included ? "Included with every plan" : item.onlyOnPlan ? `Included with the ${item.onlyOnPlan} plan (at signup or by upgrading)` : Number(item.Amount) > 0 ? `${naira(item.Amount)} one-time` : "Price to be confirmed"}
+          </p>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -162,7 +196,7 @@ const ModuleTile = ({ item, userInfo }) => {
             </Button>
           </>
         )}
-        {!item.installed && !needsPlan && (item.comingSoon || item.purchasable === false) && (
+        {!item.installed && !needsPlan && !included && !item.onlyOnPlan && (item.comingSoon || item.purchasable === false) && (
           <Button size="sm" disabled>{item.comingSoon ? "Coming soon" : "Not available to buy"}</Button>
         )}
         {/* how the app works: catalogue videoUrl, YouTube until each app has its own video */}

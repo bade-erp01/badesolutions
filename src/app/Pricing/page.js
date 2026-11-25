@@ -66,7 +66,8 @@ export default function Pricing() {
                   <div className="space-y-2">
                     <div>
                       <p className="text-3xl font-semibold"> ₦29,170</p>
-                      <p className="text-sm text-zinc-500">/ Monthly</p>
+                      <p className="text-sm text-zinc-500">/ Monthly, or ₦320,870 / year (1 month free)</p>
+                      <p className="text-sm font-semibold text-emerald-700">Start with 1 month free</p>
                     </div>
                   </div>
                 </div>
@@ -91,7 +92,8 @@ export default function Pricing() {
               </Button>
 
               <ul className="text-sm text-zinc-600 space-y-2">
-                <li>Sales module access only</li>
+                <li>Sales module: stores, products, CRM and cash register</li>
+                <li>Access to app store (paid apps)</li>
                 <li>Limited API access</li>
                 <li>4 active users</li>
                 <li>Email support</li>
@@ -113,7 +115,7 @@ export default function Pricing() {
             <CardContent className="space-y-6">
               <div>
                 <p className="text-3xl font-semibold"> ₦49,170</p>
-                <p className="text-sm text-zinc-500">/ Monthly</p>
+                <p className="text-sm text-zinc-500">/ Monthly, or ₦540,870 / year (1 month free)</p>
               </div>
               <div className="rounded-2xl bg-emerald-600 px-4 py-3 text-center text-white shadow-lg">
                 <p className="text-xl sm:text-2xl font-bold leading-none">

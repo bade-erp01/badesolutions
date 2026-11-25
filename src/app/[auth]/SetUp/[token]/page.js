@@ -65,8 +65,12 @@ export default function BusinessSetup() {
     });
     setLogo(view.companyLogo || "");
     setAddOns(Object.fromEntries((view.addOns?.selected || []).map((s) => [s.id, s.units || 0])));
+    setCycle(view.billingCycle === "monthly" ? "monthly" : "yearly");
     setDirty(false);
   }, []);
+  // monthly or yearly (backend lib/plans.js: a year costs 11 months)
+  const [cycle, setCycle] = useState("yearly");
+  const [startingTrial, setStartingTrial] = useState(false);
 
   // load, or verify the payment when Paystack sends the user back
   useEffect(() => {
@@ -121,7 +125,9 @@ export default function BusinessSetup() {
   // what activation costs: the server's total after a save; while editing, an estimate
   const offer = saved?.addOns?.offer || [];
   const chosenMonthly = offer.reduce((t, o) => (o.id in addOns ? t + o.monthly + (o.unit ? o.unit.monthly * (Number(addOns[o.id]) || 0) : 0) : t), 0);
-  const payNow = dirty ? Number(saved?.amount || 0) + chosenMonthly : Number(saved?.total ?? saved?.amount ?? 0);
+  const payNow = dirty ? Number(saved?.prices?.[cycle] ?? saved?.amount ?? 0) + chosenMonthly : Number(saved?.total ?? saved?.amount ?? 0);
+  // the Basic free month: offered while no paid extra app is chosen
+  const canStartFreeMonth = Boolean(saved?.freeMonth) && canActivate && Object.keys(addOns).length === 0;
   const toggleAddOn = (o, on) => {
     setAddOns((cur) => {
       const next = { ...cur };
@@ -170,6 +176,7 @@ export default function BusinessSetup() {
       ...form,
       ...(logo.startsWith("data:") ? { logo } : {}),
       ...(saved?.addOns ? { addOns: Object.entries(addOns).map(([id, units]) => ({ id: Number(id), units })) } : {}),
+      billingCycle: cycle,
     };
     const r = await api.patch(`/api/v1/setup/${token}`, body);
     setSaving(false);
@@ -188,6 +195,18 @@ export default function BusinessSetup() {
       return setError(r.error || "Could not start the payment.");
     }
     window.location.assign(r.data.url); // Paystack checkout, then back here
+  };
+
+  // the free month instead of paying (backend lib/onboarding/trial.js: once per person and business)
+  const startFreeMonth = async () => {
+    if (!canStartFreeMonth || startingTrial) return;
+    setStartingTrial(true);
+    setError("");
+    const r = await api.post(`/api/v1/setup/${token}/start-trial`);
+    setStartingTrial(false);
+    if (!r.ok) return setError(r.error || "The free month couldn't be started. You can pay to start.");
+    setSaved(r.data);
+    setPhase("activated");
   };
 
   if (phase === "loading" || phase === "verifying") {
@@ -211,6 +230,9 @@ export default function BusinessSetup() {
       <Centered>
         <CheckCircle2 className="h-10 w-10 text-emerald-600" />
         <h1 className="text-xl font-semibold">Your account is active</h1>
+        {saved?.freeMonth?.endsAt && (
+          <p className="max-w-md text-center text-sm font-medium">Your free month runs until {saved.freeMonth.endsAt}. Pay monthly or yearly under Settings → Subscription any time to keep going after it.</p>
+        )}
         <p className="max-w-md text-center text-sm text-muted-foreground">
           We&apos;ve sent <b>{saved?.email}</b> a welcome message and a link to set your admin password. The link is valid for
           48 hours.
@@ -404,9 +426,9 @@ export default function BusinessSetup() {
               <div className="absolute inset-x-0 top-0 h-1 bg-foreground" />
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Package className="h-5 w-5" /> Add more apps <span className="text-sm font-normal text-muted-foreground">(optional, monthly)</span>
+                  <Package className="h-5 w-5" /> Add more apps <span className="text-sm font-normal text-muted-foreground">(optional)</span>
                 </CardTitle>
-                <CardDescription>Pick extra apps now: you pay their first month today, then month by month under Billing. You can add or stop them later.</CardDescription>
+                <CardDescription>Pick extra apps now: monthly apps are paid for their first month today, then month by month under Billing; one-time apps (like the Delivery app) are paid once. You can add more later.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
                 {offer.map((o) => {
@@ -423,8 +445,8 @@ export default function BusinessSetup() {
                           <p className="mt-1 text-sm">
                             {o.monthly > 0 || (o.unit && o.unit.monthly > 0) ? (
                               <>
-                                {o.monthly > 0 ? `${naira(o.monthly)}/month` : ""}
-                                {o.unit ? `${o.monthly > 0 ? " + " : ""}${naira(o.unit.monthly)} per ${o.unit.name}${o.monthly > 0 ? "" : "/month"}` : ""}
+                                {o.monthly > 0 ? `${naira(o.monthly)}${o.oneTime ? "" : "/month"}` : ""}
+                                {o.unit ? `${o.monthly > 0 ? " + " : ""}${naira(o.unit.monthly)} per ${o.unit.name}${o.oneTime ? ", paid once" : o.monthly > 0 ? "" : "/month"}` : ""}
                                 
                               </>
                             ) : (
@@ -438,7 +460,7 @@ export default function BusinessSetup() {
                         <div className="mt-3 flex flex-wrap items-center gap-3 pl-0 sm:pl-11">
                           <Label htmlFor={`addon-units-${o.id}`} className="text-sm capitalize">{o.unit.plural}</Label>
                           <Input id={`addon-units-${o.id}`} type="number" min={o.unit.min} max={o.unit.max} value={addOns[o.id]} onChange={(e) => setUnits(o, e.target.value)} className="w-24" />
-                          <span className="text-sm text-muted-foreground">{naira(monthly)}/month</span>
+                          <span className="text-sm text-muted-foreground">{naira(monthly)}{o.oneTime ? " one-time" : "/month"}</span>
                         </div>
                       )}
                     </div>
@@ -459,6 +481,35 @@ export default function BusinessSetup() {
                     </div>
                   </div>
                 )}
+              </CardContent>
+            </Card>
+          )}
+
+          {saved.prices && (
+            <Card className="relative overflow-hidden border shadow-sm">
+              <div className="absolute inset-x-0 top-0 h-1 bg-foreground" />
+              <CardHeader>
+                <CardTitle>How you pay</CardTitle>
+                <CardDescription>Monthly, or yearly with one month free. You can switch at a renewal.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="How you pay">
+                  {["monthly", "yearly"].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      role="radio"
+                      aria-checked={cycle === c}
+                      onClick={() => { setCycle(c); setDirty(true); setNotice(""); }}
+                      className={`rounded-xl border p-4 text-left transition ${cycle === c ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-muted"}`}
+                    >
+                      <span className="block font-medium capitalize">{c}</span>
+                      <span className="block text-xl font-bold">{naira(saved.prices[c])}</span>
+                      <span className="block text-xs text-muted-foreground">{c === "monthly" ? "per month" : `per year: one month free (save ${naira(saved.prices.monthly * 12 - saved.prices.yearly)})`}</span>
+                    </button>
+                  ))}
+                </div>
+                {saved.freeMonth && <p className="mt-3 text-sm text-muted-foreground">Or start with a free month: {saved.freeMonth.days} days on the full plan, then pay monthly or yearly to keep going. Your data stays.</p>}
               </CardContent>
             </Card>
           )}
@@ -508,7 +559,13 @@ export default function BusinessSetup() {
                   {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {saving ? "Saving…" : "Save"}
                 </Button>
-                <Button type="button" onClick={activate} disabled={!canActivate || paying}>
+                {saved.freeMonth && (
+                  <Button type="button" variant="secondary" onClick={startFreeMonth} disabled={!canStartFreeMonth || startingTrial || paying} title={Object.keys(addOns).length ? "Extra apps can't be added to a free month" : undefined}>
+                    {startingTrial && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Start my free month
+                  </Button>
+                )}
+                <Button type="button" onClick={activate} disabled={!canActivate || paying || startingTrial}>
                   {paying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Activate my account{payNow ? ` · ${naira(payNow)}` : ""}
                 </Button>

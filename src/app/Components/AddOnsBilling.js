@@ -63,7 +63,9 @@ export default function AddOnsBilling({ title = "Monthly apps", description, chi
   const firstUnits = (o) => Math.max(o.unit?.min ?? 1, (o.features || []).includes("salesPortal") ? data?.salesPortal?.used || 0 : 0);
   const hasAddOns = Boolean(data && (data.enforced || owned.length || (data.available || []).length));
   if (!hasAddOns && !children) return null;
-  const total = (owned || []).filter((a) => a.status !== "cancelling").reduce((t, a) => t + a.monthly, 0);
+  // one-time apps (e.g. the Delivery app, paid once per driver) are never renewed
+  const monthlyOwned = (owned || []).filter((a) => !a.oneTime);
+  const total = monthlyOwned.filter((a) => a.status !== "cancelling").reduce((t, a) => t + a.monthly, 0);
 
   return (
     <Card>
@@ -76,7 +78,8 @@ export default function AddOnsBilling({ title = "Monthly apps", description, chi
         {hasAddOns && (data.addOns || []).length > 0 && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <p className="text-sm font-medium">Your apps · {naira(total)}/month</p>
+              <p className="text-sm font-medium">Your apps{monthlyOwned.length ? ` · ${naira(total)}/month` : ""}</p>
+              {monthlyOwned.length > 0 && (
               <div className="flex flex-wrap items-end gap-2">
                 <label className="text-sm">
                   <span className="mb-1 block text-muted-foreground">Months</span>
@@ -90,6 +93,7 @@ export default function AddOnsBilling({ title = "Monthly apps", description, chi
                   {busy === "renew-all" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Renew all · {naira(total * months)}
                 </Button>
               </div>
+              )}
             </div>
             <div className="divide-y rounded-lg border">
               {data.addOns.map((a) => {
@@ -103,7 +107,9 @@ export default function AddOnsBilling({ title = "Monthly apps", description, chi
                         <Badge variant={variant}>{label}</Badge>
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {naira(a.monthly)}/month · paid until {moment(a.paidUntil).format("D MMM YYYY")}
+                        {a.oneTime
+                          ? `Paid once${entry?.unit ? ` · ${naira(a.unitPrice || entry.unit.monthly)} per ${entry.unit.name}` : ""}`
+                          : `${naira(a.monthly)}/month · paid until ${moment(a.paidUntil).format("D MMM YYYY")}`}
                         {entry?.unit ? ` · ${a.units} ${entry.unit.plural}` : ""}
                         {a.pendingUnits != null ? ` (${a.pendingUnits} from the next renewal)` : ""}
                         {(a.features || []).includes("salesPortal") && data.salesPortal ? ` · ${data.salesPortal.used} in use (Settings → Users: "Access sales portal")` : ""}
@@ -131,6 +137,8 @@ export default function AddOnsBilling({ title = "Monthly apps", description, chi
                           </Button>
                         </>
                       )}
+                      {!a.oneTime && (
+                      <>
                       <Button size="sm" variant="outline" disabled={busy === `renew-${a.id}`} onClick={() => run(`renew-${a.id}`, () => api.post("/api/v1/billing/addons/renew", { ids: [a.id], months }))}>
                         Renew {months} month{months > 1 ? "s" : ""}
                       </Button>
@@ -147,6 +155,8 @@ export default function AddOnsBilling({ title = "Monthly apps", description, chi
                       >
                         {a.status === "cancelling" ? "Keep it" : "Stop"}
                       </Button>
+                      </>
+                      )}
                     </div>
                   </div>
                 );
@@ -159,7 +169,7 @@ export default function AddOnsBilling({ title = "Monthly apps", description, chi
         {hasAddOns && (data.available || []).length > 0 && (
           <div className="space-y-3">
             <p className="text-sm font-medium">{children ? "Monthly apps" : "Add an app"}</p>
-            <div className="grid gap-3 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {data.available.map((o) => {
                 const n = Number(units[`new-${o.id}`] ?? firstUnits(o));
                 const monthly = o.monthly + (o.unit ? o.unit.monthly * n : 0);
@@ -171,11 +181,12 @@ export default function AddOnsBilling({ title = "Monthly apps", description, chi
                       {o.includes?.length > 1 && <p className="mt-1 text-xs text-muted-foreground">Includes: {o.includes.join(", ")}</p>}
                       {o.unit && (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {o.monthly > 0 ? `${naira(o.monthly)}/month + ` : ""}
-                          {naira(o.unit.monthly)} per {o.unit.name}/month
+                          {o.oneTime
+                            ? `${o.monthly > 0 ? `${naira(o.monthly)} + ` : ""}${naira(o.unit.monthly)} per ${o.unit.name}, paid once`
+                            : `${o.monthly > 0 ? `${naira(o.monthly)}/month + ` : ""}${naira(o.unit.monthly)} per ${o.unit.name}/month`}
                         </p>
                       )}
-                      <p className="mt-1 text-sm">{monthly > 0 ? `${naira(monthly)}/month` : "Price to be confirmed"}</p>
+                      <p className="mt-1 text-sm">{monthly > 0 ? `${naira(monthly)}${o.oneTime ? " one-time" : "/month"}` : "Price to be confirmed"}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {o.unit && (
