@@ -21,7 +21,8 @@ import {
   ClipboardList,
   Users,
   Sparkles,
-  Megaphone
+  Megaphone,
+  Activity
 } from "lucide-react";
 import NewsEmailsToggle from "@/app/Components/NewsEmailsToggle";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
@@ -757,6 +758,22 @@ export function UserProfile({ user, biz }) {
           <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Bade-Messages`)}>
             <Megaphone className="mr-2 h-4 w-4" />
             Messages to users
+          </DropdownMenuItem>
+        )}
+
+        {/* BADE staff: server health (lib/health.js) */}
+        {user.isDev === true && (
+          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Bade-Health`)}>
+            <Activity className="mr-2 h-4 w-4" />
+            Server health
+          </DropdownMenuItem>
+        )}
+
+        {/* business administrators: is BADE working? */}
+        {user.isAdmin === true && (
+          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Service-Status`)}>
+            <Activity className="mr-2 h-4 w-4" />
+            BADE service status
           </DropdownMenuItem>
         )}
 
