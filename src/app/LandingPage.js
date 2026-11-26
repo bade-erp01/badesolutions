@@ -142,8 +142,8 @@ export default function LandingPage() {
             <CardContent className="relative z-10 text-white p-4 sm:p-6">
               <h3 className="text-xl sm:text-2xl font-semibold">Real-time dashboard</h3>
               <p className="text-sm mt-2 text-zinc-200 max-w-md">
-                Monitor Sales operations, financial reporting, and inventory from a unified
-                command center.
+                Sales, cash, stock and your team on one screen, with live notifications and
+                Reg AI, the assistant that answers questions about your business in plain words.
               </p>
             </CardContent>
           </Card>
@@ -161,9 +161,11 @@ export default function LandingPage() {
             <div className="absolute inset-0 bg-black/40" />
 
             <CardHeader className="relative z-10">
-              <CardTitle>Finance</CardTitle>
+              <CardTitle>Accounting</CardTitle>
               <CardDescription className={"text-white"}>
-                Asset management, Expenses, Reporting, Receivables, Payables, Budgeting, Equity, Income statement, trial Balance, Charts of account
+                Chart of accounts, receivables and payables, bank accounts and reconciliation, expenses,
+                asset register, budgets, month-end close, VAT report, income statement, balance sheet and
+                cash flow.
               </CardDescription>
             </CardHeader>
           </Card>
@@ -181,9 +183,10 @@ export default function LandingPage() {
             <div className="absolute inset-0 bg-black/40" />
 
             <CardHeader className="relative z-10">
-              <CardTitle>Inventory</CardTitle>
+              <CardTitle>Inventory and purchasing</CardTitle>
               <CardDescription className={"text-white"}>
-                Stock, warehouses, supply chain, Manufacturing.
+                Stock across warehouses, transfers and goods in transit, purchase orders and vendors,
+                low-stock alerts, inventory costing and manufacturing.
               </CardDescription>
             </CardHeader>
           </Card>
@@ -201,9 +204,10 @@ export default function LandingPage() {
             <div className="absolute inset-0 bg-black/40" />
 
             <CardHeader className="relative z-10">
-              <CardTitle>HR & Payroll</CardTitle>
+              <CardTitle>HR and payroll</CardTitle>
               <CardDescription className={"text-white"}>
-                Staff, attendance, Payroll, Help desk, staff Appraisal, Time-off, Contracts and Subscription.
+                Staff and permissions, departments, payroll with payslips (PAYE and pension), salaries
+                paid out through Paystack, leave, appraisals and team tasks.
               </CardDescription>
             </CardHeader>
           </Card>
@@ -221,9 +225,10 @@ export default function LandingPage() {
             <div className="absolute inset-0 bg-black/40" />
 
             <CardHeader className="relative z-10">
-              <CardTitle>Sales</CardTitle>
+              <CardTitle>Sales and POS</CardTitle>
               <CardDescription className={"text-white"}>
-                CRM, E-commerce store, invoice lifecycle, transaction ledgers
+                CRM and lead pipeline, quotation to invoice, point of sale, online store, payment links,
+                returns and credit notes, field sales, deliveries and merchant portal.
               </CardDescription>
             </CardHeader>
           </Card>
@@ -240,10 +245,10 @@ export default function LandingPage() {
             <div className="absolute inset-0 bg-black/40" />
 
             <CardHeader className="relative z-10">
-              <CardTitle>Personalization</CardTitle>
+              <CardTitle>Add-ons and custom apps</CardTitle>
               <CardDescription className={"text-white"}>
-                Get an application tailored specifically to how your business
-                works.
+                Help desk, subscriptions and contracts, NRS e-invoicing, SMS and WhatsApp, and apps built
+                for how your business works.
               </CardDescription>
             </CardHeader>
           </Card>
@@ -265,8 +270,8 @@ export default function LandingPage() {
                 <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   {[
                     "Real-time reporting",
-                    "Multi-user access",
-                    "Automated workflows",
+                    "Multi-branch, multi-user",
+                    "Paystack payments",
                     "Enterprise security",
                   ].map((item) => (
                     <div key={item} className="flex items-center gap-3">
