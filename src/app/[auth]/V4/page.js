@@ -1,5 +1,6 @@
 "use client";
-import MainDash from "@/app/Components/MainDash";
+import DashboardVersion from "@/app/Components/DashboardVersion";
+import RoleDash from "@/app/Components/RoleDash";
 import HrmDashboard from "@/app/Components/HrmDashboard";
 import { useUser } from "@/components/UserProvider";
 import moment from "moment";
@@ -222,18 +223,15 @@ export default function Dashboard() {
       <BirthdayGreetings Business={user?.business} user={user?.user} />
 
       {/* Dashboards */}
-      {user?.user?.c_levelDash || user?.user?.isHRM ? (
-        <>
-          {user?.user?.c_levelDash && (
-            <MainDash userData={user} />
-          )}
-
-          {user?.user?.isHRM && (
-            <HrmDashboard userData={user} />
-          )}
-        </>
+      {/* C-level: the business dashboard, classic or new (Components/DashboardVersion.js);
+          everyone else: their own dashboard by role (Components/RoleDash.js); HR also the HR one */}
+      {user?.user?.c_levelDash ? (
+        <DashboardVersion userData={user} />
       ) : (
-        <DemoDashboardPlaceholder />
+        user?.user && <RoleDash userData={user} />
+      )}
+      {user?.user?.isHRM && (
+        <HrmDashboard userData={user} />
       )}
     </div>
   );
