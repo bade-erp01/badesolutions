@@ -26,7 +26,7 @@ export default async function Appslayout({children}) {
 
    // logged out (no business in the session): log in first instead of crashing
    if (!userInfo?.business) redirect("/Login")
-   // administrators on every plan, except All Channels (lib/appStoreAccess.js); a Basic business
+   // administrators on every plan (lib/appStoreAccess.js); a Basic business
    // sees Standard-only modules (Accounting) marked "Comes with the Standard plan"
    if (!canOpenAppStore(userInfo.user, userInfo.business)) return notFound()
 
