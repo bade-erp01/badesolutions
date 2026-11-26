@@ -22,6 +22,8 @@ import { hasActiveAddOn } from "@/lib/addons";
 import moment from "moment";
 import { useRouter, useParams } from "next/navigation";
 import DeliveryPanel from "@/app/Components/DeliveryPanel";
+import SendPayLink from "@/app/Components/SendPayLink";
+import PaystackPayLinkNotice from "@/app/Components/PaystackPayLinkNotice";
 import {
   ArrowPathRoundedSquareIcon,
   PrinterIcon,
@@ -36,6 +38,7 @@ import { pricelistSetter } from "../../../../../../../Functions/Functions";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { safeUrl } from "@/lib/security/safeUrl";
+import { escapeHtml } from "@/lib/security/escapeHtml";
 import { printReceipt } from "@/lib/pos/printReceipt";
 
 // a confirmed sale on the POS roll printer (80 mm), like a POS receipt (src/lib/pos/printReceipt.js),
@@ -1676,6 +1679,29 @@ const generatePdf = async (business, customer, bill) => {
       }
     }
 
+    // full cancellation: payments recorded on the invoice but not posted (e.g. paid online with a
+    // payment link) or a payment link checkout still open must be seen first
+    let paymentsAcknowledged = false;
+    const warnPayments = async (warning) => {
+      const ok = await Swal.fire({
+        title: "This invoice has payments to settle",
+        html: `<p style="font-size:14px;text-align:left">${escapeHtml(warning)}</p>`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Cancel the invoice anyway",
+        cancelButtonText: "Go back",
+        reverseButtons: true,
+      });
+      return ok.isConfirmed;
+    };
+    if (!option) {
+      const check = await api.get(`/api/Bill/${orderId}/paymentsCheck`);
+      if (check.ok && check.data?.any) {
+        if (!(await warnPayments(check.data.warning))) return;
+        paymentsAcknowledged = true;
+      }
+    }
+
     const confirmed = await Swal.fire({
       title: option ? "Confirm Action?" : "Confirm full invoice return?",
       text: option ? "Are you sure you want to proceed with this action?" : `Reason: ${cancellationReason}`,
@@ -1706,8 +1732,18 @@ const generatePdf = async (business, customer, bill) => {
       plsWait("Processing Request...");
       const optionQuery = option ? `?option=${encodeURIComponent(option)}` : "";
       const body = { id: orderId, ops: opCode };
-      if (!option) body.Cancelreason = cancellationReason;
-      const res = await api.patch(`/api/SingleReturn/${orderId}${optionQuery}`, body);
+      if (!option) {
+        body.Cancelreason = cancellationReason;
+        if (paymentsAcknowledged) body.paymentsAcknowledged = true;
+      }
+      let res = await api.patch(`/api/SingleReturn/${orderId}${optionQuery}`, body);
+      // a payment arrived since the check: show it, then try again if they still want to
+      if (!res.ok && res.data?.code === "PAYMENTS_ON_INVOICE") {
+        Swal.close();
+        if (!(await warnPayments(res.data.error))) return;
+        plsWait("Processing Request...");
+        res = await api.patch(`/api/SingleReturn/${orderId}${optionQuery}`, { ...body, paymentsAcknowledged: true });
+      }
 
       const result = res.data || {};
 
@@ -1964,6 +2000,9 @@ const generatePdf = async (business, customer, bill) => {
           </div>
         </div>
 
+        {/* Paystack not connected yet: payment links are available once it is */}
+        <PaystackPayLinkNotice business={userInfo.business} user={userInfo.user} auth={path.auth} bill={Singlebill} />
+
         {/* ========== ACTION BUTTONS ========== */}
         <div className="flex flex-wrap gap-2 mb-6 justify-start sm:justify-end">
           {Singlebill.billStatus?.toUpperCase() === "INVOICE" && canReportToNrs && (
@@ -2010,9 +2049,12 @@ const generatePdf = async (business, customer, bill) => {
                   <span className="sm:hidden">Cancel</span>
                 </button>
 
+                {/* partial returns can run again while something is left to return */}
                 {userInfo.user.cancelInvoice &&
                   userInfo.business.subscriptionplan === "Standard" &&
-                  !Singlebill.memoId && (
+                  Singlebill.orders?.some(
+                    (o) => o.service !== true && (Number(o.Qty) > 0 || Number(o.pcsReq) > 0),
+                  ) && (
                     <button
                       title={`Return line item(s) in ${Singlebill.billStatus}`}
                       onClick={() => cancelSales(Singlebill._id, "Recalled")}
@@ -2023,6 +2065,15 @@ const generatePdf = async (business, customer, bill) => {
                     </button>
                   )}
               </>
+            )}
+
+          {/* pay link: staff who post payments, when the business takes payments with Paystack */}
+          {["INVOICE", "ORDER"].includes(Singlebill.billStatus?.toUpperCase()) &&
+            Singlebill.means !== "Subscription" &&
+            userInfo.user.postPayment &&
+            userInfo.business?.paystackCollection?.enabled &&
+            Number(Singlebill.grandTotal || 0) - Number(Singlebill.paymentMethod || 0) > 0 && (
+              <SendPayLink bill={Singlebill} />
             )}
 
           {Singlebill.billStatus?.toUpperCase() === "ORDER" && (
@@ -2236,6 +2287,7 @@ const generatePdf = async (business, customer, bill) => {
                         type="number"
                         defaultValue={bill.RCRT || 0}
                         min={0}
+                        max={bill.Qty || 0}
                         onBlur={(e) => {
                           let val = e.target.value;
                           if (val < 0) return;
@@ -2266,6 +2318,8 @@ const generatePdf = async (business, customer, bill) => {
                       <input
                         type="number"
                         defaultValue={bill.RPCS || 0}
+                        min={0}
+                        max={bill.pcsReq || 0}
                         className="w-16 px-2 py-1 border border-border rounded text-center bg-background"
                         onBlur={(e) => {
                           let val = e.target.value;
@@ -2389,6 +2443,7 @@ const generatePdf = async (business, customer, bill) => {
                       type="number"
                       defaultValue={bill.RCRT || 0}
                       min={0}
+                      max={bill.Qty || 0}
                       onBlur={(e) => {
                         let val = e.target.value;
                         if (val < 0) return;
@@ -2412,6 +2467,8 @@ const generatePdf = async (business, customer, bill) => {
                       <input
                         type="number"
                         defaultValue={bill.RPCS || 0}
+                        min={0}
+                        max={bill.pcsReq || 0}
                         onBlur={(e) => {
                           let val = e.target.value;
                           if (val < 0) return;

@@ -20,8 +20,10 @@ import {
   ClipboardCheck,
   ClipboardList,
   Users,
-  Sparkles
+  Sparkles,
+  Megaphone
 } from "lucide-react";
+import NewsEmailsToggle from "@/app/Components/NewsEmailsToggle";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { useRouter, usePathname, useParams } from "next/navigation";
 import {
@@ -749,6 +751,17 @@ export function UserProfile({ user, biz }) {
             Referral partners
           </DropdownMenuItem>
         )}
+
+        {/* BADE staff: messages to users, in the app and by email (lib/announcements.js) */}
+        {user.isDev === true && (
+          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Bade-Messages`)}>
+            <Megaphone className="mr-2 h-4 w-4" />
+            Messages to users
+          </DropdownMenuItem>
+        )}
+
+        {/* everyone: BADE's product news emails on / off */}
+        <NewsEmailsToggle />
 
         {/* team tasks (lib/teamTasks.js): everyone's own; HR managers also the team's */}
         <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Tasks`)}>

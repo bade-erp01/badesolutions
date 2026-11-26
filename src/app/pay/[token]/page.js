@@ -1,13 +1,13 @@
 "use client";
 
-// Public pay page: a customer pays a subscription invoice or a contract instalment into the
-// business's own Paystack account (backend: lib/subscriptions/payments.js). The signed token in
-// the link is the permission; nobody logs in.
+// Public pay page: a customer pays a subscription invoice, a contract instalment or an ordinary
+// invoice (a link sent from the bill page) into the business's own Paystack account (backend:
+// lib/subscriptions/payments.js). The signed token in the link is the permission; nobody logs in.
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Loader2, Lock } from "lucide-react";
-import api from "@/lib/api";
+import { FileText, Loader2, Lock } from "lucide-react";
+import api, { API_URL } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -57,11 +57,28 @@ export default function PayPage() {
               <p className="text-sm text-muted-foreground">{info.business}</p>
               <h1 className="text-xl font-semibold mt-1">{info.what}</h1>
               {info.customer && <p className="text-sm text-muted-foreground mt-1">For {info.customer}</p>}
+              {info.invoicePdf && (
+                <a
+                  href={`${API_URL}/api/v1/pay/${encodeURIComponent(token)}/invoice.pdf`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm text-primary underline underline-offset-4 mt-2"
+                >
+                  <FileText className="h-4 w-4" /> View / download the invoice (PDF)
+                </a>
+              )}
             </div>
             {info.paid ? (
-              <p className="rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 p-3 text-sm">This is already paid. Thank you.</p>
+              <p className="rounded-lg bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 p-3 text-sm">
+                {info.awaitingConfirmation > 0
+                  ? `Your payment of ${naira(info.awaitingConfirmation)} has been received and is waiting for ${info.business} to confirm it. Thank you.`
+                  : "This is already paid. Thank you."}
+              </p>
             ) : (
               <>
+                {info.awaitingConfirmation > 0 && (
+                  <p className="text-xs text-muted-foreground">{naira(info.awaitingConfirmation)} already received is waiting for {info.business} to confirm it.</p>
+                )}
                 <div className="rounded-lg bg-muted p-4">
                   <p className="text-sm text-muted-foreground">Amount to pay</p>
                   <p className="text-3xl font-bold mt-1">{naira(info.amount)}</p>
