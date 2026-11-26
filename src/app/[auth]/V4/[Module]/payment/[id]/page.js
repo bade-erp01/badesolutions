@@ -10,14 +10,32 @@ import moment from "moment"
 import Swal from "sweetalert2"
 import { plsWait, ErrorMessage, SuccessToast } from "../../../../../../../Functions/Mics"
 import api from "@/lib/api"
+import { useEffect, useState } from "react"
 
 export default function SinglePaymentPage({ userInfo, payment, cust, bank }) {
   const router = useRouter()
+  // paid with a pay link: what Paystack says (posting is refused unless it confirms the payment)
+  const isPayLink = payment?.online?.provider === "paystack"
+  const [paystack, setPaystack] = useState(null)
+  const [paystackError, setPaystackError] = useState("")
+  const loadPaystack = async () => {
+    setPaystackError("")
+    const r = await api.get(`/api/payment/${payment._id}/paystack`)
+    if (r.ok) setPaystack(r.data)
+    else setPaystackError(r.data?.error || r.error || "Could not reach Paystack")
+  }
+  useEffect(() => {
+    if (isPayLink && payment.status === "pending") loadPaystack()
+  }, [payment?._id])
 
   const paymentAction = async (id, action) => {
     const result = await Swal.fire({
       title: `Set payment status to ${action}?`,
-      text: "This will also reflect in the customer's transaction ledger.",
+      text: isPayLink && action === "posted"
+        ? "Paystack is checked first: it is posted only if Paystack confirms this payment for the same amount. This will also reflect in the customer's transaction ledger."
+        : isPayLink && action === "Reject"
+          ? "If the customer was charged, refund them from your Paystack dashboard: cancelling this entry doesn't move any money."
+          : "This will also reflect in the customer's transaction ledger.",
       icon: "warning",
       showCancelButton: true,
       confirmButtonText: "Yes, proceed",
@@ -99,6 +117,45 @@ export default function SinglePaymentPage({ userInfo, payment, cust, bank }) {
           <Detail label="Gateway" value={payment?.type} />
         </CardContent>
 
+        {isPayLink && (
+          <CardContent className="space-y-2 border-t pt-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold">Paid with a payment link (Paystack)</h2>
+              {payment.status === "pending" && (
+                <Button variant="outline" size="sm" onClick={loadPaystack}>Check again</Button>
+              )}
+            </div>
+            {payment.status !== "pending" ? (
+              <p className="text-sm text-muted-foreground">
+                {payment.online?.verifiedAt
+                  ? `Confirmed with Paystack on ${moment(payment.online.verifiedAt).format("DD MMM YYYY, hh:mm A")}.`
+                  : "Reference " + payment.paymentReferenceNo}
+              </p>
+            ) : paystackError ? (
+              <p className="text-sm text-destructive">{paystackError}</p>
+            ) : !paystack ? (
+              <p className="text-sm text-muted-foreground">Checking with Paystack…</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <Detail label="Paystack status" value={paystack.paystack?.status} />
+                  <Detail label="Amount received" value={paystack.paystack?.amount != null ? `₦${Number(paystack.paystack.amount).toLocaleString("en-NG", { minimumFractionDigits: 2 })}` : null} />
+                  <Detail label="Channel" value={paystack.paystack?.channel} />
+                  <Detail label="Paystack fee" value={paystack.paystack?.fees != null ? `₦${Number(paystack.paystack.fees).toLocaleString("en-NG", { minimumFractionDigits: 2 })}` : null} />
+                </div>
+                {paystack.ok ? (
+                  <p className="rounded-md bg-green-50 text-green-800 p-2 text-sm">Paystack confirms this payment. It can be posted.</p>
+                ) : (
+                  <p className="rounded-md bg-red-50 text-red-800 p-2 text-sm">It can't be posted: {paystack.problems?.join("; ")}.</p>
+                )}
+              </>
+            )}
+            {payment.online?.checks?.length > 0 && (
+              <p className="rounded-md bg-yellow-50 text-yellow-800 p-2 text-sm">Check before posting: {payment.online.checks.join("; ")}.</p>
+            )}
+          </CardContent>
+        )}
+
         {activityLog.length > 0 && (
           <CardContent className="space-y-3 border-t pt-5">
             <h2 className="font-semibold">Payment activity</h2>
@@ -124,8 +181,9 @@ export default function SinglePaymentPage({ userInfo, payment, cust, bank }) {
                 variant="default"
                 className="flex-1"
                 onClick={() => paymentAction(payment._id, "posted")}
+                disabled={isPayLink && paystack && !paystack.ok}
               >
-                Confirm Payment
+                {isPayLink ? "Confirm with Paystack & post" : "Confirm Payment"}
               </Button>
               <Button
                 variant="destructive"

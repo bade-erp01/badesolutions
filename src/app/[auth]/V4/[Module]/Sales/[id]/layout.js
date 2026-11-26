@@ -146,12 +146,26 @@ async function StoreLayoutContent({ params }) {
           businessToken={userInfo.business.tenantId}
         />
         <br />
+        {/* the bill before its first return, then each partial return (R1, R2, …) */}
         {Inv.memoId && (
-          <PartialInvoiceDisplay
-            data={Inv.memoId}
-            business={userInfo.business}
-          />
+          <PartialInvoiceDisplay data={Inv.memoId} business={userInfo.business} original />
         )}
+        {(() => {
+          const history = (Inv.returnHistory || []).filter((h) => h.memoId && typeof h.memoId === "object");
+          const memoKey = (m) => String(m?._id || m || "");
+          // returned once before return history existed: that memo was R1
+          const legacy = Inv.memoId && !history.some((h) => memoKey(h.memoId) === memoKey(Inv.memoId))
+            ? [{ no: 1, memoId: Inv.memoId }]
+            : [];
+          return [...legacy, ...history].map((h) => (
+            <PartialInvoiceDisplay
+              key={`${h.no}-${memoKey(h.memoId)}`}
+              data={h.memoId}
+              entry={h}
+              business={userInfo.business}
+            />
+          ));
+        })()}
         <hr />
         <div className="mt-4 p-4 rounded-lg bg-gray-200 shadow-md">
           <span className="block text-xs text-black/80 tracking-wide uppercase">

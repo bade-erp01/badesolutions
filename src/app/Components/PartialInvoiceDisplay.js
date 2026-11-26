@@ -9,7 +9,26 @@ import {plsWait} from "../../../Functions/Mics"
 import { escapeHtml } from "@/lib/security/escapeHtml";
 
 
-export default function PartialInvoiceDisplay({data , business}) {
+// data: an invoice memo (the bill as it was just before a return).
+// entry: that return's bill.returnHistory entry (number, date, amount credited), when there is one.
+// original: show the whole bill as it was before its first return instead of the returned lines.
+export default function PartialInvoiceDisplay({ data, business, entry, original = false }) {
+  const returned = (ord) => ord.RCRT > 0 || ord.RPCS > 0;
+  const lines = original ? data?.orders || [] : (data?.orders || []).filter(returned);
+  const totalValue = Number(
+    original
+      ? data?.grandTotal || 0
+      : entry?.credited ?? lines.reduce((sum, ord) => sum + (ord.total || 0), 0),
+  );
+  const ref = `${data?.billStatus?.slice(0, 3).toUpperCase()}/${data?.billReferenceNo}`;
+  const heading = original ? `Original ${ref}` : entry?.no ? `Return R${entry.no} · ${ref}` : ref;
+  const label = original
+    ? "View original invoice (before returns)"
+    : entry?.no
+      ? `Return R${entry.no}${entry.date ? ` · ${moment(entry.date).format("YYYY-MM-DD")}` : ""} · ${business?.currency?.currency?.Symbol || ""}${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} credited`
+      : "View returned SKU details";
+  const rtc = (ord) => (original ? "" : ord.RCRT);
+  const rtp = (ord) => (original ? "" : ord.RPCS);
 
   // helper function to load image as data URL
    // 🛠️ Safe image loader as Data URL
@@ -88,13 +107,7 @@ export default function PartialInvoiceDisplay({data , business}) {
   
         // 🚚 Customer Info + 🔳 QR Code in same row
         doc.setFontSize(17).setTextColor(0, 0, 0).setFont("helvetica", "bold");
-        doc.text(
-          `${data.billStatus?.slice(0, 3).toUpperCase()}/${
-            data.billReferenceNo
-          }/${data.invoicelocation}`,
-          10,
-          currentY
-        );
+        doc.text(`${heading}/${data.invoicelocation}`, 10, currentY);
         currentY += 10;
   
         // Left Column: Customer Info
@@ -141,7 +154,7 @@ export default function PartialInvoiceDisplay({data , business}) {
               "Total",
             ],
           ],
-          body: data?.orders.filter(ord => ord.RCRT > 0 || ord.RPCS > 0).map((ord, i) => [
+          body: lines.map((ord, i) => [
             i + 1,
             `${ord.item?.Name} - [${ord.item?.Pieces} pcs]`,
             ord.item?.ACDcode || "N/A",
@@ -149,8 +162,8 @@ export default function PartialInvoiceDisplay({data , business}) {
             ord.promotionData || 0,
             ord.Qty,
             ord.pcsReq || 0,
-            ord.RCRT,
-            ord.RPCS,
+            rtc(ord),
+            rtp(ord),
             ord.total?.toFixed(2) || 0,
           ]),
           theme: "grid",
@@ -166,7 +179,7 @@ export default function PartialInvoiceDisplay({data , business}) {
           margin: { left: pageWidth - 90 },
           head: [],
           body: [
-            ["Total", data.orders?.filter(ord => ord.RCRT > 0 || ord.RPCS > 0).reduce((sum, ord) => sum + (ord.total || 0), 0).toFixed(2) || 0],
+            [original ? "Invoice total" : entry ? "Credited" : "Total", totalValue.toFixed(2)],
           ],
           theme: "grid",
           styles: { fontSize: 7, cellPadding: 1 },
@@ -180,7 +193,7 @@ export default function PartialInvoiceDisplay({data , business}) {
         // ✍️ Signatures
         doc.setFontSize(7);
         doc.text(
-          `${totalInWords(data.orders?.filter(ord => ord.RCRT > 0 || ord.RPCS > 0).reduce((sum, ord) => sum + (ord.total || 0), 0), business.currency?.currency)}`,
+          `${totalInWords(totalValue, business.currency?.currency)}`,
           margin,
           currentY
         );
@@ -241,7 +254,7 @@ export default function PartialInvoiceDisplay({data , business}) {
   const showModal = () => {
 
     Swal.fire({
-      title: `${escapeHtml(data.billStatus.slice(0,3).toUpperCase())}/${escapeHtml(data.billReferenceNo)}`,
+      title: escapeHtml(heading),
       html: `
         <table style="width:100%; border-collapse: collapse; font-size: 13px;">
           <thead style="background-color: #edf2f7;">
@@ -259,7 +272,7 @@ export default function PartialInvoiceDisplay({data , business}) {
             </tr>
           </thead>
           <tbody>
-            ${data?.orders.filter(ord => ord.RCRT > 0 || ord.RPCS > 0).map(
+            ${lines.map(
                 (line, index) => `
               <tr style="border-bottom: 1px solid #e2e8f0;">
                 <td style="padding: 6px;">${escapeHtml(index + 1)}</td>
@@ -268,8 +281,8 @@ export default function PartialInvoiceDisplay({data , business}) {
                 <td style="padding: 6px; text-align: center;">${escapeHtml(line.item.ADCcode || line.item.ACDcode)}</td>
                 <td style="padding: 6px; text-align: center;">${escapeHtml(line.Qty)}</td>
                 <td style="padding: 6px; text-align: center;">${escapeHtml(line.pcsReq)}</td>
-                <td style="padding: 6px; text-align: center;">${escapeHtml(line.RCRT)}</td>
-                <td style="padding: 6px; text-align: center;">${escapeHtml(line.RPCS)}</td>
+                <td style="padding: 6px; text-align: center;">${escapeHtml(rtc(line))}</td>
+                <td style="padding: 6px; text-align: center;">${escapeHtml(rtp(line))}</td>
                 <td style="padding: 6px; text-align: center;">${escapeHtml(line.priceListPrice?.toFixed(2))}</td>
                 <td style="padding: 6px; text-align: center;">${escapeHtml(line.total?.toFixed(2))}</td>
               </tr>
@@ -278,6 +291,10 @@ export default function PartialInvoiceDisplay({data , business}) {
               .join("")}
           </tbody>
         </table>
+        <p style="margin-top: 10px; text-align: right; font-size: 13px; font-weight: 600;">
+          ${escapeHtml(original ? "Invoice total" : entry ? "Credited to the customer" : "Total")}:
+          ${escapeHtml(business?.currency?.currency?.Symbol || "")}${escapeHtml(totalValue.toFixed(2))}
+        </p>
         <div style="margin-top: 12px; text-align: right; display: flex; justify-content: flex-end; gap: 8px;">
           <button id="downloadAgingExcel" style="
             background-color: black;
@@ -312,7 +329,7 @@ export default function PartialInvoiceDisplay({data , business}) {
       className="flex items-center gap-3 p-3 rounded-md hover:bg-gray-700 transition text-xs w-full"
     >
       <PaperClipIcon className="w-4 h-4 inline-block" />
-      View returned SKU details
+      {label}
     </button>
   );
 }

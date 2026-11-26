@@ -22,12 +22,15 @@ function Result() {
     api.post("/api/v1/pay-confirm", { reference }).then((r) => {
       if (!live) return;
       if (!r.ok) return setState({ loading: false, ok: false, message: r.data?.error || r.error || "The payment could not be confirmed." });
-      const done = r.data.status === "posted" || r.data.status === "already";
+      // "received": an invoice paid with a pay link, waiting for the business to confirm it
+      const done = r.data.status === "posted" || r.data.status === "already" || r.data.status === "received";
       setState({
         loading: false,
         ok: done,
         business: r.data.business,
-        message: done ? "Payment received. Thank you!" : `Paystack reports this payment as "${r.data.paystackStatus || r.data.status}". If you were charged, it will be applied automatically.`,
+        message: r.data.status === "received"
+          ? `Payment received. Thank you! ${r.data.business || "The business"} will confirm it shortly.`
+          : done ? "Payment received. Thank you!" : `Paystack reports this payment as "${r.data.paystackStatus || r.data.status}". If you were charged, it will be applied automatically.`,
       });
     });
     return () => { live = false; };
