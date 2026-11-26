@@ -3,9 +3,12 @@ import React, { useEffect, useRef, useState, useMemo } from "react";
 import moment from "moment";
 import "animate.css";
 
+// `monthly` (GET /Report?v=2): { months[12] } of this year's posted payments, worked out by the
+// server from all of them; without it, the latest `yearlyPayment` are added up here as before.
 export default function GeneralPaymentMargin({
   businessColor = "#27272a",
   yearlyPayment = [],
+  monthly = null,
 }) {
   const [error, setError] = useState(null);
   const [isReady, setIsReady] = useState(false);
@@ -17,6 +20,10 @@ export default function GeneralPaymentMargin({
   const toNum = (v) => (typeof v === "number" ? v : parseFloat(v) || 0);
 
   const { monthTotals, totalPayment } = useMemo(() => {
+    if (monthly && Array.isArray(monthly.months)) {
+      const totals = monthly.months.map(toNum);
+      return { monthTotals: totals, totalPayment: totals.reduce((t, v) => t + v, 0) };
+    }
     const year = moment().year();
     const totals = new Array(12).fill(0);
     let total = 0;
@@ -32,7 +39,7 @@ export default function GeneralPaymentMargin({
     });
 
     return { monthTotals: totals, totalPayment: total };
-  }, [yearlyPayment]);
+  }, [yearlyPayment, monthly]);
 
   const chartData = useMemo(() => [{
     x: ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],

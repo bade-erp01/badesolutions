@@ -103,7 +103,8 @@ export default function MainDash({ userData }) {
       }
 
       try {
-        const res = await api.get("/api/Report");
+        // v=2: the charts' totals come worked out by the server from all the records
+        const res = await api.get("/api/Report?v=2");
 
         if (!res.ok) throw new Error("Failed to fetch dashboard data");
 
@@ -410,7 +411,8 @@ export default function MainDash({ userData }) {
               <div className=" rounded p-3  mb-3 ">
                 {/* Chart */}
                 <GenerealSalesMargin
-                  yearlysales={tenantData.yearlysales}
+                  yearlysales={tenantData.yearlysales || []}
+                  monthly={tenantData.salesByMonth || null}
                   warehouses={tenantData.warehouses}
                 />
               </div>
@@ -418,9 +420,10 @@ export default function MainDash({ userData }) {
               <div className="rounded p-3  border-0">
                 {/* payment */}
                 <GenerealPaymentMargin
-                  yearlyPayment={tenantData.revenuePayments.filter(
+                  yearlyPayment={(tenantData.revenuePayments || []).filter(
                     (payment) => payment.status === "posted",
                   )}
+                  monthly={tenantData.paymentsByMonth || null}
                   warehouses={tenantData.warehouses}
                 />
               </div>
@@ -677,22 +680,8 @@ export default function MainDash({ userData }) {
                       scrollbarColor: "#453d46ff transparent",
                     }}
                   >
-                    {tenantData.revenuePayments.filter(
-                      (payment) =>
-                        payment.PaymentDate === moment().format("YYYY-MM-DD") &&
-                        payment.collectionRef === "PMNT" &&
-                        payment.cr === true &&
-                        payment.status === "posted",
-                    ).length > 0 ? (
-                      tenantData.revenuePayments
-                        .filter(
-                          (payment) =>
-                            payment.PaymentDate ===
-                              moment().format("YYYY-MM-DD") &&
-                            payment.collectionRef === "PMNT" &&
-                            payment.cr === true &&
-                            payment.status === "posted",
-                        )
+                    {todaysPayments(tenantData).length > 0 ? (
+                      todaysPayments(tenantData)
                         .map((payment) => (
                           <li
                             key={payment._id}
@@ -721,15 +710,7 @@ export default function MainDash({ userData }) {
                   <Separator className="my-4" />
                   <div className="text-center mt-6">
                     <ExcelDownloadBtn
-                      data={tenantData.revenuePayments
-                        .filter(
-                          (payment) =>
-                            payment.PaymentDate ===
-                              moment().format("YYYY-MM-DD") &&
-                            payment.collectionRef === "PMNT" &&
-                            payment.cr === true &&
-                            payment.status === "posted",
-                        )
+                      data={todaysPayments(tenantData)
                         .map((payment) => ({
                           Ref: payment.paymentReferenceNo,
                           Accountant: payment.Accountant,
@@ -746,7 +727,8 @@ export default function MainDash({ userData }) {
 
                   <div className="  transition-all duration-700 mt-5">
                     <GropuedInvRadarChart
-                      invoice={tenantData.yearlysales}
+                      invoice={tenantData.yearlysales || []}
+                      byPriceList={tenantData.salesByPriceList || null}
                       business={userData.business}
                     />
                   </div>
@@ -844,6 +826,18 @@ export default function MainDash({ userData }) {
   );
 }
 
+/** Today's posted customer payments: the server's list (GET /Report?v=2), else filtered here as before. */
+const todaysPayments = (tenantData) =>
+  Array.isArray(tenantData?.todayPayments)
+    ? tenantData.todayPayments
+    : (tenantData?.revenuePayments || []).filter(
+        (payment) =>
+          payment.PaymentDate === moment().format("YYYY-MM-DD") &&
+          payment.collectionRef === "PMNT" &&
+          payment.cr === true &&
+          payment.status === "posted",
+      );
+
 const formatNumberShort = (num) => {
   if (num >= 1_000_000_000) {
     return (num / 1_000_000_000).toFixed(2) + " B"; // billions
@@ -923,11 +917,16 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 
-export function GropuedInvRadarChart({ invoice, business }) {
+// byPriceList (GET /Report?v=2): this month's [{ priceList, total }] from the server; without it,
+// the latest invoices are grouped here as before
+export function GropuedInvRadarChart({ invoice, business, byPriceList = null }) {
   const startDate = useMemo(() => moment().startOf("month"), []);
   const endDate = useMemo(() => moment().endOf("month"), []);
 
   const chartData = useMemo(() => {
+    if (Array.isArray(byPriceList)) {
+      return byPriceList.map(({ priceList, total }) => ({ name: pricelistSetter(priceList, business), debt: total }));
+    }
     const grouped = invoice
       .filter((entry) => {
         const entryDate = moment(entry.startDate, "YYYY-MM-DD");
@@ -943,7 +942,7 @@ export function GropuedInvRadarChart({ invoice, business }) {
       name: pricelistSetter(name, business),
       debt,
     }));
-  }, [invoice, business, startDate, endDate]);
+  }, [invoice, business, startDate, endDate, byPriceList]);
 
   const chartConfig = useMemo(
     () => ({

@@ -17,10 +17,13 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 
 const toNum = (v) => (typeof v === "number" ? v : parseFloat(v) || 0);
 
+// `monthly` (GET /Report?v=2): { months[12] for this year, previousTotal } worked out by the
+// server from all the sales; without it, the latest `yearlysales` are added up here as before.
 function GeneralSalesMargin({
   businessColor = "#27272a",
   yearlysales = [],
   warehouses = [],
+  monthly = null,
 }) {
   const [isReady, setIsReady] = useState(false);
   const [error, setError] = useState(null);
@@ -28,17 +31,23 @@ function GeneralSalesMargin({
   const currentYear = useMemo(() => new Date().getFullYear(), []);
   const prevYear = useMemo(() => currentYear - 1, [currentYear]);
   const currentMonth = useMemo(() => new Date().getMonth(), []);
-  let prevTotal = 0;
 
 
-  const { totalRevenue, yoyGrowth, momGrowth, chartData } = useMemo(() => {
+  // prevTotal comes out of the memo: it used to be a variable assigned inside it, so any re-render
+  // that reused the memo (e.g. when the loading state ends) showed last year as 0
+  const { totalRevenue, prevTotal, yoyGrowth, momGrowth, chartData } = useMemo(() => {
+    let prevTotal = 0;
     const monthTotals = new Array(12).fill(0);
     const whTotals = new Map(warehouses.map((wh) => [String(wh._id), 0]));
 
     let currentTotal = 0;
-    
 
-    for (const inv of yearlysales) {
+    if (monthly && Array.isArray(monthly.months)) {
+      monthly.months.forEach((v, i) => { monthTotals[i] = toNum(v); currentTotal += toNum(v); });
+      prevTotal = toNum(monthly.previousTotal);
+    }
+
+    for (const inv of monthly ? [] : yearlysales) {
       if (!inv || String(inv.billStatus || "").toLowerCase() === "cancelled")
         continue;
 
@@ -85,11 +94,12 @@ function GeneralSalesMargin({
 
     return {
       totalRevenue: currentTotal,
+      prevTotal,
       yoyGrowth: growth.toFixed(1),
       momGrowth: momGrowth.toFixed(1),
       chartData,
     };
-  }, [yearlysales, warehouses, businessColor, currentYear, prevYear, currentMonth]);
+  }, [yearlysales, warehouses, businessColor, currentYear, prevYear, currentMonth, monthly]);
 
   const chartOptions = useMemo(() => ({
     responsive: true,
