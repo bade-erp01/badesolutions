@@ -232,7 +232,7 @@ export default function SingleVendorpage({
       if (!response.ok) throw new Error(data.error || response.error || "Payment failed");
 
       SuccessToast("Payment Registered and pending approval");
-      window.location.href = `/${path.auth}/V4/accounting/accounting/vendorsPayment/${data.data}`;
+      window.location.href = `/${path.auth}/V4/accounting/accounting/vendorsPayment/vendorsPayment/${data.data}`; // [Module]/accounting/[id]/vendorsPayment/[SinglePayable]
     } catch (err) {
       ErrorMessage(err.message || "Something went wrong");
     }

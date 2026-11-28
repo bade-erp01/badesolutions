@@ -28,6 +28,7 @@ import {
   plsWait,
 } from "../../../../../Functions/Mics";
 import api from "@/lib/api";
+import BusinessLogoUpload from "@/app/Components/BusinessLogoUpload";
 import BuyLicencesButton from "@/app/Components/BuyLicencesButton";
 import UpgradePlanButton from "@/app/Components/UpgradePlanButton";
 import RenewButton from "@/app/Components/Renew";
@@ -283,19 +284,11 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
       {/* Header Card */}
       <Card>
         <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border bg-muted flex items-center justify-center shrink-0">
-            {formData.companyLogo ? (
-              <img
-                src={formData.companyLogo}
-                alt={formData.companyName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="text-2xl font-semibold text-muted-foreground">
-                {formData.companyName?.substring(0, 2)}
-              </span>
-            )}
-          </div>
+          <BusinessLogoUpload
+            logo={formData.companyLogo}
+            name={formData.companyName}
+            onChange={(url) => { setFormData((prev) => ({ ...prev, companyLogo: url })); router.refresh(); }}
+          />
           <div className="flex-1 min-w-0">
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight truncate">
               {formData.companyName}

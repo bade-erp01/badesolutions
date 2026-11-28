@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Delta, Kpi, money } from "@/app/Components/NewDash";
+import SalesTeamMap from "@/app/Components/SalesTeamMap";
 
 const PERIODS = [{ key: "today", label: "Today" }, { key: "week", label: "Last 7 days" }, { key: "month", label: "This month" }];
 const PREV = { today: "yesterday", week: "the 7 days before", month: "the same days before" };
@@ -87,6 +88,9 @@ export default function RoleDash({ userData }) {
           </Button>
         </span>
       </div>
+
+      {/* administrators: where the sales reps are now (only for businesses with Sales Portal users) */}
+      {userData?.user?.isAdmin === true && <SalesTeamMap className="" />}
 
       {error && !data && <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error.message}</p>}
       {!data && !error && (

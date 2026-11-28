@@ -400,10 +400,9 @@ export default function MainDash({ userData }) {
             </Card>
           </section>
 
-          {/* where the sales reps are now (hidden when the business has none).
-              For now only the BADE team (isDev) sees it; the API still requires the C-level
-              dashboard. TODO: drop the isDev check to show it to every C-level user again. */}
-          {userData.user.isDev && <SalesTeamMap />}
+          {/* where the sales reps are now: only for businesses with Sales Portal users (the card
+              hides itself when there are none); users with the C-level dashboard */}
+          <SalesTeamMap />
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Recent Activity / feed */}

@@ -142,7 +142,7 @@ export default function AccountPayablesPage({ baseUrl, userData, VendorList, Ban
                       <TableRow key={bill._id} className="hover:bg-muted/50">
                         <TableCell>
                           <Link
-                            href={`/${params.auth}/${params.Tenant}/${params.module}/${params.module}/vendorsPayment/vendorsPayment/${bill._id}`}
+                            href={`/${params.auth}/V4/${params.Module}/accounting/vendorsPayment/vendorsPayment/${bill._id}`}
                             className="font-medium text-primary hover:underline"
                           >
                             {bill.billReferenceNo}
