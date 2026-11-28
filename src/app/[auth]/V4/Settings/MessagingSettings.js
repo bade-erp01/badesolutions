@@ -100,8 +100,8 @@ export default function MessagingSettings({ isAdmin }) {
   };
 
   return (
-    <div className="rounded-lg border bg-card text-card-foreground shadow-sm">
-      <div className="flex flex-col space-y-1.5 p-6">
+    <div className="min-w-0 max-w-full overflow-hidden rounded-lg border bg-card text-card-foreground shadow-sm">
+      <div className="flex flex-col space-y-1.5 p-4 sm:p-6">
         <h3 className="flex flex-wrap items-center gap-2 font-semibold leading-none tracking-tight">
           <MessageSquare className="h-5 w-5" /> SMS &amp; WhatsApp
           {state?.connected ? <Badge variant="secondary">Your own Termii account</Badge> : state?.bade?.available ? <Badge variant="secondary">BADE&apos;s account</Badge> : state ? <Badge variant="outline">Not connected</Badge> : null}
@@ -114,7 +114,7 @@ export default function MessagingSettings({ isAdmin }) {
         </p>
       </div>
 
-      <div className="space-y-5 p-6 pt-0">
+      <div className="min-w-0 space-y-5 p-4 pt-0 sm:p-6 sm:pt-0">
         {!state && !problem && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</p>
         )}
@@ -123,7 +123,7 @@ export default function MessagingSettings({ isAdmin }) {
         {/* BADE's account: prepaid message credit */}
         {state && !state.connected && state.bade?.available && !editing && (
           <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-3 [&>*]:min-w-0">
               <div className="rounded-lg border p-4">
                 <p className="text-xs text-muted-foreground">Message credit</p>
                 <p className={`text-2xl font-bold ${state.bade.balance < 500 ? "text-amber-600" : ""}`}>{naira(state.bade.balance)}</p>
@@ -144,7 +144,7 @@ export default function MessagingSettings({ isAdmin }) {
             </p>
             <div className="space-y-2">
               <p className="text-sm font-medium">Buy credit</p>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                 {(state.bade.bundles || []).map((b) => (
                   <Button key={b} type="button" variant="outline" disabled={!!busy} onClick={() => buy(b)}>
                     {busy === `buy-${b}` && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{naira(b)}
@@ -152,8 +152,8 @@ export default function MessagingSettings({ isAdmin }) {
                 ))}
               </div>
             </div>
-            <div className="flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-end">
-              <div className="flex-1 space-y-1">
+            <div className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:flex-wrap sm:items-end sm:p-4 [&>button]:w-full sm:[&>button]:w-auto">
+              <div className="min-w-0 space-y-1 sm:min-w-[12rem] sm:flex-1">
                 <Label htmlFor="badeTestTo">Send a test to</Label>
                 <Input id="badeTestTo" inputMode="tel" placeholder="0803 000 0000" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
               </div>
@@ -162,14 +162,14 @@ export default function MessagingSettings({ isAdmin }) {
               </Button>
             </div>
             <div className="flex justify-end">
-              <Button type="button" variant="ghost" onClick={() => setEditing(true)}>Use my own Termii account instead</Button>
+              <Button type="button" variant="ghost" className="h-auto min-h-9 max-w-full whitespace-normal text-center" onClick={() => setEditing(true)}>Use my own Termii account instead</Button>
             </div>
           </div>
         )}
 
         {state?.connected && !editing && (
           <div className="space-y-4">
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <dl className="grid gap-3 text-sm sm:grid-cols-2 [&>*]:min-w-0 [&_dd]:break-words">
               <div><dt className="text-muted-foreground">Sender ID</dt><dd className="font-medium">{state.senderId}</dd></div>
               <div><dt className="text-muted-foreground">API key</dt><dd className="font-medium">{state.keyHint || "saved"}</dd></div>
               <div><dt className="text-muted-foreground">SMS route</dt><dd className="font-medium">{state.channel === "dnd" ? "DND (transactional, reaches numbers on DND)" : "Generic"}</dd></div>
@@ -178,8 +178,8 @@ export default function MessagingSettings({ isAdmin }) {
             </dl>
             {state.problem && <p className="rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-400">{state.problem}</p>}
 
-            <div className="flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-end">
-              <div className="flex-1 space-y-1">
+            <div className="flex flex-col gap-2 rounded-lg border p-3 sm:flex-row sm:flex-wrap sm:items-end sm:p-4 [&>button]:w-full sm:[&>button]:w-auto">
+              <div className="min-w-0 space-y-1 sm:min-w-[12rem] sm:flex-1">
                 <Label htmlFor="termiiTestTo">Send a test to</Label>
                 <Input id="termiiTestTo" inputMode="tel" placeholder="0803 000 0000" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
               </div>
@@ -193,7 +193,7 @@ export default function MessagingSettings({ isAdmin }) {
               )}
             </div>
 
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>button]:w-full sm:[&>button]:w-auto">
               <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" disabled={!!busy} onClick={disconnect}>
                 {busy === "remove" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Disconnect
               </Button>
@@ -205,11 +205,11 @@ export default function MessagingSettings({ isAdmin }) {
         {state && editing && (
           <form onSubmit={save} className="space-y-4">
             {!state.connected && (
-              <ol className="list-decimal space-y-1 rounded-lg bg-muted/50 p-4 pl-8 text-sm text-muted-foreground">
+              <ol className="list-decimal space-y-1 break-words rounded-lg bg-muted/50 p-3 pl-7 text-sm text-muted-foreground sm:p-4 sm:pl-8">
                 {STEPS.map((s) => <li key={s}>{s}</li>)}
               </ol>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
               <div className="space-y-1 sm:col-span-2">
                 <Label htmlFor="termiiKey">Termii API key</Label>
                 <Input
@@ -241,14 +241,14 @@ export default function MessagingSettings({ isAdmin }) {
                 <p className="text-xs text-muted-foreground">Shown on your Termii dashboard; must be an https://….termii.com address.</p>
               </div>
             </div>
-            <label className="flex items-center justify-between gap-4 rounded-lg border p-4">
-              <span>
+            <label className="flex items-center justify-between gap-3 rounded-lg border p-3 sm:gap-4 sm:p-4">
+              <span className="min-w-0">
                 <span className="block text-sm font-medium">WhatsApp through Termii</span>
                 <span className="block text-xs text-muted-foreground">Only if you have set up a WhatsApp number on your Termii account.</span>
               </span>
               <Switch checked={form.whatsapp} onCheckedChange={(c) => set("whatsapp", c)} aria-label="WhatsApp through Termii" />
             </label>
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end [&>button]:w-full sm:[&>button]:w-auto">
               {(state.connected || state.bade?.available) && <Button type="button" variant="ghost" onClick={() => apply(state)}>Cancel</Button>}
               <Button type="submit" disabled={busy === "save"}>
                 {busy === "save" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{state.connected ? "Save" : "Connect Termii"}
