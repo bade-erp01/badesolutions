@@ -2071,10 +2071,10 @@ const generatePdf = async (business, customer, bill) => {
               </>
             )}
 
-          {/* pay link: staff who post payments, when the business takes payments with Paystack */}
+          {/* pay link: staff who post payments and admins, when the business takes payments with Paystack */}
           {["INVOICE", "ORDER"].includes(Singlebill.billStatus?.toUpperCase()) &&
             Singlebill.means !== "Subscription" &&
-            userInfo.user.postPayment &&
+            (userInfo.user.postPayment || userInfo.user.isAdmin) &&
             userInfo.business?.paystackCollection?.enabled &&
             Number(Singlebill.grandTotal || 0) - Number(Singlebill.paymentMethod || 0) > 0 && (
               <SendPayLink bill={Singlebill} />

@@ -1,17 +1,20 @@
 "use client";
 
 // "Send payment link" on an invoice (backend: controllers/billPayLinks.js). The customer pays the
-// full balance due into the business's own Paystack account; the payment arrives as a pending
-// customer payment for the accountant to confirm and post.
+// full balance due, or a fixed part of it when the business allows part payments (Settings →
+// Payments), into the business's own Paystack account, plus Paystack's charge when the business
+// passes it on. The payment arrives as a pending customer payment for the accountant to post.
+// The amount is signed into the link, so a new amount means a new link (fetched again here).
 //
 // The link is fetched when the dialog opens ({ channel: "link", preview: true } logs nothing), so the
 // Copy button writes it to the clipboard inside the click itself — browsers refuse a clipboard write
 // that only happens after a network wait. The copy is then logged on the invoice.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LinkIcon } from "@heroicons/react/24/solid";
 import { Mail, MessageSquare, MessageCircle, Copy, Check, Loader2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +45,14 @@ export default function SendPayLink({ bill }) {
   const [copyError, setCopyError] = useState(false);
   const inputRef = useRef(null);
   const loggedCopy = useRef(false);
+  // the full balance or a fixed part; what the current link asks for ({ amount, fee, charge, due, part })
+  const [mode, setMode] = useState("full");
+  const [fixed, setFixed] = useState("");
+  const [amountError, setAmountError] = useState("");
+  const [terms, setTerms] = useState(null);
+  const [quote, setQuote] = useState(null);
+  const seq = useRef(0);
+  const choice = () => (mode === "fixed" ? { mode: "fixed", amount: Number(fixed) } : {});
 
   const options = [
     ...(cust.Email ? [{ value: "email", label: "Email", detail: cust.Email, Icon: Mail }] : []),
@@ -53,12 +64,47 @@ export default function SendPayLink({ bill }) {
       : []),
   ];
 
-  const loadLink = async () => {
+  // a new link for the amount chosen; only the latest answer counts
+  const loadLink = async (body = {}) => {
+    const n = ++seq.current;
     setLoadingLink(true);
-    const r = await api.post(`/api/Bill/${bill._id}/payLink`, { channel: "link", preview: true });
+    setUrl("");
+    setCopied(false);
+    loggedCopy.current = false;
+    const r = await api.post(`/api/Bill/${bill._id}/payLink`, { channel: "link", preview: true, ...body });
+    if (n !== seq.current) return;
     setLoadingLink(false);
-    if (r.ok && r.data?.url) setUrl(r.data.url);
-    else setLinkError(r.data?.error || r.error || "The payment link could not be made.");
+    if (r.ok && r.data?.url) {
+      setUrl(r.data.url);
+      setQuote(r.data);
+      if (r.data.terms) setTerms(r.data.terms);
+      setAmountError("");
+    } else if (body.mode === "fixed" && r.status === 400) {
+      setQuote(null);
+      setAmountError(r.data?.error || r.error || "Check the amount.");
+    } else setLinkError(r.data?.error || r.error || "The payment link could not be made.");
+  };
+
+  // a fixed amount: a new link once the typing stops
+  useEffect(() => {
+    if (!open || mode !== "fixed") return undefined;
+    if (!(Number(fixed) > 0)) {
+      seq.current++;
+      setUrl("");
+      setQuote(null);
+      setLoadingLink(false);
+      setAmountError(fixed === "" ? "" : "Enter an amount above ₦0.");
+      return undefined;
+    }
+    const t = setTimeout(() => loadLink({ mode: "fixed", amount: Number(fixed) }), 500);
+    return () => clearTimeout(t);
+  }, [fixed, mode, open]);
+
+  const pickMode = (m) => {
+    if (m === mode) return;
+    setMode(m);
+    setAmountError("");
+    if (m === "full") loadLink();
   };
 
   const onOpenChange = (v) => {
@@ -72,6 +118,10 @@ export default function SendPayLink({ bill }) {
       setCopied(false);
       setCopyError(false);
       loggedCopy.current = false;
+      setMode("full");
+      setFixed("");
+      setAmountError("");
+      setQuote(null);
       loadLink();
     }
   };
@@ -96,7 +146,7 @@ export default function SendPayLink({ bill }) {
       setTimeout(() => setCopied(false), 2000);
       if (!loggedCopy.current) {
         loggedCopy.current = true;
-        api.post(`/api/Bill/${bill._id}/payLink`, { channel: "link" }).catch(() => {});
+        api.post(`/api/Bill/${bill._id}/payLink`, { channel: "link", ...choice() }).catch(() => {});
       }
     };
     if (window.isSecureContext && navigator.clipboard?.writeText) {
@@ -110,7 +160,7 @@ export default function SendPayLink({ bill }) {
     if (!channel) return;
     setBusy(true);
     setWarning("");
-    const r = await api.post(`/api/Bill/${bill._id}/payLink`, { channel });
+    const r = await api.post(`/api/Bill/${bill._id}/payLink`, { channel, ...choice() });
     setBusy(false);
     if (!r.ok) {
       if (r.data?.url) {
@@ -143,10 +193,85 @@ export default function SendPayLink({ bill }) {
           <DialogHeader>
             <DialogTitle>Send payment link</DialogTitle>
             <DialogDescription>
-              {who} pays the balance due (up to <span className="font-semibold text-foreground">{naira(due)}</span>) online
-              with Paystack. The payment then waits for an accountant to confirm and post it.
+              {who} pays online with Paystack.{" "}
+              {terms?.autoPost
+                ? "Once Paystack confirms it, the payment is posted automatically."
+                : "The payment then waits for an accountant to confirm and post it."}
             </DialogDescription>
           </DialogHeader>
+
+          {/* how much: the balance, or a fixed part when the business allows part payments */}
+          {terms?.partial && !linkError && (
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium">Amount</p>
+              <div role="radiogroup" aria-label="Amount to ask for" className="grid grid-cols-2 gap-2">
+                {[
+                  { value: "full", label: "Full balance", detail: naira(quote?.due ?? due) },
+                  { value: "fixed", label: "Part payment", detail: `From ${naira(terms.min)}` },
+                ].map((o) => (
+                  <button
+                    key={o.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === o.value}
+                    disabled={busy}
+                    onClick={() => pickMode(o.value)}
+                    className={cn(
+                      "rounded-lg border p-2.5 text-left transition outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+                      mode === o.value ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600" : "hover:bg-muted/60"
+                    )}
+                  >
+                    <span className="block text-sm font-medium">{o.label}</span>
+                    <span className="block text-xs text-muted-foreground">{o.detail}</span>
+                  </button>
+                ))}
+              </div>
+              {mode === "fixed" && (
+                <div className="space-y-1">
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">₦</span>
+                    <Input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="0.01"
+                      autoFocus
+                      placeholder="Amount the customer pays now"
+                      value={fixed}
+                      disabled={busy}
+                      onChange={(e) => setFixed(e.target.value)}
+                      className="pl-7"
+                      aria-label="Part payment amount"
+                    />
+                  </div>
+                  {amountError && <p className="text-xs text-red-700">{amountError}</p>}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* what the customer is asked to pay */}
+          {quote && !linkError && !amountError && (
+            <div className="rounded-md border bg-muted/40 p-3 text-sm space-y-1">
+              <div className="flex justify-between gap-3">
+                <span className="text-muted-foreground">{quote.part ? "Part payment" : "Balance due"}</span>
+                <span className="font-medium">{naira(quote.amount)}</span>
+              </div>
+              {quote.fee > 0 && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">Paystack charge (paid by the customer)</span>
+                  <span>{naira(quote.fee)}</span>
+                </div>
+              )}
+              {quote.fee > 0 && (
+                <div className="flex justify-between gap-3 border-t pt-1">
+                  <span className="font-medium">Customer pays</span>
+                  <span className="font-semibold">{naira(quote.charge)}</span>
+                </div>
+              )}
+              {quote.part && <p className="text-xs text-muted-foreground">{naira(Math.max(quote.due - quote.amount, 0))} stays due on the invoice.</p>}
+            </div>
+          )}
 
           {/* the link itself, to copy and share */}
           <div className="space-y-1.5">
@@ -158,7 +283,9 @@ export default function SendPayLink({ bill }) {
               </div>
             ) : (
               <div className="flex h-10 items-center rounded-md border bg-muted/40 pl-3 pr-1 focus-within:ring-2 focus-within:ring-ring">
-                {loadingLink ? (
+                {mode === "fixed" && !url && !loadingLink ? (
+                  <span className="flex-1 text-xs text-muted-foreground">Enter the amount to make the link</span>
+                ) : loadingLink ? (
                   <span className="flex flex-1 items-center gap-2 text-xs text-muted-foreground">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" /> Preparing the link…
                   </span>
@@ -249,7 +376,7 @@ export default function SendPayLink({ bill }) {
               {options.length > 0 && !linkError ? "Cancel" : "Close"}
             </Button>
             {options.length > 0 && !linkError && (
-              <Button disabled={busy || !channel} onClick={send} className="bg-emerald-600 hover:bg-emerald-700">
+              <Button disabled={busy || !channel || (mode === "fixed" && (!url || loadingLink || Boolean(amountError)))} onClick={send} className="bg-emerald-600 hover:bg-emerald-700">
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                 {busy ? "Sending…" : "Send"}
               </Button>
