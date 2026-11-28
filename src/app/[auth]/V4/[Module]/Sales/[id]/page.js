@@ -24,6 +24,7 @@ import { useRouter, useParams } from "next/navigation";
 import DeliveryPanel from "@/app/Components/DeliveryPanel";
 import SendPayLink from "@/app/Components/SendPayLink";
 import PaystackPayLinkNotice from "@/app/Components/PaystackPayLinkNotice";
+import StockCheckNotice from "@/app/Components/StockCheckNotice";
 import {
   ArrowPathRoundedSquareIcon,
   PrinterIcon,
@@ -2002,6 +2003,9 @@ const generatePdf = async (business, customer, bill) => {
 
         {/* Paystack not connected yet: payment links are available once it is */}
         <PaystackPayLinkNotice business={userInfo.business} user={userInfo.user} auth={path.auth} bill={Singlebill} />
+
+        {/* stock never taken out / put back for this invoice: redo it (or see the automatic fix) */}
+        <StockCheckNotice bill={Singlebill} />
 
         {/* ========== ACTION BUTTONS ========== */}
         <div className="flex flex-wrap gap-2 mb-6 justify-start sm:justify-end">
