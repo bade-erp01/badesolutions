@@ -49,11 +49,8 @@ export default async function ExpenseLayout({ children, params }) {
       const moduleList = await params;
       
       // fetch all credit payment from all bank account
-      const res = await serverApi(`/api/ExpenseList/${moduleList.id}`, {
-            next: {
-              revalidate: 60,
-            },
-        });
+      // always fresh: after Approve / Pay the page must show the new status at once
+      const res = await serverApi(`/api/ExpenseList/${moduleList.id}`);
         
         const data = res.data || {};
         

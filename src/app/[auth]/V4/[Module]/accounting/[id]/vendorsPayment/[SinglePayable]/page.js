@@ -1,159 +1,195 @@
-"use client"
+"use client";
 
-import React from 'react'
-import {Dencrypt} from "../../../../../../../../../Functions/Functions"
-import api from "@/lib/api"
-import Image from "next/image"
-import moment from "moment"
-import {SuccessToast,ErrorMessage,plsWait} from "../../../../../../../../../Functions/Mics"
-import Swal from "sweetalert2/dist/sweetalert2.js";
-import {useRouter} from "next/navigation"
+// One vendor payment (backend: controllers/authControllers.js RegisterPayables, SingleVendorPayment,
+// VendorPayment_Patch, PayableDelete). A registered payment is PENDING: nothing has moved. When an
+// accountant or an administrator posts it, in one transaction: the vendor is owed less, the bank
+// account goes down, the bank statement gets its line and the journal Dr Accounts Payable /
+// Cr Bank is posted. A posted payment can be reversed (the exact opposite); a pending one deleted.
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import moment from "moment";
+import { Banknote, CheckCircle2, Loader2, RotateCcw, Trash2 } from "lucide-react";
+import { Dencrypt } from "../../../../../../../../../Functions/Functions";
+import api from "@/lib/api";
+import { SuccessToast, ErrorMessage } from "../../../../../../../../../Functions/Mics";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
-export default function Page({ data,userInfo,baseUrl}) {
-  const payment = Dencrypt(data)
+const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const STATUS = {
+  pending: { label: "Pending: not posted yet", className: "bg-amber-100 text-amber-800 border-amber-200" },
+  posted: { label: "Posted", className: "bg-emerald-100 text-emerald-800 border-emerald-200" },
+  reversed: { label: "Reversed", className: "bg-orange-100 text-orange-800 border-orange-200" },
+  voided: { label: "Deleted", className: "bg-gray-100 text-gray-700 border-gray-200" },
+};
+
+// what each action does, for the confirmation
+const ACTIONS = {
+  posted: {
+    title: "Post this payment?",
+    text: (p) => `${naira(p.Amount)} leaves ${p.bankAccount?.NAME || "the bank account"} and ${p.vendor?.Name || "the vendor"} is owed ${naira(p.Amount)} less. The bank statement line and the journal (Dr Accounts Payable, Cr Bank) are posted.`,
+    button: "Post payment",
+  },
+  Reversed: {
+    title: "Reverse this payment?",
+    text: (p) => `The exact opposite is posted: ${naira(p.Amount)} goes back to ${p.bankAccount?.NAME || "the bank account"} and ${p.vendor?.Name || "the vendor"} is owed ${naira(p.Amount)} again (Dr Bank, Cr Accounts Payable).`,
+    button: "Reverse payment",
+    reason: true,
+  },
+  delete: {
+    title: "Delete this payment?",
+    text: () => "It was never posted, so nothing moves. It is kept as deleted in the vendor's records.",
+    button: "Delete payment",
+    reason: true,
+  },
+};
+
+export default function Page({ data, userInfo }) {
+  const payment = Dencrypt(data);
   const router = useRouter();
-  // delete
-const Delete = async () => {
+  const [action, setAction] = useState(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const result = await Swal.fire({
-    title: "Are you sure you want to delete?",
-    text: "This action is irreversible",
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonColor: "#3085d6",
-    cancelButtonColor: "#d33",
-    confirmButtonText: "Yes, Proceed!",
-  });
-
-  if (!result.isConfirmed) return;
-
-  try {
-    plsWait("deleting...");
-    await new Promise((resolve) => setTimeout(resolve, 3000));
-
-    const res = await api.del(`/api/Payable/${payment._id}`);
-
-    const data = res.data || {};
-
-    if (data.message) {
-      SuccessToast(data.message);
-      router.back(); // SPA-friendly refresh
-    } else {
-      throw new Error(data.error || "Unknown error occurred");
-    }
-  } catch (error) {
-    ErrorMessage(error.message);
+  if (!payment || !payment._id) {
+    return (
+      <section className="p-6 sm:p-10 bg-white rounded-xl shadow-md text-center">
+        <p className="text-sm text-muted-foreground">This vendor payment can&apos;t be found.</p>
+      </section>
+    );
   }
-}
 
-  const paymentAction = async (action) => {
-    const result = await Swal.fire({
-      title: `Confirm to set Payment status to ${action}?`,
-      text: "Proceeding with this action will also reflect on the Bank journal entry and Vendors's Transaction Ledger!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, Proceed!",
-    });
-  
-    if (!result.isConfirmed) return;
-  
-    try {
-      plsWait('Processing...')
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      const res = await api.patch(
-        `/api/Payable/update/${payment._id}`,
-        {action,user:`${userInfo.user.firstName} ${userInfo.user.lastName}` },
-      );
+  const user = userInfo?.user || {};
+  const canAct = user.isAccountant === true || user.isAdmin === true;
+  const status = STATUS[payment.ledgerStatus] || { label: payment.ledgerStatus || "—", className: "" };
+  const a = action ? ACTIONS[action] : null;
 
-      const data = res.data || {};
-  
-      if (data.message) {
-        SuccessToast(data.message);
-        location.reload(); // using router.reload() from next/router for SPA
-      } else {
-        throw new Error(data.error || "Unknown error occurred");
-      }
-    } catch (error) {
-      ErrorMessage(error.message);
-    }
+  const open = (name) => {
+    setReason("");
+    setAction(name);
   };
-  
+
+  const run = async () => {
+    if (!a) return;
+    if (a.reason && !reason.trim()) return;
+    setBusy(true);
+    const r = action === "delete"
+      ? await api.del(`/api/Payable/${payment._id}`, { body: { reason: reason.trim() } })
+      : await api.patch(`/api/Payable/update/${payment._id}`, { action, ...(a.reason ? { reason: reason.trim() } : {}) });
+    setBusy(false);
+    const name = action;
+    setAction(null);
+    if (!r.ok || !r.data?.message) return ErrorMessage(r.data?.error || r.error || "That didn't work. Nothing was changed.");
+    SuccessToast(r.data.message);
+    if (name === "delete") router.back();
+    else router.refresh();
+  };
+
+  const log = Array.isArray(payment.ActivityLog) ? payment.ActivityLog.filter((l) => l && l.logMsg) : [];
+
   return (
-    <section className="  p-4 sm:p-6 md:p-10 bg-white shadow-md rounded-xl animate__animated animate__fadeIn">
-          {/* Header Section */}
-          <div className="flex flex-col items-center mb-8">
-            
-              <Image
-                src={`https://img.icons8.com/dusk/64/cash-in-hand.png`}
-                alt="Payment Image"
-                width={90}
-                height={90}
-                className="rounded-xl object-contain"
-              />
-            <h2 className="mt-4 text-xl sm:text-2xl font-semibold text-gray-800 text-center break-words">{payment?.vendor?.Name?.toUpperCase() || 'Vendor'}</h2>
-            <p className="text-sm text-gray-500">
-              <strong>{payment?.billReferenceNo?.toUpperCase()}</strong>
-            </p>
-            <p className="text-sm text-gray-500">
-              <strong>Bank:</strong> {payment?.bankAccount?.NAME || 'Unavailable'}
-            </p>
-          </div>
-    
-          {/* Details Section */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-            <Detail label="Amount" value={payment?.Amount} />
-            <Detail label="Registered By" value={payment?.AccountatntId} />
-            <Detail label="Date" value={moment(payment?.PaymentDate).format('YYYY-MM-DD')} />
-            <Detail label="Trace" value={payment?.status} />
-            <Detail label="Status" value={payment?.ledgerStatus} />
-          </div>
-    
-          {/* Admin Actions */}
-          {payment.ledgerStatus === 'pending' && userInfo?.user?.isAccountant && (
-            <div className="flex flex-col md:flex-row gap-4 justify-center">
-              <button
-                type="submit"
-                onClick={()=>paymentAction(`posted`)}
-                className="bg-green-500 hover:bg-green-600 text-white font-medium py-2 px-6 rounded-md transition duration-200"
-              >
-                Confirm Payment Entry
-              </button>
-              <button
-                type="submit"
-                onClick={Delete}
-                className="bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-6 rounded-md transition duration-200"
-              >
-                Delete Payment Entry
-              </button>
-            </div>
+    <section className="p-4 sm:p-6 md:p-10 bg-white shadow-md rounded-xl space-y-8">
+      <div className="flex flex-col items-center text-center gap-2">
+        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+          <Banknote className="h-8 w-8" />
+        </span>
+        <h2 className="text-xl sm:text-2xl font-semibold text-gray-800 break-words">{payment.vendor?.Name?.toUpperCase() || "Vendor"}</h2>
+        <p className="text-sm text-gray-500 font-medium">{payment.billReferenceNo?.toUpperCase()}</p>
+        <p className="text-3xl font-bold text-gray-900 mt-1">{naira(payment.Amount)}</p>
+        <Badge variant="outline" className={status.className}>{status.label}</Badge>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <Detail label="Paid from" value={payment.bankAccount?.NAME || "Unavailable"} />
+        <Detail label="Payment date" value={payment.PaymentDate ? moment(payment.PaymentDate).format("DD MMM YYYY") : "—"} />
+        <Detail label="Registered by" value={payment.AccountatntId} />
+        <Detail label="Posted on" value={payment.postingDate ? moment(payment.postingDate).format("DD MMM YYYY, HH:mm") : payment.ledgerStatus === "pending" ? "Not posted yet" : "—"} />
+        {payment.ledgerStatus === "posted" && payment.Balance !== undefined && payment.Balance !== null && (
+          <Detail label="Vendor balance after this payment" value={naira(payment.Balance)} />
+        )}
+        {payment.remarks && <Detail label="Remarks" value={payment.remarks} />}
+      </div>
+
+      {canAct && payment.ledgerStatus === "pending" && (
+        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => open("posted")}>
+            <CheckCircle2 className="h-4 w-4" /> Post payment
+          </Button>
+          <Button variant="outline" className="text-red-700 border-red-200 hover:bg-red-50" onClick={() => open("delete")}>
+            <Trash2 className="h-4 w-4" /> Delete
+          </Button>
+        </div>
+      )}
+      {canAct && payment.ledgerStatus === "posted" && (
+        <div className="flex justify-center">
+          <Button variant="outline" className="text-orange-700 border-orange-200 hover:bg-orange-50" onClick={() => open("Reversed")}>
+            <RotateCcw className="h-4 w-4" /> Reverse payment
+          </Button>
+        </div>
+      )}
+      {!canAct && payment.ledgerStatus === "pending" && (
+        <p className="text-center text-sm text-muted-foreground">Waiting for an accountant or an administrator to post it.</p>
+      )}
+
+      {log.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-gray-700">History</p>
+          <ul className="space-y-1 text-xs text-gray-600">
+            {log.map((l, i) => <li key={i} className="border-l-2 border-gray-200 pl-3">{l.logMsg}</li>)}
+          </ul>
+        </div>
+      )}
+
+      <Dialog open={Boolean(a)} onOpenChange={(v) => { if (!busy && !v) setAction(null); }}>
+        <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
+          {a && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{a.title}</DialogTitle>
+                <DialogDescription>{a.text(payment)}</DialogDescription>
+              </DialogHeader>
+              {a.reason && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="reason">Reason</Label>
+                  <Textarea id="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why?" disabled={busy} maxLength={300} />
+                </div>
+              )}
+              <DialogFooter>
+                <Button variant="secondary" disabled={busy} onClick={() => setAction(null)}>Cancel</Button>
+                <Button
+                  disabled={busy || (a.reason && !reason.trim())}
+                  onClick={run}
+                  className={action === "posted" ? "bg-emerald-600 hover:bg-emerald-700" : action === "delete" ? "bg-red-600 hover:bg-red-700" : "bg-orange-600 hover:bg-orange-700"}
+                >
+                  {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {busy ? "Working…" : a.button}
+                </Button>
+              </DialogFooter>
+            </>
           )}
-          {/* reverse payment */}
-          {payment.ledgerStatus === 'posted' && userInfo?.user?.isAccountant && (
-            <div className='flex flex-col md:flex-row gap-4 justify-center'>
-            <button
-                type="submit"
-                onClick={()=>paymentAction(`Reversed`)}
-               className="bg-orange-500 hover:bg-orange-600 text-white font-medium py-2 px-6 rounded-md transition duration-200"
-              >
-               Reverse Payment
-              </button>
-    
-            </div>
-          )}
-        </section>
-  )
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
 }
 
-
-// Reusable detail component
 function Detail({ label, value }) {
   return (
     <div>
-      <label className="block text-sm font-semibold text-gray-700 mb-1">{label}</label>
-      <p className="text-base text-gray-800 break-words">{value || '—'}</p>
+      <p className="text-sm font-semibold text-gray-700 mb-1">{label}</p>
+      <p className="text-base text-gray-800 break-words">{value || "—"}</p>
     </div>
   );
 }

@@ -32,6 +32,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import ExpensePaystackPay from "@/app/Components/ExpensePaystackPay";
 
 export default function Page({ data, Currentuser, business }) {
   const [expense] = useState(data.expense);
@@ -283,6 +284,9 @@ export default function Page({ data, Currentuser, business }) {
                 </Button>
               )}
             </div>
+
+            {/* approved: pay the payee through the business's Paystack (admins and the CFO, when Paystack is set up) */}
+            <ExpensePaystackPay expenseId={expense._id} expenseStatus={expense.status} user={Currentuser} />
           </CardContent>
         </Card>
       </div>

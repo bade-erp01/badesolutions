@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { pricelistSetter } from "../../../Functions/Functions";
+import SalesTeamMap from "@/app/Components/SalesTeamMap";
 
 const PALETTE = {
   light: { s1: "#257de0", s2: "#f47230", ink2: "#666666", grid: "#e7e7e7", axis: "#c2c2c2", surface: "#ffffff", ink: "#191919" },
@@ -228,6 +229,10 @@ export default function NewDash({ userData }) {
             </CardContent>
           </Card>
 
+          {/* where the sales reps are now: only for businesses with Sales Portal users (the card
+              hides itself when there are none) */}
+          <SalesTeamMap className="" />
+
           {/* sales vs cash (one unit: money) + sales by price list */}
           <section className="grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
@@ -366,7 +371,6 @@ export default function NewDash({ userData }) {
               </CardContent>
             </Card>
           </section>
-          {data.truncated && <p className="text-xs text-muted-foreground">This period has very many invoices: the figures cover the latest 20,000. Choose a shorter period for exact totals.</p>}
         </>
       )}
       {isLoading && data && <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Updating…</p>}
