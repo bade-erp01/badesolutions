@@ -20,6 +20,8 @@ export default function OnlinePayments({ isAdmin }) {
   const [problem, setProblem] = useState("");
   const [banks, setBanks] = useState([]);
   const [form, setForm] = useState({ publicKey: "", secretKey: "", bankAccountId: "", enabled: false });
+  // pay links on ordinary invoices: part payments and who bears Paystack's charge
+  const [links, setLinks] = useState({ partial: false, minAmount: "5000", minPercent: "0", customerPaysFees: false, autoPost: false });
   const [busy, setBusy] = useState("");
 
   const load = async () => {
@@ -31,6 +33,8 @@ export default function OnlinePayments({ isAdmin }) {
     setProblem("");
     setSettings(r.data);
     setForm({ publicKey: r.data.publicKey || "", secretKey: "", bankAccountId: r.data.bankAccountId || "", enabled: r.data.enabled });
+    const pl = r.data.payLinks || {};
+    setLinks({ partial: pl.partial === true, minAmount: String(pl.minAmount ?? 5000), minPercent: String(pl.minPercent ?? 0), customerPaysFees: pl.customerPaysFees === true, autoPost: pl.autoPost === true });
   };
 
   useEffect(() => {
@@ -41,7 +45,12 @@ export default function OnlinePayments({ isAdmin }) {
 
   const save = async () => {
     setBusy("save");
-    const body = { publicKey: form.publicKey, bankAccountId: form.bankAccountId || undefined, enabled: form.enabled };
+    const body = {
+      publicKey: form.publicKey,
+      bankAccountId: form.bankAccountId || undefined,
+      enabled: form.enabled,
+      payLinks: { partial: links.partial, minAmount: Number(links.minAmount || 0), minPercent: Number(links.minPercent || 0), customerPaysFees: links.customerPaysFees, autoPost: links.autoPost },
+    };
     if (form.secretKey.trim()) body.secretKey = form.secretKey.trim();
     const r = await api.put("/api/online-payments/settings", body);
     setBusy("");
@@ -112,6 +121,55 @@ export default function OnlinePayments({ isAdmin }) {
         <div className="flex items-center gap-3">
           <Switch id="on" checked={form.enabled} onCheckedChange={(v) => setForm({ ...form, enabled: v })} />
           <Label htmlFor="on">Customers can pay online</Label>
+        </div>
+      </div>
+
+      <div className="rounded-lg border p-4 space-y-4">
+        <div>
+          <p className="text-sm font-medium">Payment links on invoices</p>
+          <p className="text-xs text-muted-foreground mt-1">For links sent from an invoice (Send payment link).</p>
+        </div>
+        <div className="flex items-start gap-3">
+          <Switch id="partial" checked={links.partial} onCheckedChange={(v) => setLinks({ ...links, partial: v })} className="mt-0.5" />
+          <div>
+            <Label htmlFor="partial">Allow part payments</Label>
+            <p className="text-xs text-muted-foreground mt-1">Whoever sends the link can ask for a fixed amount (for example a deposit) instead of the full balance. The rest stays due on the invoice; send another link for it.</p>
+          </div>
+        </div>
+        {links.partial && (
+          <div className="grid gap-3 sm:grid-cols-2 pl-12">
+            <div className="space-y-1.5">
+              <Label htmlFor="minAmount">Smallest part payment (₦)</Label>
+              <Input id="minAmount" type="number" min="0" step="0.01" value={links.minAmount} onChange={(e) => setLinks({ ...links, minAmount: e.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="minPercent">or % of the invoice total</Label>
+              <Input id="minPercent" type="number" min="0" max="100" step="0.01" value={links.minPercent} onChange={(e) => setLinks({ ...links, minPercent: e.target.value })} />
+            </div>
+            <p className="text-xs text-muted-foreground sm:col-span-2">The larger of the two applies. Paystack charges every payment (₦100 + 1.5% from ₦2,500), so very small part payments cost you more.</p>
+          </div>
+        )}
+        <div className="flex items-start gap-3">
+          <Switch id="fees" checked={links.customerPaysFees} onCheckedChange={(v) => setLinks({ ...links, customerPaysFees: v })} className="mt-0.5" />
+          <div>
+            <Label htmlFor="fees">Customer pays the Paystack charge</Label>
+            <p className="text-xs text-muted-foreground mt-1">
+              Paystack&apos;s charge (1.5%, + ₦100 from ₦2,500, at most ₦2,000) is added on top at checkout, so you receive the full amount. The invoice is credited with the amount only, not the charge.
+              International cards cost more; you bear the difference on those.
+            </p>
+            <p className="text-xs text-amber-700 mt-1">If &quot;pass charges to customers&quot; is also on in your Paystack dashboard, customers would be charged twice: turn one of them off.</p>
+          </div>
+        </div>
+        <div className="flex items-start gap-3">
+          <Switch id="autoPost" checked={links.autoPost} onCheckedChange={(v) => setLinks({ ...links, autoPost: v })} className="mt-0.5" />
+          <div>
+            <Label htmlFor="autoPost">Post payments automatically</Label>
+            <p className="text-xs text-muted-foreground mt-1">
+              {links.autoPost
+                ? "A payment Paystack confirms is posted to the ledger at once (Dr Bank, Cr Accounts Receivable), with no approval. A payment that needs checking (more than the balance, the invoice changed or cancelled) still waits for your accountant."
+                : "Each payment waits for an accountant to verify it with Paystack and post it (Approve). Turn this on to post Paystack-confirmed payments at once."}
+            </p>
+          </div>
         </div>
       </div>
 

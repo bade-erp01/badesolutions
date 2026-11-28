@@ -80,8 +80,31 @@ export default function PayPage() {
                   <p className="text-xs text-muted-foreground">{naira(info.awaitingConfirmation)} already received is waiting for {info.business} to confirm it.</p>
                 )}
                 <div className="rounded-lg bg-muted p-4">
-                  <p className="text-sm text-muted-foreground">Amount to pay</p>
-                  <p className="text-3xl font-bold mt-1">{naira(info.amount)}</p>
+                  <p className="text-sm text-muted-foreground">{info.part ? "Part payment requested" : "Amount to pay"}</p>
+                  <p className="text-3xl font-bold mt-1">{naira(info.charge ?? info.amount)}</p>
+                  {(info.part || info.fee > 0) && (
+                    <dl className="mt-3 space-y-1 border-t pt-3 text-sm">
+                      {info.part && (
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-muted-foreground">Invoice balance</dt>
+                          <dd>{naira(info.balance)}</dd>
+                        </div>
+                      )}
+                      <div className="flex justify-between gap-3">
+                        <dt className="text-muted-foreground">{info.part ? "Paying now" : "Amount due"}</dt>
+                        <dd>{naira(info.amount)}</dd>
+                      </div>
+                      {info.fee > 0 && (
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-muted-foreground">Paystack charge</dt>
+                          <dd>{naira(info.fee)}</dd>
+                        </div>
+                      )}
+                      {info.part && (
+                        <p className="pt-1 text-xs text-muted-foreground">{naira(Math.max(info.balance - info.amount, 0))} stays due on the invoice after this payment.</p>
+                      )}
+                    </dl>
+                  )}
                 </div>
                 {info.needsEmail && (
                   <div className="space-y-2">
@@ -100,7 +123,7 @@ export default function PayPage() {
                 )}
                 {info.cardOnFile && <p className="text-xs text-muted-foreground">Card on file: {info.cardOnFile}</p>}
                 <Button className="w-full h-11" onClick={pay} disabled={busy || (info.needsEmail && !email.trim())}>
-                  {busy ? "Opening Paystack…" : `Pay ${naira(info.amount)}`}
+                  {busy ? "Opening Paystack…" : `Pay ${naira(info.charge ?? info.amount)}`}
                 </Button>
               </>
             )}
