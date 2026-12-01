@@ -29,10 +29,10 @@ import {
 const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const STATUS = {
-  pending: { label: "Pending: not posted yet", className: "bg-amber-100 text-amber-800 border-amber-200" },
-  posted: { label: "Posted", className: "bg-emerald-100 text-emerald-800 border-emerald-200" },
-  reversed: { label: "Reversed", className: "bg-orange-100 text-orange-800 border-orange-200" },
-  voided: { label: "Deleted", className: "bg-gray-100 text-gray-700 border-gray-200" },
+  pending: { label: "Pending: not posted yet", className: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30" },
+  posted: { label: "Posted", className: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30" },
+  reversed: { label: "Reversed", className: "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/30" },
+  voided: { label: "Deleted", className: "bg-muted text-muted-foreground border-border" },
 };
 
 // what each action does, for the confirmation
@@ -65,7 +65,7 @@ export default function Page({ data, userInfo }) {
 
   if (!payment || !payment._id) {
     return (
-      <section className="p-6 sm:p-10 bg-white rounded-xl shadow-md text-center">
+      <section className="p-6 sm:p-10 bg-card text-card-foreground border rounded-xl shadow-sm text-center">
         <p className="text-sm text-muted-foreground">This vendor payment can&apos;t be found.</p>
       </section>
     );
@@ -100,14 +100,14 @@ export default function Page({ data, userInfo }) {
   const log = Array.isArray(payment.ActivityLog) ? payment.ActivityLog.filter((l) => l && l.logMsg) : [];
 
   return (
-    <section className="p-4 sm:p-6 md:p-10 bg-white shadow-md rounded-xl space-y-8">
+    <section className="p-4 sm:p-6 md:p-10 bg-card text-card-foreground border shadow-sm rounded-xl space-y-8">
       <div className="flex flex-col items-center text-center gap-2">
-        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
           <Banknote className="h-8 w-8" />
         </span>
-        <h2 className="text-xl sm:text-2xl font-semibold text-gray-800 break-words">{payment.vendor?.Name?.toUpperCase() || "Vendor"}</h2>
-        <p className="text-sm text-gray-500 font-medium">{payment.billReferenceNo?.toUpperCase()}</p>
-        <p className="text-3xl font-bold text-gray-900 mt-1">{naira(payment.Amount)}</p>
+        <h2 className="text-xl sm:text-2xl font-semibold text-foreground break-words">{payment.vendor?.Name?.toUpperCase() || "Vendor"}</h2>
+        <p className="text-sm text-muted-foreground font-medium">{payment.billReferenceNo?.toUpperCase()}</p>
+        <p className="text-3xl font-bold text-foreground mt-1">{naira(payment.Amount)}</p>
         <Badge variant="outline" className={status.className}>{status.label}</Badge>
       </div>
 
@@ -124,17 +124,17 @@ export default function Page({ data, userInfo }) {
 
       {canAct && payment.ledgerStatus === "pending" && (
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => open("posted")}>
+          <Button className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => open("posted")}>
             <CheckCircle2 className="h-4 w-4" /> Post payment
           </Button>
-          <Button variant="outline" className="text-red-700 border-red-200 hover:bg-red-50" onClick={() => open("delete")}>
+          <Button variant="outline" className="text-red-700 border-red-200 hover:bg-red-50 dark:text-red-400 dark:border-red-500/40 dark:hover:bg-red-500/10" onClick={() => open("delete")}>
             <Trash2 className="h-4 w-4" /> Delete
           </Button>
         </div>
       )}
       {canAct && payment.ledgerStatus === "posted" && (
         <div className="flex justify-center">
-          <Button variant="outline" className="text-orange-700 border-orange-200 hover:bg-orange-50" onClick={() => open("Reversed")}>
+          <Button variant="outline" className="text-orange-700 border-orange-200 hover:bg-orange-50 dark:text-orange-400 dark:border-orange-500/40 dark:hover:bg-orange-500/10" onClick={() => open("Reversed")}>
             <RotateCcw className="h-4 w-4" /> Reverse payment
           </Button>
         </div>
@@ -145,9 +145,9 @@ export default function Page({ data, userInfo }) {
 
       {log.length > 0 && (
         <div className="space-y-2">
-          <p className="text-sm font-semibold text-gray-700">History</p>
-          <ul className="space-y-1 text-xs text-gray-600">
-            {log.map((l, i) => <li key={i} className="border-l-2 border-gray-200 pl-3">{l.logMsg}</li>)}
+          <p className="text-sm font-semibold text-foreground">History</p>
+          <ul className="space-y-1 text-xs text-muted-foreground">
+            {log.map((l, i) => <li key={i} className="border-l-2 border-border pl-3">{l.logMsg}</li>)}
           </ul>
         </div>
       )}
@@ -171,7 +171,7 @@ export default function Page({ data, userInfo }) {
                 <Button
                   disabled={busy || (a.reason && !reason.trim())}
                   onClick={run}
-                  className={action === "posted" ? "bg-emerald-600 hover:bg-emerald-700" : action === "delete" ? "bg-red-600 hover:bg-red-700" : "bg-orange-600 hover:bg-orange-700"}
+                  className={`text-white ${action === "posted" ? "bg-emerald-600 hover:bg-emerald-700" : action === "delete" ? "bg-red-600 hover:bg-red-700" : "bg-orange-600 hover:bg-orange-700"}`}
                 >
                   {busy && <Loader2 className="h-4 w-4 animate-spin" />}
                   {busy ? "Working…" : a.button}
@@ -188,8 +188,8 @@ export default function Page({ data, userInfo }) {
 function Detail({ label, value }) {
   return (
     <div>
-      <p className="text-sm font-semibold text-gray-700 mb-1">{label}</p>
-      <p className="text-base text-gray-800 break-words">{value || "—"}</p>
+      <p className="text-sm font-semibold text-muted-foreground mb-1">{label}</p>
+      <p className="text-base text-foreground break-words">{value || "—"}</p>
     </div>
   );
 }
