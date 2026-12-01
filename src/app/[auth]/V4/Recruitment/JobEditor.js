@@ -132,9 +132,9 @@ export default function JobEditor({ job, onClose }) {
           </div>
           {qs.map((q, i) => (
             <div key={q.key} className="space-y-3 rounded-md border p-3">
-              <div className="flex gap-2">
-                <Input value={q.text} onChange={(e) => setQ(i, { text: e.target.value })} placeholder={`Question ${i + 1}`} maxLength={200} />
-                <select className={`${selectCls} w-36`} value={q.type} onChange={(e) => setQ(i, { type: e.target.value, ko: "" })}>{Q_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+                <Input value={q.text} onChange={(e) => setQ(i, { text: e.target.value })} placeholder={`Question ${i + 1}`} maxLength={200} className="w-full sm:w-auto sm:flex-1" />
+                <select className={`${selectCls} w-auto flex-1 sm:w-36 sm:flex-none`} value={q.type} onChange={(e) => setQ(i, { type: e.target.value, ko: "" })}>{Q_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                 <Button type="button" size="icon" variant="ghost" onClick={() => setQs((l) => l.filter((_, n) => n !== i))} aria-label="Remove question"><Trash2 className="h-4 w-4" /></Button>
               </div>
               {q.type === "choice" && (

@@ -31,6 +31,7 @@ export default function Board({ jobId, onBack }) {
   const [q, setQ] = useState("");
   const [showClosed, setShowClosed] = useState(false);
   const [dragId, setDragId] = useState(null);
+  const [phoneStage, setPhoneStage] = useState(null);
 
   const load = useCallback(async () => {
     const r = await api.get(`/api/recruitment/jobs/${jobId}/board`);
@@ -99,19 +100,55 @@ export default function Board({ jobId, onBack }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search candidates" className="h-9 max-w-xs" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search candidates" className="h-9 w-full sm:max-w-xs" />
         <Button size="sm" variant={showClosed ? "default" : "outline"} onClick={() => setShowClosed((v) => !v)}>
           {showClosed ? "Hide" : "Show"} rejected & withdrawn ({closedCount})
         </Button>
       </div>
 
-      <div className="flex gap-3 overflow-x-auto pb-4">
+      {/* phone: stage pills, then that stage's candidates; move them from the candidate's panel */}
+      <div className="space-y-3 md:hidden">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {stages.map((s) => {
+            const n = apps.filter((a) => a.stage === s.id).length;
+            const current = (phoneStage || stages.find((x) => apps.some((a) => a.stage === x.id))?.id || stages[0]?.id) === s.id;
+            return (
+              <Button key={s.id} size="sm" variant={current ? "default" : "outline"} className="shrink-0" onClick={() => setPhoneStage(s.id)}>
+                {s.label} <span className="ml-1 opacity-70">{n}</span>
+              </Button>
+            );
+          })}
+        </div>
+        {(() => {
+          const sid = phoneStage || stages.find((x) => apps.some((a) => a.stage === x.id))?.id || stages[0]?.id;
+          const list = apps.filter((a) => a.stage === sid);
+          if (!list.length) return <p className="py-8 text-center text-sm text-muted-foreground">No candidates here.</p>;
+          return list.map((a) => (
+            <button key={a._id} type="button" onClick={() => open(a._id)} className="w-full rounded-lg border bg-background p-3 text-left text-sm shadow-sm active:bg-muted/50">
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-medium">{a.name}</span>
+                {a.flagged && <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-label="Didn't meet a screening requirement" />}
+              </div>
+              <span className="block truncate text-xs text-muted-foreground">{a.location || a.email}</span>
+              <span className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
+                <span>{fmtDate(a.appliedAt)}</span>
+                {a.hasCv && <FileText className="h-3.5 w-3.5" aria-label="CV" />}
+                {a.notes > 0 && <span className="inline-flex items-center gap-0.5"><MessageSquare className="h-3.5 w-3.5" />{a.notes}</span>}
+              </span>
+            </button>
+          ));
+        })()}
+        <p className="text-xs text-muted-foreground">Tap a candidate to move them to another stage.</p>
+      </div>
+
+      {/* tablet and laptop: the board; drag a card to another column */}
+      <div className="hidden gap-3 overflow-x-auto pb-4 md:flex">
         {stages.map((s) => {
           const list = apps.filter((a) => a.stage === s.id);
           return (
             <div
               key={s.id}
-              className={`flex w-72 shrink-0 flex-col rounded-lg border border-t-4 bg-muted/30 ${STAGE_TONE[s.id] || ""}`}
+              className={`flex w-64 shrink-0 flex-col rounded-lg border border-t-4 bg-muted/30 xl:w-72 ${STAGE_TONE[s.id] || ""}`}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); const app = data.applications.find((a) => a._id === dragId); setDragId(null); move(app, s.id); }}
             >

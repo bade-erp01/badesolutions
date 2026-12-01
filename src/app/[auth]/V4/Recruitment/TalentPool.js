@@ -64,7 +64,7 @@ export default function TalentPool({ openJobs }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative sm:col-span-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input value={qLive} onChange={(e) => setQLive(e.target.value)} placeholder="Name, email, phone, place, job or tag" className="pl-9" />
@@ -78,8 +78,29 @@ export default function TalentPool({ openJobs }) {
           {(data?.tags || []).map((t) => <option key={t} value={`pool:${t}`}>Tag: {t}</option>)}
         </select>
       </div>
+      {data && (
+        <div className="space-y-2 md:hidden">
+          {data.candidates.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No candidates found.</p> : data.candidates.map((c) => (
+            <div key={c._id} className="space-y-2 rounded-lg border bg-background p-3 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <button type="button" className="text-left font-medium text-blue-600" onClick={() => router.push(`${pathname}?tab=pool&application=${c._id}`)}>{c.name}</button>
+                <Badge variant={c.stage === "rejected" || c.stage === "withdrawn" ? "secondary" : "outline"}>{STAGE[c.stage]}</Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">{c.job} · {moment(c.appliedAt).format("D MMM YYYY")}{c.location ? ` · ${c.location}` : ""}{c.matchScore != null ? ` · AI match ${c.matchScore}%` : ""}</p>
+              {c.tags.length > 0 && <p className="text-xs text-muted-foreground">Tags: {c.tags.join(", ")}</p>}
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant={c.inPool ? "default" : "outline"} disabled={!!busy} onClick={() => togglePool(c)}><Star className="h-3.5 w-3.5" />{c.inPool ? "In pool" : "Keep"}</Button>
+                <select className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs" value="" disabled={!!busy || !openJobs.length} onChange={(e) => invite(c, e.target.value)}>
+                  <option value="">{openJobs.length ? "Invite to a job…" : "No open jobs"}</option>
+                  {openJobs.filter((j) => j._id !== c.jobId).map((j) => <option key={j._id} value={j._id}>{j.title}</option>)}
+                </select>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {!data ? <Loader2 className="h-4 w-4 animate-spin" /> : (
-        <div className="overflow-x-auto rounded-md border">
+        <div className="hidden overflow-x-auto rounded-md border md:block">
           <Table>
             <TableHeader>
               <TableRow><TableHead>Candidate</TableHead><TableHead>Applied for</TableHead><TableHead>Stage</TableHead><TableHead>Pool</TableHead><TableHead className="text-right">Invite to</TableHead></TableRow>

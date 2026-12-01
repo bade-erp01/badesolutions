@@ -6,7 +6,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ClipboardCheck, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { Briefcase, ClipboardCheck, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import api from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,11 +87,15 @@ export default function AppraisalsApp() {
 
   return (
     <div className="space-y-4 p-1">
+      <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         <h1 className="flex items-center gap-2 text-lg font-bold"><ClipboardCheck className="h-5 w-5" />Human Resources</h1>
         <p className="text-sm text-muted-foreground">
           {waitingOnMe ? `${waitingOnMe} appraisal${waitingOnMe === 1 ? "" : "s"} waiting on you.` : "Nothing waiting on you."} Each appraisal goes: your self-review → your manager&apos;s review → HR sign-off → you acknowledge it.
         </p>
+      </div>
+      {/* Recruitment is part of the Human Resources app (/V4/Recruitment) */}
+      <Button asChild variant="outline"><Link href={pathname.replace(/\/Appraisals.*$/, "/Recruitment")}><Briefcase className="h-4 w-4" />Recruitment</Link></Button>
       </div>
 
       <Tabs defaultValue={tabParam === "leave" ? "leave" : tabParam === "cycles" && data.hr ? "cycles" : data.hrQueue.length ? "hr" : data.toReview.some((r) => r.stage === "manager") ? "review" : "mine"}>
