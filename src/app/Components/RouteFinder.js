@@ -62,6 +62,7 @@ export function routesFor({ auth, user, business }) {
   const out = [{ group: "Go to", label: "Dashboard", href: base, keywords: "home start" }];
   // the Human Resources app: everyone's own appraisals
   if (hasApp(business, "hr")) out.push({ group: "Go to", label: "Appraisals", href: `${base}/Appraisals`, keywords: "appraisal performance review kpi hr" });
+  if (hasApp(business, "hr")) out.push({ group: "Go to", label: "Recruitment", href: `${base}/Recruitment`, keywords: "recruitment hiring jobs careers candidates applicants vacancy cv hr" });
   out.push({ group: "Go to", label: "My tasks", href: `${base}/Tasks`, keywords: "tasks to do assigned work team" });
   if (user.isAdmin) out.push({ group: "Go to", label: "Request a custom app", href: `${base}/Custom-Apps`, keywords: "custom app build develop request feature" });
   const add = (group, label, href, keywords = "") => out.push({ group, label, href, keywords });

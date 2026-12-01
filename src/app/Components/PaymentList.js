@@ -1,298 +1,226 @@
 "use client";
 
-import { useState, useMemo } from "react";
+// Customer payments across every channel (backend: lib/payments/view.js list,
+// GET /api/payments/list). Filtered and paged on the server, so nothing is cut off (the page used
+// to receive the latest 5,000 payments and filter them here). Totals cover everything the filters
+// match. Channel / method of older payments are worked out by the server.
+
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-
-/* shadcn/ui */
+import useSWR from "swr";
+import { ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
+import api from "@/lib/api";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-import { Encrypt } from "../../../Functions/Mics";
-import {
-  Card as UiCard,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { Card as UiCard, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Encrypt } from "../../../Functions/Mics";
+import { CHANNEL_LABELS, METHOD_LABELS } from "@/app/Components/InvoicePayments";
+import RefundsDue from "@/app/Components/RefundsDue";
 
-export default function PaymentListPage({
-  bank,
-  Customers,
-  Payments,
-}) {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [status, setStatus] = useState("");
-  const [customerId, setCustomerId] = useState("");
-  const [paymentDate, setPaymentDate] = useState("");
-  const [accountId, setAccountId] = useState("");
+const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const ALL = "__all";
+const fetcher = async (url) => {
+  const r = await api.get(url);
+  if (!r.ok) throw new Error(r.data?.error || r.error || "Could not load the payments");
+  return r.data;
+};
 
-  const CustomersList = useMemo(() => Customers || [], [Customers]);
-  const PaymentList = useMemo(() => Payments || [], [Payments]);
-  const Accountslist = useMemo(() => bank || [], [bank]);
+const STATUS_BADGE = {
+  posted: <Badge variant="default">Posted</Badge>,
+  pending: <Badge variant="secondary">Pending</Badge>,
+  Reversed: <Badge variant="destructive">Reversed</Badge>,
+};
 
-  const params = useParams(); // ← fixed (was "module")
+export default function PaymentListPage({ bank, Customers }) {
+  const params = useParams();
+  const [page, setPage] = useState(1);
+  const [f, setF] = useState({ status: "", customer: "", bank: "", channel: "", method: "", from: "", to: "" });
+  const [q, setQ] = useState("");
+  const [qLive, setQLive] = useState("");
 
-  const itemsPerPage = 12;
+  // the reference search waits for the typing to stop
+  useEffect(() => {
+    const t = setTimeout(() => setQ(qLive.trim()), 400);
+    return () => clearTimeout(t);
+  }, [qLive]);
+  useEffect(() => setPage(1), [f, q]);
 
-  const filteredPayments = useMemo(() => {
-    return PaymentList.filter((p) => {
-      return (
-        (!status || p.status === status) &&
-        (!customerId || p.customer === customerId) &&
-        (!paymentDate || p.PaymentDate === paymentDate) &&
-        (!accountId || p.bankAccount === accountId)
-      );
-    });
-  }, [PaymentList, status, customerId, paymentDate, accountId]);
+  const customers = useMemo(() => Customers || [], [Customers]);
+  const banks = useMemo(() => bank || [], [bank]);
+  const set = (k) => (v) => setF((prev) => ({ ...prev, [k]: v === ALL ? "" : v }));
 
-  const totalPages = Math.ceil(filteredPayments.length / itemsPerPage);
+  const url = useMemo(() => {
+    if (f.from && f.to && f.to < f.from) return null;
+    const p = new URLSearchParams({ page: String(page), limit: "25" });
+    for (const [k, v] of Object.entries(f)) if (v) p.set(k, v);
+    if (q) p.set("q", q);
+    return `/api/payments/list?${p}`;
+  }, [f, q, page]);
+  const { data, error, isLoading, isValidating } = useSWR(url, fetcher, { keepPreviousData: true, revalidateOnFocus: true });
 
-  const paginatedPayments = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredPayments.slice(start, start + itemsPerPage);
-  }, [filteredPayments, currentPage]);
-
-  // Helper functions to get display names
-  const getCustomerName = (id) => {
-    const customer = CustomersList.find((c) => c._id === id);
-    return customer ? customer.Username || customer.customer_code || id : id;
-  };
-
-  const getAccountName = (id) => {
-    const account = Accountslist.find((a) => a._id === id);
-    return account ? account.NAME || account.bankCode || id : id;
-  };
-
-  function formatPrice(amount, currency = 'NGN', locale = 'en-US') {
-  if (amount === null || amount === undefined || amount === '') {
-    return '';
-  }
-
-  const num = typeof amount === 'string' ? parseFloat(amount) : Number(amount);
-
-  if (isNaN(num)) {
-    return '';
-  }
-
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(num);
-}
-
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case "posted":
-        return <Badge variant="default">Posted</Badge>;
-      case "pending":
-        return <Badge variant="secondary">Pending</Badge>;
-      case "Reversed":
-        return <Badge variant="destructive">Reversed</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
-
-  const resetFilters = () => {
-    setStatus("");
-    setCustomerId("");
-    setPaymentDate("");
-    setAccountId("");
-    setCurrentPage(1);
+  const reset = () => {
+    setF({ status: "", customer: "", bank: "", channel: "", method: "", from: "", to: "" });
+    setQLive("");
   };
 
   return (
     <div className="space-y-6">
-      {/* FILTER CARD */}
+      <RefundsDue />
+      {/* FILTERS */}
       <UiCard className="shadow-sm border">
-        <CardContent className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {/* Customer */}
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold">Customer</Label>
-              <Select value={customerId} onValueChange={setCustomerId}>
-                <SelectTrigger className="h-10">
-                  <SelectValue placeholder="All Customers" />
-                </SelectTrigger>
+        <CardContent className="p-6 space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Filter label="Customer">
+              <Select value={f.customer || ALL} onValueChange={set("customer")}>
+                <SelectTrigger className="h-10"><SelectValue placeholder="All customers" /></SelectTrigger>
                 <SelectContent>
-                  {CustomersList.map((c) => (
-                    <SelectItem key={c._id} value={c._id}>
-                      {c.Username || c.customer_code}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value={ALL}>All customers</SelectItem>
+                  {customers.map((c) => <SelectItem key={c._id} value={c._id}>{c.Username || c.customer_code}</SelectItem>)}
                 </SelectContent>
               </Select>
-            </div>
-
-            {/* Status */}
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold">Status</Label>
-              <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger className="h-10">
-                  <SelectValue placeholder="All Statuses" />
-                </SelectTrigger>
+            </Filter>
+            <Filter label="Status">
+              <Select value={f.status || ALL} onValueChange={set("status")}>
+                <SelectTrigger className="h-10"><SelectValue placeholder="All statuses" /></SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={ALL}>All statuses</SelectItem>
                   <SelectItem value="posted">Posted</SelectItem>
                   <SelectItem value="pending">Pending</SelectItem>
                   <SelectItem value="Reversed">Reversed</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-
-            {/* Account */}
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold">Account</Label>
-              <Select value={accountId} onValueChange={setAccountId}>
-                <SelectTrigger className="h-10">
-                  <SelectValue placeholder="All Accounts" />
-                </SelectTrigger>
+            </Filter>
+            <Filter label="Channel">
+              <Select value={f.channel || ALL} onValueChange={set("channel")}>
+                <SelectTrigger className="h-10"><SelectValue placeholder="All channels" /></SelectTrigger>
                 <SelectContent>
-                  {Accountslist.map((a) => (
-                    <SelectItem key={a._id} value={a._id}>
-                      {a.NAME || a.bankCode}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value={ALL}>All channels</SelectItem>
+                  {Object.entries(CHANNEL_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
                 </SelectContent>
               </Select>
-            </div>
-
-            {/* Date */}
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold">Payment Date</Label>
-              <Input
-                type="date"
-                value={paymentDate}
-                onChange={(e) => setPaymentDate(e.target.value)}
-                className="h-10"
-              />
-            </div>
+            </Filter>
+            <Filter label="Method">
+              <Select value={f.method || ALL} onValueChange={set("method")}>
+                <SelectTrigger className="h-10"><SelectValue placeholder="All methods" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>All methods</SelectItem>
+                  {Object.entries(METHOD_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Filter>
+            <Filter label="Account">
+              <Select value={f.bank || ALL} onValueChange={set("bank")}>
+                <SelectTrigger className="h-10"><SelectValue placeholder="All accounts" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>All accounts</SelectItem>
+                  {banks.map((a) => <SelectItem key={a._id} value={String(a._id)}>{a.NAME || a.bankCode}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Filter>
+            <Filter label="From">
+              <Input type="date" value={f.from} onChange={(e) => set("from")(e.target.value)} className="h-10" />
+            </Filter>
+            <Filter label="To">
+              <Input type="date" value={f.to} onChange={(e) => set("to")(e.target.value)} className="h-10" />
+            </Filter>
+            <Filter label="Reference">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input value={qLive} onChange={(e) => setQLive(e.target.value)} placeholder="Search a reference" className="h-10 pl-9" />
+              </div>
+            </Filter>
           </div>
-
-          <div className="flex justify-end mt-6 pt-4 border-t">
-            <Button variant="default" onClick={resetFilters}>
-              Reset Filters
-            </Button>
+          {f.from && f.to && f.to < f.from && <p className="text-sm text-red-700">The end date is before the start date.</p>}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+            {data ? (
+              <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                <span><span className="text-muted-foreground">Payments:</span> <b>{data.totals.count.toLocaleString()}</b></span>
+                <span><span className="text-muted-foreground">Posted:</span> <b>{naira(data.totals.posted)}</b></span>
+                <span><span className="text-muted-foreground">Pending:</span> <b>{naira(data.totals.pending)}</b></span>
+                <span><span className="text-muted-foreground">Reversed:</span> <b>{naira(data.totals.reversed)}</b></span>
+                {isValidating && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Updating" />}
+              </div>
+            ) : <span />}
+            <Button variant="outline" onClick={reset}>Reset filters</Button>
           </div>
         </CardContent>
       </UiCard>
 
-      {/* PAYMENT TABLE */}
+      {/* TABLE */}
       <UiCard className="shadow-sm border">
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Reference</TableHead>
-                <TableHead>Payment Date</TableHead>
+                <TableHead>Date</TableHead>
                 <TableHead>Customer</TableHead>
-                <TableHead>Posted by</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead>Recorded by</TableHead>
                 <TableHead>Account</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Amount</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {paginatedPayments.length > 0 ? (
-                paginatedPayments.map((payment) => (
-                  <TableRow key={payment._id}>
+              {error && !data ? (
+                <TableRow><TableCell colSpan={8} className="h-24 text-center text-red-700">{error.message}</TableCell></TableRow>
+              ) : isLoading && !data ? (
+                <TableRow><TableCell colSpan={8} className="h-24 text-center text-muted-foreground">Loading payments…</TableCell></TableRow>
+              ) : data && data.rows.length > 0 ? (
+                data.rows.map((p) => (
+                  <TableRow key={p.id}>
                     <TableCell>
-                      <Link
-                        href={`/${params.auth}/V4/${params.Module}/${params.Module}/${Encrypt(payment._id)}`}
-                        className="text-blue-500"
-                      >
-                        {payment.paymentReferenceNo?.trim().toUpperCase()}
+                      <Link href={`/${params.auth}/V4/${params.Module}/${params.Module}/${Encrypt(p.id)}`} className="text-blue-500 break-all">
+                        {String(p.reference || "").trim().toUpperCase() || "—"}
                       </Link>
                     </TableCell>
-                    <TableCell className="font-medium">
-                      {payment.PaymentDate
-                        ? new Date(payment.PaymentDate).toLocaleDateString()
-                        : "—"}
+                    <TableCell className="font-medium whitespace-nowrap">{p.date || "—"}</TableCell>
+                    <TableCell>{p.customer || "—"}</TableCell>
+                    <TableCell className="whitespace-nowrap text-sm">
+                      {CHANNEL_LABELS[p.channel] || p.channel}
+                      {p.method && <span className="block text-xs text-muted-foreground">{METHOD_LABELS[p.method] || p.method}</span>}
                     </TableCell>
-                    <TableCell>{getCustomerName(payment.customer)}</TableCell>
-                    <TableCell>{payment.Accountant}</TableCell>
-                    <TableCell>{getAccountName(payment.bankAccount)}</TableCell>
-                    <TableCell>{getStatusBadge(payment.status)}</TableCell>
-                    <TableCell>
-                      {payment.crAmount > 0 ? (
-                        <span className="font-bold">
-                          {formatPrice(payment.crAmount)}
-                        </span>
-                      ) : payment.drAmount > 0 ? (
-                        <span className="text-red-600 font-bold">
-                          {formatPrice(payment.drAmount)} 
-                        </span>
-                      ) : (
-                        formatPrice(0)
-                      )}
-                    </TableCell>
+                    <TableCell>{p.by || "—"}</TableCell>
+                    <TableCell>{p.bank || "—"}</TableCell>
+                    <TableCell>{p.reversal ? <Badge variant="outline">Reversal</Badge> : STATUS_BADGE[p.status] || <Badge variant="outline">{p.status}</Badge>}</TableCell>
+                    <TableCell className={`text-right font-bold tabular-nums ${p.amount < 0 ? "text-red-600" : ""}`}>{naira(p.amount)}</TableCell>
                   </TableRow>
                 ))
               ) : (
-                <TableRow>
-                  <TableCell
-                    colSpan={7}
-                    className="h-24 text-center text-muted-foreground"
-                  >
-                    No payments found
-                  </TableCell>
-                </TableRow>
+                <TableRow><TableCell colSpan={8} className="h-24 text-center text-muted-foreground">No payments found</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
         </CardContent>
       </UiCard>
 
-      {/* PAGINATION */}
-      {totalPages > 1 && (
+      {/* PAGES */}
+      {data && data.pages > 1 && (
         <div className="flex items-center justify-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-            className="gap-2"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Prev
+          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(p - 1, 1))} className="gap-2">
+            <ChevronLeft className="w-4 h-4" /> Prev
           </Button>
-
-          <Badge variant="secondary">
-            Page {currentPage} of {totalPages}
-          </Badge>
-
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={currentPage === totalPages}
-            onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-            className="gap-2"
-          >
-            Next
-            <ChevronRight className="w-4 h-4" />
+          <Badge variant="secondary">Page {data.page} of {data.pages}</Badge>
+          <Button variant="outline" size="sm" disabled={page >= data.pages} onClick={() => setPage((p) => Math.min(p + 1, data.pages))} className="gap-2">
+            Next <ChevronRight className="w-4 h-4" />
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+function Filter({ label, children }) {
+  return (
+    <div className="space-y-2">
+      <Label className="text-sm font-semibold">{label}</Label>
+      {children}
     </div>
   );
 }

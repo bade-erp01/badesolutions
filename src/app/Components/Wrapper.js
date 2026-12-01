@@ -18,6 +18,7 @@ import {
   LogOut,
   Settings,
   ClipboardCheck,
+  Briefcase,
   ClipboardList,
   Users,
   Sparkles,
@@ -791,6 +792,14 @@ export function UserProfile({ user, biz }) {
           <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Appraisals`)}>
             <ClipboardCheck className="mr-2 h-4 w-4" />
             Appraisals
+          </DropdownMenuItem>
+        )}
+
+        {/* recruitment (the Human Resources app): HR's jobs and pipeline; everyone's interviews to do */}
+        {hasApp(biz, "hr") && (
+          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Recruitment`)}>
+            <Briefcase className="mr-2 h-4 w-4" />
+            Recruitment
           </DropdownMenuItem>
         )}
 

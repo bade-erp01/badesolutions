@@ -69,6 +69,7 @@ export function receiptHtml(receipt, business = {}) {
   ${Number(r.vat) > 0 ? row("VAT included", esc(money(r.vat))) : ""}
   <div class="row total"><span>TOTAL</span><span>${esc(money(r.grandTotal))}</span></div>
   ${r.payment ? row(`Paid (${esc(pay.method || "")})`, esc(money(pay.tendered ?? r.grandTotal))) : ""}
+  ${Array.isArray(pay.parts) ? pay.parts.map((p) => row(`&nbsp;&nbsp;${esc(p.method || "")}`, esc(money(p.amount)))).join("") : ""}
   ${r.payment && Number(pay.change) > 0 ? row("Change", esc(money(pay.change))) : ""}
   <div class="rule"></div>
   <div class="center">

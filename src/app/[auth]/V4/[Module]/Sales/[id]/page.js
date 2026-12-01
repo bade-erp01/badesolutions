@@ -23,6 +23,7 @@ import moment from "moment";
 import { useRouter, useParams } from "next/navigation";
 import DeliveryPanel from "@/app/Components/DeliveryPanel";
 import SendPayLink from "@/app/Components/SendPayLink";
+import InvoicePayments from "@/app/Components/InvoicePayments";
 import PaystackPayLinkNotice from "@/app/Components/PaystackPayLinkNotice";
 import StockCheckNotice from "@/app/Components/StockCheckNotice";
 import {
@@ -2622,6 +2623,13 @@ const generatePdf = async (business, customer, bill) => {
             </div>
           </div>
         </div>
+
+        {/* ========== PAYMENTS on this invoice (not printed) ========== */}
+        {!["DRAFT", "REQUISITION"].includes(String(Singlebill.billStatus || "").toUpperCase()) && (
+          <div className="my-6 print:hidden">
+            <InvoicePayments billId={Singlebill._id} />
+          </div>
+        )}
 
         {/* ========== SIGNATURE & T&C ========== */}
         <div className="mt-10 sm:mt-12 flex flex-col md:flex-row justify-between items-start gap-8">

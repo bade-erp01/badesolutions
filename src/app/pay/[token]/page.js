@@ -127,6 +127,11 @@ export default function PayPage() {
                 </Button>
               </>
             )}
+            {info.returnUrl && (
+              <a href={info.returnUrl} className="block text-center text-sm text-primary underline underline-offset-4">
+                {info.paid ? `Back to ${info.business}` : `Back to ${info.business} (pay later)`}
+              </a>
+            )}
             <p className="flex items-center gap-2 text-xs text-muted-foreground"><Lock className="h-3.5 w-3.5" /> Secured by Paystack. Your card details never reach {info.business} or BADE.</p>
           </>
         )}
