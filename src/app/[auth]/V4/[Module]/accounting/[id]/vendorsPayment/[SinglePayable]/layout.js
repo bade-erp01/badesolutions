@@ -75,23 +75,23 @@ export default async function AccountingPage({ params }) {
         {/* Sidebar */}
         <Notch>
           <BackButton />
-          <hr className="border-gray-100 mb-4" />
+          <hr className="border-border mb-4" />
 
           {(userData.user.creditOfficer || userData.user.isAccountant) && (
             <>
               <Link
                 href={`/${moduleList.auth}/V4/${moduleList.Module}/${moduleList.Module}/Vendor-CreditNote/Vendor-CreditNote`}
-                className="flex items-center gap-3 p-3 rounded-md hover:transition"
+                className="flex items-center gap-3 p-3 rounded-md transition hover:bg-muted"
               >
-                <CreditCardIcon className="h-5 w-5 text-gray-100" />
+                <CreditCardIcon className="h-5 w-5 text-muted-foreground" />
                 <span className="text-xs">Vendor Credit Notes</span>
               </Link>
 
               <Link
                 href={`/${moduleList.auth}/V4/${moduleList.Module}/${moduleList.Module}/Vendor-DebitNote/Vendor-DebitNote`}
-                className="flex items-center gap-3 p-3 rounded-md hover:transition"
+                className="flex items-center gap-3 p-3 rounded-md transition hover:bg-muted"
               >
-                <BanknotesIcon className="h-5 w-5 text-gray-100" />
+                <BanknotesIcon className="h-5 w-5 text-muted-foreground" />
                 <span className="text-xs">Vendor Debit Notes</span>
               </Link>
             </>
