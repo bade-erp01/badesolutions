@@ -63,7 +63,7 @@ export default function RecruitmentApp() {
   const pageOn = settings && settings.enabled && settings.url;
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Recruitment</h1>
@@ -82,7 +82,9 @@ export default function RecruitmentApp() {
       )}
 
       <Tabs defaultValue={["interviews", "requests", "pool", "reports", "settings"].includes(tab) ? tab : !data.hr && !data.jobs.length ? "interviews" : "jobs"}>
-        <TabsList>
+        {/* six tabs don't fit a phone: they scroll sideways */}
+        <div className="-mx-4 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
+        <TabsList className="w-max">
           <TabsTrigger value="jobs">Jobs</TabsTrigger>
           <TabsTrigger value="interviews">My interviews{todo ? <Badge className="ml-2 h-5 px-1.5">{todo}</Badge> : null}</TabsTrigger>
           <TabsTrigger value="requests">Hiring requests</TabsTrigger>
@@ -90,6 +92,7 @@ export default function RecruitmentApp() {
           {data.hr && <TabsTrigger value="reports">Reports</TabsTrigger>}
           {data.hr && <TabsTrigger value="settings">Careers page</TabsTrigger>}
         </TabsList>
+        </div>
 
         <TabsContent value="requests"><RequestsPanel /></TabsContent>
         {data.hr && <TabsContent value="pool"><TalentPool openJobs={data.jobs.filter((j) => j.status === "open")} /></TabsContent>}
@@ -120,7 +123,26 @@ export default function RecruitmentApp() {
               </CardContent>
             </Card>
           ) : (
-            <div className="overflow-x-auto rounded-md border">
+            <>
+            {/* phone: one card per job */}
+            <div className="space-y-2 md:hidden">
+              {jobs.map((j) => (
+                <button key={j._id} type="button" onClick={() => openJob(j._id)} className="w-full rounded-lg border bg-background p-3 text-left shadow-sm active:bg-muted/50">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-medium">{j.title}</span>
+                    <Badge variant={JOB_STATUS[j.status]?.variant}>{JOB_STATUS[j.status]?.label || j.status}</Badge>
+                  </div>
+                  <span className="block text-xs text-muted-foreground">{[j.department, j.location, TYPE_LABEL[j.type]].filter(Boolean).join(" · ")}</span>
+                  <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                    <span><b>{j.counts?.total || 0}</b> candidates</span>
+                    <span><b>{j.counts?.active || 0}</b> in progress</span>
+                    {j.counts?.applied > 0 && <span className="text-sky-700">{j.counts.applied} new{j.counts.flagged ? ` · ${j.counts.flagged} flagged` : ""}</span>}
+                    {j.closingDate && <span className="text-muted-foreground">closes {fmtDate(j.closingDate)}</span>}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto rounded-md border md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -154,6 +176,7 @@ export default function RecruitmentApp() {
                 </TableBody>
               </Table>
             </div>
+            </>
           )}
         </TabsContent>
 

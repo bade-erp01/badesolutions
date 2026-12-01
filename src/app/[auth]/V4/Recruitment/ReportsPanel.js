@@ -30,11 +30,11 @@ export default function ReportsPanel({ jobs }) {
   const max = data ? Math.max(...data.funnel.map((x) => x.count), 1) : 1;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
         <label className="space-y-1 text-sm"><span className="block text-muted-foreground">From</span><Input type="date" value={f.from} onChange={(e) => setF((p) => ({ ...p, from: e.target.value }))} /></label>
         <label className="space-y-1 text-sm"><span className="block text-muted-foreground">To</span><Input type="date" value={f.to} onChange={(e) => setF((p) => ({ ...p, to: e.target.value }))} /></label>
-        <label className="space-y-1 text-sm"><span className="block text-muted-foreground">Job</span>
-          <select className={`${selectCls} w-56`} value={f.job} onChange={(e) => setF((p) => ({ ...p, job: e.target.value }))}>
+        <label className="col-span-2 space-y-1 text-sm sm:col-span-1"><span className="block text-muted-foreground">Job</span>
+          <select className={`${selectCls} w-full sm:w-56`} value={f.job} onChange={(e) => setF((p) => ({ ...p, job: e.target.value }))}>
             <option value="">All jobs</option>
             {jobs.map((j) => <option key={j._id} value={j._id}>{j.title}</option>)}
           </select>
@@ -56,7 +56,7 @@ export default function ReportsPanel({ jobs }) {
             <CardHeader className="pb-2"><CardTitle className="text-base">Funnel: how far candidates got</CardTitle></CardHeader>
             <CardContent className="space-y-2">
               {data.funnel.map((x) => (
-                <div key={x.stage} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-3 text-sm">
+                <div key={x.stage} className="grid grid-cols-[5.5rem_1fr_5rem] items-center gap-2 text-sm sm:grid-cols-[7rem_1fr_6rem] sm:gap-3">
                   <span>{STAGE[x.stage]}</span>
                   <div className="h-5 rounded bg-muted"><div className="h-5 rounded bg-blue-600" style={{ width: `${(x.count / max) * 100}%` }} /></div>
                   <span className="text-right tabular-nums">{x.count}{x.ofPrevious != null ? <span className="text-xs text-muted-foreground"> ({x.ofPrevious}%)</span> : null}</span>
