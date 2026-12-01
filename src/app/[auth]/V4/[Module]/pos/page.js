@@ -31,6 +31,8 @@ import {
   CheckCircle2,
   Receipt,
 } from 'lucide-react';
+import { QrCode, SplitSquareHorizontal } from 'lucide-react';
+import QRCode from 'qrcode';
 import { useUser } from '@/components/UserProvider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -62,6 +64,15 @@ const PAYMENT_METHODS = [
   { id: 'cash', label: 'Cash', icon: Banknote },
   { id: 'transfer', label: 'Transfer', icon: ArrowLeftRight },
   { id: 'card', label: 'Card', icon: CreditCard },
+  // several methods for one sale (e.g. cash + transfer); each part posts to its own account
+  { id: 'split', label: 'Split', icon: SplitSquareHorizontal },
+  // the customer pays on their phone from a QR code / link; shown when the business has Paystack
+  { id: 'paystack', label: 'Paystack', icon: QrCode, paystack: true },
+];
+const SPLIT_METHODS = [
+  { id: 'cash', label: 'Cash' },
+  { id: 'transfer', label: 'Transfer' },
+  { id: 'card', label: 'Card' },
 ];
 
 const naira = (n, digits = 2) =>
@@ -98,6 +109,11 @@ export default function POS() {
   const [submitting, setSubmitting] = useState(false);
   const [opsCode, setOpsCode] = useState(''); // cashier signs the sale, like closing a sale in the ERP
   const attemptKeyRef = useRef(null); // one Idempotency-Key per payment attempt
+  // split: the parts [{ method, amount }] (cash: amountTendered is what the customer handed over)
+  const [splitParts, setSplitParts] = useState([{ method: 'cash', amount: '' }, { method: 'transfer', amount: '' }]);
+  // Paystack on the till: { intentId, url, qr, status, reason }
+  const [pstk, setPstk] = useState(null);
+  const pstkTimer = useRef(null);
 
   // receipt + history
   const [receipt, setReceipt] = useState(null);
@@ -273,8 +289,17 @@ export default function POS() {
   const payTotal = quote?.grandTotal ?? total;
   const tenderedNum = parseFloat(amountTendered) || 0;
   const change = Math.max(0, round2(tenderedNum - payTotal));
-  const canComplete =
-    isOnline && quote?.ok && !submitting && opsCode.trim().length > 0 && (paymentMethod !== 'cash' || tenderedNum >= payTotal);
+  const splitSum = round2(splitParts.reduce((t, p) => t + (parseFloat(p.amount) || 0), 0));
+  const splitCash = round2(splitParts.filter((p) => p.method === 'cash').reduce((t, p) => t + (parseFloat(p.amount) || 0), 0));
+  const splitOk =
+    splitParts.length >= 2 &&
+    splitParts.every((p) => (parseFloat(p.amount) || 0) > 0) &&
+    splitParts.filter((p) => p.method === 'cash').length <= 1 &&
+    Math.round(splitSum * 100) === Math.round(payTotal * 100) &&
+    (splitCash === 0 || (amountTendered === '' ? true : tenderedNum >= splitCash));
+  const methodOk =
+    paymentMethod === 'split' ? splitOk : paymentMethod === 'paystack' ? false : paymentMethod !== 'cash' || tenderedNum >= payTotal;
+  const canComplete = isOnline && quote?.ok && !submitting && opsCode.trim().length > 0 && methodOk;
 
   // ============== CHECKOUT ==============
   const items = () => cart.map((i) => ({ storeId: i.storeId, pcs: i.quantity }));
@@ -308,7 +333,9 @@ export default function POS() {
         body: {
           items: items(),
           discount: discountAmount,
-          payment: { method: paymentMethod, tendered: paymentMethod === 'cash' ? tenderedNum : undefined },
+          ...(paymentMethod === 'split'
+            ? { payments: splitParts.map((p) => ({ method: p.method, amount: round2(parseFloat(p.amount) || 0), ...(p.method === 'cash' ? { tendered: amountTendered === '' ? round2(parseFloat(p.amount) || 0) : tenderedNum } : {}) })) }
+            : { payment: { method: paymentMethod, tendered: paymentMethod === 'cash' ? tenderedNum : undefined } }),
           ops: opsCode.trim(), // in the body over HTTPS, never in the URL
         },
         extraHeaders: { 'Idempotency-Key': attemptKeyRef.current },
@@ -328,6 +355,62 @@ export default function POS() {
       attemptKeyRef.current = `pos-${crypto.randomUUID()}`; // a failed attempt may be retried with a new key
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  // ============== PAYSTACK ON THE TILL ==============
+  const stopPolling = () => {
+    if (pstkTimer.current) clearInterval(pstkTimer.current);
+    pstkTimer.current = null;
+  };
+  useEffect(() => stopPolling, []);
+  const pollPaystack = (intentId) => {
+    stopPolling();
+    pstkTimer.current = setInterval(async () => {
+      try {
+        const st = await api(`/Pos/paystack/${intentId}`);
+        if (st.status === 'completed') {
+          stopPolling();
+          setPstk(null);
+          setReceipt(st.receipt);
+          setOpsCode('');
+          setPayOpen(false);
+          clearCart();
+          loadAll({ silent: true });
+        } else if (st.status !== 'waiting') {
+          stopPolling();
+          setPstk((p) => ({ ...(p || {}), status: st.status, reason: st.reason || '' }));
+        }
+      } catch {
+        /* keep asking */
+      }
+    }, 3000);
+  };
+  const startPaystack = async () => {
+    if (!isOnline || !quote?.ok || !opsCode.trim()) return;
+    setSubmitting(true);
+    try {
+      const data = await api('/Pos/paystack/start', { method: 'POST', body: { items: items(), discount: discountAmount, ops: opsCode.trim() } });
+      const qr = await QRCode.toDataURL(data.url, { margin: 1, width: 240 }).catch(() => '');
+      setPstk({ intentId: data.intentId, url: data.url, qr, status: 'waiting', total: data.total });
+      pollPaystack(data.intentId);
+    } catch (err) {
+      if (err.status === 401 || err.status === 429) setOpsCode('');
+      notify('error', err.message || 'Paystack could not be started.', 4000);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+  const cancelPaystack = async () => {
+    if (!pstk?.intentId) return setPstk(null);
+    stopPolling();
+    try {
+      await api(`/Pos/paystack/${pstk.intentId}/cancel`, { method: 'POST' });
+      setPstk(null);
+    } catch (err) {
+      // it may have been paid meanwhile: ask once more
+      notify('error', err.message || 'Could not cancel.', 4000);
+      pollPaystack(pstk.intentId);
     }
   };
 
@@ -681,9 +764,9 @@ export default function POS() {
       <Dialog
         open={payOpen}
         onOpenChange={(o) => {
-          if (submitting) return;
+          if (submitting || (pstk && pstk.status === 'waiting')) return;
           setPayOpen(o);
-          if (!o) setOpsCode('');
+          if (!o) { setOpsCode(''); setPstk(null); }
         }}
       >
         <DialogContent className="sm:max-w-md">
@@ -722,14 +805,14 @@ export default function POS() {
                     )}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2">
-                    {PAYMENT_METHODS.map((m) => (
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                    {PAYMENT_METHODS.filter((m) => !m.paystack || config?.paystack).map((m) => (
                       <Button
                         key={m.id}
                         variant={paymentMethod === m.id ? 'default' : 'outline'}
                         className="h-16 flex-col gap-1"
                         onClick={() => setPaymentMethod(m.id)}
-                        disabled={submitting}
+                        disabled={submitting || Boolean(pstk)}
                       >
                         <m.icon className="h-5 w-5" />
                         <span className="text-xs">{m.label}</span>
@@ -767,10 +850,79 @@ export default function POS() {
                       ) : null}
                     </div>
                   )}
-                  {paymentMethod !== 'cash' && (
+                  {(paymentMethod === 'transfer' || paymentMethod === 'card') && (
                     <p className="text-sm text-muted-foreground">
                       Confirm the {paymentMethod} payment of {naira(payTotal)} was received before completing.
                     </p>
+                  )}
+
+                  {paymentMethod === 'split' && (
+                    <div className="space-y-2">
+                      {splitParts.map((p, i) => (
+                        <div key={i} className="flex gap-2">
+                          <select
+                            className="h-10 rounded-md border bg-background px-2 text-sm"
+                            value={p.method}
+                            onChange={(e) => setSplitParts((ps) => ps.map((x, j) => (j === i ? { ...x, method: e.target.value } : x)))}
+                            disabled={submitting}
+                            aria-label={`Part ${i + 1} method`}
+                          >
+                            {SPLIT_METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                          </select>
+                          <Input
+                            type="number"
+                            inputMode="decimal"
+                            placeholder="Amount"
+                            value={p.amount}
+                            onChange={(e) => setSplitParts((ps) => ps.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))}
+                            className="h-10"
+                            disabled={submitting}
+                            aria-label={`Part ${i + 1} amount`}
+                          />
+                          {splitParts.length > 2 && (
+                            <Button type="button" variant="ghost" size="icon" onClick={() => setSplitParts((ps) => ps.filter((_, j) => j !== i))} aria-label="Remove part">×</Button>
+                          )}
+                        </div>
+                      ))}
+                      <div className="flex items-center justify-between text-sm">
+                        {splitParts.length < 4 ? (
+                          <Button type="button" variant="outline" size="sm" onClick={() => setSplitParts((ps) => [...ps, { method: 'card', amount: '' }])}>Add a part</Button>
+                        ) : <span />}
+                        <span className={Math.round(splitSum * 100) === Math.round(payTotal * 100) ? 'text-emerald-600 font-medium' : 'text-muted-foreground'}>
+                          {naira(splitSum)} of {naira(payTotal)}{Math.round(splitSum * 100) !== Math.round(payTotal * 100) ? ` · ${naira(round2(payTotal - splitSum))} left` : ''}
+                        </span>
+                      </div>
+                      {splitParts.filter((p) => p.method === 'cash').length > 1 && <p className="text-xs text-destructive">Put all the cash in one part.</p>}
+                      {splitCash > 0 && (
+                        <div className="space-y-1">
+                          <label className="text-sm font-medium" htmlFor="split-tendered">Cash handed over (optional)</label>
+                          <Input id="split-tendered" type="number" inputMode="decimal" value={amountTendered} onChange={(e) => setAmountTendered(e.target.value)} placeholder={String(splitCash)} className="h-10" disabled={submitting} />
+                          {amountTendered !== '' && tenderedNum >= splitCash && <p className="text-emerald-600 text-sm font-semibold">Change: {naira(round2(tenderedNum - splitCash))}</p>}
+                          {amountTendered !== '' && tenderedNum < splitCash && <p className="text-destructive text-sm">Less than the cash part ({naira(splitCash)})</p>}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {paymentMethod === 'paystack' && (
+                    <div className="space-y-3 text-center">
+                      {!pstk ? (
+                        <p className="text-sm text-muted-foreground">Enter your ops code, then show the QR code: the customer scans it and pays {naira(payTotal)} on their phone. The sale is made once Paystack confirms the payment.</p>
+                      ) : pstk.status === 'waiting' ? (
+                        <>
+                          {pstk.qr ? <img src={pstk.qr} alt="Scan to pay with Paystack" className="mx-auto h-56 w-56 rounded-md border bg-white p-2" /> : null}
+                          <p className="text-sm">Scan to pay <strong>{naira(pstk.total || payTotal)}</strong></p>
+                          <a href={pstk.url} target="_blank" rel="noopener noreferrer" className="block break-all text-xs text-primary underline">{pstk.url}</a>
+                          <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Waiting for the payment…</p>
+                        </>
+                      ) : (
+                        <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+                          {pstk.status === 'refund-due'
+                            ? `The payment arrived but the sale couldn't be made (${pstk.reason}). The accountants have been told to refund it.`
+                            : pstk.status === 'cancelled' ? 'Cancelled.' : 'The payment did not go through. Try again or choose another method.'}
+                        </div>
+                      )}
+                    </div>
                   )}
 
                   <div className="space-y-2">
@@ -800,10 +952,21 @@ export default function POS() {
             <Button variant="outline" onClick={() => setPayOpen(false)} disabled={submitting}>
               Back
             </Button>
+            {paymentMethod === 'paystack' ? (
+              pstk && pstk.status === 'waiting' ? (
+                <Button variant="destructive" onClick={cancelPaystack}>Cancel payment</Button>
+              ) : (
+                <Button onClick={() => { setPstk(null); startPaystack(); }} disabled={!isOnline || !quote?.ok || submitting || !opsCode.trim()}>
+                  {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <QrCode className="h-4 w-4 mr-2" />}
+                  Show QR code
+                </Button>
+              )
+            ) : (
             <Button onClick={completeSale} disabled={!canComplete}>
               {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
               Complete sale
             </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -821,7 +984,10 @@ export default function POS() {
             <div className="text-sm space-y-1">
               <div className="flex justify-between"><span>Total</span><strong>{naira(receipt.grandTotal)}</strong></div>
               <div className="flex justify-between capitalize"><span>Paid by</span><span>{receipt.payment?.method}</span></div>
-              {receipt.payment?.method === 'cash' && (
+              {Array.isArray(receipt.payment?.parts) && receipt.payment.parts.map((p, i) => (
+                <div key={i} className="flex justify-between capitalize text-muted-foreground"><span>· {p.method}</span><span>{naira(p.amount)}</span></div>
+              ))}
+              {(receipt.payment?.method === 'cash' || (receipt.payment?.method === 'split' && receipt.payment?.change > 0)) && (
                 <>
                   <div className="flex justify-between"><span>Tendered</span><span>{naira(receipt.payment.tendered)}</span></div>
                   <div className="flex justify-between text-emerald-600 font-semibold"><span>Change</span><span>{naira(receipt.payment.change)}</span></div>

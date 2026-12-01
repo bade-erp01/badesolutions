@@ -79,6 +79,7 @@ export default function HrmDashboard({ userData }) {
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm"><Link href={`${base}/Tasks`}>All tasks</Link></Button>
           {hrApp && <Button asChild variant="outline" size="sm"><Link href={`${base}/Appraisals`}>Human Resources</Link></Button>}
+          {hrApp && <Button asChild variant="outline" size="sm"><Link href={`${base}/Recruitment`}>Recruitment</Link></Button>}
           <Button type="button" variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button>
         </div>
       </header>

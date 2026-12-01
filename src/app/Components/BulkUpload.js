@@ -121,6 +121,12 @@ export default function BulkUpload({ kind = "products", className = "" }) {
   const pay = async () => {
     setBusy("pay");
     const r = await api.post(`${base}/pay`, {});
+    // no charge (a business's first products): created straight away, no Paystack
+    if (r.ok && r.data?.free) {
+      setBusy("");
+      SuccessToast(r.data.message || "Being created now");
+      return load();
+    }
     if (!r.ok || !r.data?.url) {
       setBusy("");
       return ErrorMessage(r.data?.error || r.error || "Could not start the payment");
@@ -157,8 +163,10 @@ export default function BulkUpload({ kind = "products", className = "" }) {
           <DialogHeader>
             <DialogTitle>{K.title}</DialogTitle>
             <DialogDescription>
-              {K.intro.replace("{max}", batch?.maxRows || (K.changes ? 500 : 200))}, for {naira(batch?.price || (K.changes ? 2000 : 1500))} per
-              upload. Every row is checked before you pay. {K.note}
+              {batch?.free
+                ? <>{K.intro.replace("{max}", batch?.maxRows || 200)}, free for your first {K.many}. Every row is checked first. {K.note}</>
+                : <>{K.intro.replace("{max}", batch?.maxRows || (K.changes ? 500 : 200))}, for {naira(batch?.price || (K.changes ? 2000 : 1500))} per
+              upload{kind === "products" ? " (free while you have no products yet)" : ""}. Every row is checked before you pay. {K.note}</>}
             </DialogDescription>
           </DialogHeader>
 
@@ -216,10 +224,10 @@ export default function BulkUpload({ kind = "products", className = "" }) {
                 </table>
                 {batch.count > (batch.preview || []).length && <p className="mt-1 text-xs text-muted-foreground">…and {batch.count - batch.preview.length} more.</p>}
               </div>
-              <p className="text-xs text-muted-foreground">Checked by {batch.createdBy}. Pay within 24 hours, or upload the file again.</p>
+              <p className="text-xs text-muted-foreground">Checked by {batch.createdBy}. {batch.free ? "Create them" : "Pay"} within 24 hours, or upload the file again.</p>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={pay} disabled={!!busy}>
-                  {busy === "pay" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Pay {naira(batch.price)} and {K.action} {batch.count} {batch.count === 1 ? K.one : K.many}
+                  {busy === "pay" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{batch.free ? "Free: " : `Pay ${naira(batch.price)} and `}{K.action} {batch.count} {batch.count === 1 ? K.one : K.many}
                 </Button>
                 <Button variant="outline" onClick={() => setUploadAnother(true)} disabled={!!busy}>Upload a different file</Button>
                 <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={discard} disabled={!!busy}>

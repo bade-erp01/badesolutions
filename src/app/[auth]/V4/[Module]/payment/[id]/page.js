@@ -28,13 +28,44 @@ export default function SinglePaymentPage({ userInfo, payment, cust, bank }) {
     if (isPayLink && payment.status === "pending") loadPaystack()
   }, [payment?._id])
 
+  // refunds (backend lib/payments/refunds.js): a Paystack payment, pending or posted, refunded in full
+  const user = userInfo?.user || {}
+  const canRefund = user.isAccountant === true || user.isCFO === true || user.isAdmin === true
+  const refund = payment?.online?.refund || null
+  const refundable = isPayLink && payment.collectionRef === "PMNT" && ["pending", "posted"].includes(payment.status) && refund?.status !== "refunded"
+  const refundPayment = async () => {
+    const result = await Swal.fire({
+      title: "Refund this payment with Paystack?",
+      html: `Paystack returns <b>everything the customer paid</b> to their card or account.${payment.status === "posted" ? " The payment is reversed in the books: the customer owes it again." : " It was never posted, so nothing changes in the books except Paystack's charge."} Paystack keeps its charge; it is booked to Bank Charges.`,
+      input: "text",
+      inputLabel: "Reason (shown to the customer by Paystack)",
+      inputPlaceholder: "e.g. order cancelled",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Refund",
+      confirmButtonColor: "#dc2626",
+    })
+    if (!result.isConfirmed) return
+    plsWait("Asking Paystack to refund…")
+    const r = await api.post(`/api/payments/${payment._id}/refund`, { reason: result.value || "" }, { headers: { "idempotency-key": `refund-${payment._id}-${Date.now()}` } })
+    if (r.ok && r.data?.message) {
+      SuccessToast(r.data.message)
+      router.refresh()
+    } else {
+      ErrorMessage(r.data?.error || r.error || "The refund could not be completed.")
+      router.refresh()
+    }
+  }
+
   const paymentAction = async (id, action) => {
     const result = await Swal.fire({
       title: `Set payment status to ${action}?`,
       text: isPayLink && action === "posted"
         ? "Paystack is checked first: it is posted only if Paystack confirms this payment for the same amount. This will also reflect in the customer's transaction ledger."
         : isPayLink && action === "Reject"
-          ? "If the customer was charged, refund them from your Paystack dashboard: cancelling this entry doesn't move any money."
+          ? "Cancelling this entry doesn't move any money. To give the customer their money back, use Refund with Paystack instead."
+          : isPayLink && action === "Reversed"
+            ? "This only undoes the posting in your books: it does NOT return the customer's money. To refund the customer, use Refund with Paystack instead."
           : "This will also reflect in the customer's transaction ledger.",
       icon: "warning",
       showCancelButton: true,
@@ -150,6 +181,19 @@ export default function SinglePaymentPage({ userInfo, payment, cust, bank }) {
                 )}
               </>
             )}
+            {refund && (
+              <p className={`rounded-md p-2 text-sm ${refund.status === "refunded" ? "bg-blue-50 text-blue-800" : refund.status === "failed" ? "bg-red-50 text-red-800" : "bg-yellow-50 text-yellow-800"}`}>
+                {refund.status === "refunded"
+                  ? `Refunded with Paystack${refund.by ? ` by ${refund.by}` : ""}${refund.refundedAt ? ` on ${moment(refund.refundedAt).format("DD MMM YYYY, hh:mm A")}` : ""}${refund.reason ? `: ${refund.reason}` : ""}.${Number(refund.chargeBooked) > 0 ? ` Paystack kept ₦${Number(refund.chargeBooked).toLocaleString("en-NG", { minimumFractionDigits: 2 })} (Bank Charges).` : ""}`
+                  : refund.status === "failed"
+                    ? `The last refund attempt failed: ${refund.error || "Paystack error"}. Nothing was refunded.`
+                    : refund.status === "sent"
+                      ? `Paystack refunded the customer, but the books weren't updated. Click Refund to finish.`
+                      : refund.status === "unknown"
+                        ? "Paystack didn't answer the last refund request. Click Refund again: Paystack is checked first, so the customer can't be refunded twice."
+                        : "A refund is in progress…"}
+              </p>
+            )}
             {payment.online?.checks?.length > 0 && (
               <p className="rounded-md bg-yellow-50 text-yellow-800 p-2 text-sm">Check before posting: {payment.online.checks.join("; ")}.</p>
             )}
@@ -193,6 +237,12 @@ export default function SinglePaymentPage({ userInfo, payment, cust, bank }) {
                 Cancel Entry
               </Button>
             </div>
+          )}
+
+          {refundable && canRefund && (
+            <Button variant="outline" className="w-full border-red-300 text-red-700 hover:bg-red-50" onClick={refundPayment}>
+              {refund && ["sent", "unknown", "failed"].includes(refund.status) ? "Refund (finish / try again)" : "Refund with Paystack"}
+            </Button>
           )}
 
           {payment.status === "posted" && userInfo?.user?.isAccountant && (

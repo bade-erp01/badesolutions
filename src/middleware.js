@@ -36,6 +36,7 @@ const NOINDEX_PATH = new RegExp(
     String.raw`^/SalesPortal(?:/|$)`,
     String.raw`^/(?:Order|Search|timeoff-request|Referrer)(?:/|$)`,
     String.raw`^/(?:onboarding-success|onbarding-error|offline)(?:/|$)`,
+    String.raw`^/jobs/(?:status|interview|offer)(?:/|$)`, // a candidate's own status / interview links (signed)
   ].join("|")
 );
 

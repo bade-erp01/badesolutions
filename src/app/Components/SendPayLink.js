@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import api from "@/lib/api";
+import useSWR from "swr";
+import { billPaymentsKey, billPaymentsFetcher } from "@/app/Components/InvoicePayments";
 import { ErrorMessage, SuccessToast } from "../../../Functions/Mics";
 
 const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -34,6 +36,8 @@ export default function SendPayLink({ bill }) {
   const due = Number(bill?.grandTotal || 0) - Number(bill?.paymentMethod || 0);
   const defaultChannel = cust.Email ? "email" : cust.phone ? "sms" : "";
 
+  // what is still due after posted AND pending payments (the invoice's Payments card shares it)
+  const { data: pays, mutate: refreshPays } = useSWR(billPaymentsKey(bill?._id), billPaymentsFetcher);
   const [open, setOpen] = useState(false);
   const [channel, setChannel] = useState(defaultChannel);
   const [busy, setBusy] = useState(false);
@@ -172,10 +176,20 @@ export default function SendPayLink({ bill }) {
       return ErrorMessage(r.data?.error || r.error || "The link could not be sent.");
     }
     setOpen(false);
+    refreshPays();
     SuccessToast(r.data.message || "Payment link sent");
   };
 
   const who = cust.Username || bill?.customerName || "The customer";
+
+  // nothing left to pay: posted and pending payments cover the balance
+  if (pays && !(pays.dueNow > 0) && !open) {
+    return pays.pending > 0 ? (
+      <span className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-900 sm:text-sm">
+        Paid online, awaiting confirmation
+      </span>
+    ) : null;
+  }
 
   return (
     <>

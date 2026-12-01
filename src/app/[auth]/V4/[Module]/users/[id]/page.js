@@ -190,16 +190,17 @@ export default function SingleEmployeeView({
   };
 
   // upload file
-  const uploadFiles = async (id, module) => {
+  // picked: the file chosen in the Profile Image input (no second file dialog)
+  const uploadFiles = async (id, module, picked) => {
     try {
-      const { value: file } = await Swal.fire({
+      const file = picked || (await Swal.fire({
         title: "Select File",
         input: "file",
         inputAttributes: {
           accept: "image/*",
           "aria-label": "Upload your File",
         },
-      });
+      })).value;
       if (file) {
         plsWait("Uploading...⌛");
         const reader = new FileReader();
@@ -235,6 +236,7 @@ export default function SingleEmployeeView({
             const request = await api.post(`/api/images/upload?id=${id}&module=${module}`, { image: resizedImage });
 
             const response = request.data || {};
+            if (!request.ok) return ErrorMessage(response.error || "The photo could not be uploaded");
             if (response.message) {
               Swal.fire({
                 title: "Your uploaded File",
@@ -550,6 +552,8 @@ export default function SingleEmployeeView({
                 </span>
               )}
             </div>
+            {/* HR managers, administrators and the employee themselves */}
+            {(user.isHRM || user.isAdmin || String(user._id) === String(Backdata._id)) && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Profile Image
@@ -558,10 +562,11 @@ export default function SingleEmployeeView({
                 type="file"
                 name="Image"
                 accept="image/*"
-                onChange={() => uploadFiles(data._id, "Employee")}
+                onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) uploadFiles(Backdata._id, "Employee", f); }}
                 className="block w-full text-sm  file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
               />
             </div>
+            )}
           </div>
           {/* the employee's sales (orders and invoices they are the sales person on) */}
           <SalesRecord employeeId={Backdata._id} employeeName={[Backdata.firstName, Backdata.lastName].filter(Boolean).join(" ")} custList={custList || []} />

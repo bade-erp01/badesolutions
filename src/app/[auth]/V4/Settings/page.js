@@ -29,6 +29,7 @@ import {
 } from "../../../../../Functions/Mics";
 import api from "@/lib/api";
 import BusinessLogoUpload from "@/app/Components/BusinessLogoUpload";
+import PosAccounts from "@/app/Components/PosAccounts";
 import BuyLicencesButton from "@/app/Components/BuyLicencesButton";
 import UpgradePlanButton from "@/app/Components/UpgradePlanButton";
 import RenewButton from "@/app/Components/Renew";
@@ -632,6 +633,8 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
                 </select>
                 <p className="text-xs text-muted-foreground">The cash register sells and takes stock from this warehouse.</p>
               </div>
+
+              <PosAccounts current={formData.posAccounts || {}} />
 
               <div className="space-y-2">
                 <label htmlFor="posBiller" className={labelCls}>

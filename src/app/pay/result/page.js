@@ -28,6 +28,7 @@ function Result() {
         loading: false,
         ok: done,
         business: r.data.business,
+        returnUrl: r.data.returnUrl || "", // a store order: back to the store
         message: r.data.status === "received"
           ? `Payment received. Thank you! ${r.data.business || "The business"} will confirm it shortly.`
           : done ? "Payment received. Thank you!" : `Paystack reports this payment as "${r.data.paystackStatus || r.data.status}". If you were charged, it will be applied automatically.`,
@@ -46,6 +47,11 @@ function Result() {
           {state.business && <p className="text-sm text-muted-foreground">{state.business}</p>}
           <p className="font-medium">{state.message}</p>
           {reference && <p className="text-xs text-muted-foreground font-mono break-all">Reference {reference}</p>}
+          {state.returnUrl && (
+            <a href={state.returnUrl} className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+              Back to {state.business || "the store"}
+            </a>
+          )}
         </>
       )}
     </div>

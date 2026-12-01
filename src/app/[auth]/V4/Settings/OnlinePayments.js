@@ -22,6 +22,8 @@ export default function OnlinePayments({ isAdmin }) {
   const [form, setForm] = useState({ publicKey: "", secretKey: "", bankAccountId: "", enabled: false });
   // pay links on ordinary invoices: part payments and who bears Paystack's charge
   const [links, setLinks] = useState({ partial: false, minAmount: "5000", minPercent: "0", customerPaysFees: false, autoPost: false });
+  // how the online store takes payment: "transfer" (as before), "online" (Paystack) or "both"
+  const [storeMode, setStoreMode] = useState("transfer");
   const [busy, setBusy] = useState("");
 
   const load = async () => {
@@ -34,6 +36,7 @@ export default function OnlinePayments({ isAdmin }) {
     setSettings(r.data);
     setForm({ publicKey: r.data.publicKey || "", secretKey: "", bankAccountId: r.data.bankAccountId || "", enabled: r.data.enabled });
     const pl = r.data.payLinks || {};
+    setStoreMode(r.data.storePayments?.mode || "transfer");
     setLinks({ partial: pl.partial === true, minAmount: String(pl.minAmount ?? 5000), minPercent: String(pl.minPercent ?? 0), customerPaysFees: pl.customerPaysFees === true, autoPost: pl.autoPost === true });
   };
 
@@ -49,6 +52,7 @@ export default function OnlinePayments({ isAdmin }) {
       publicKey: form.publicKey,
       bankAccountId: form.bankAccountId || undefined,
       enabled: form.enabled,
+      storePayments: { mode: storeMode },
       payLinks: { partial: links.partial, minAmount: Number(links.minAmount || 0), minPercent: Number(links.minPercent || 0), customerPaysFees: links.customerPaysFees, autoPost: links.autoPost },
     };
     if (form.secretKey.trim()) body.secretKey = form.secretKey.trim();
@@ -171,6 +175,27 @@ export default function OnlinePayments({ isAdmin }) {
             </p>
           </div>
         </div>
+      </div>
+
+      <div className="rounded-lg border p-4 space-y-3">
+        <div>
+          <p className="text-sm font-medium">Online store payments</p>
+          <p className="text-xs text-muted-foreground mt-1">How customers pay for orders in your online store. Every order still waits for your staff to approve it.</p>
+        </div>
+        <Select value={storeMode} onValueChange={setStoreMode}>
+          <SelectTrigger className="sm:max-w-md"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="transfer">Bank transfer receipt (and cash on delivery for signed-in customers)</SelectItem>
+            <SelectItem value="online">Pay online with Paystack only</SelectItem>
+            <SelectItem value="both">Both: customers choose</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          {storeMode === "transfer"
+            ? "As now: customers upload their transfer receipt (or pay on delivery) and your staff check it."
+            : "Paid online orders reach your staff only once Paystack confirms the payment; the payment is posted after the order is approved. An order paid online that you can't fulfil must be refunded, not deleted."}
+          {storeMode !== "transfer" && !settings.enabled && " Paystack is switched off, so the store keeps taking transfer receipts until you switch it on."}
+        </p>
       </div>
 
       <div className="rounded-lg border bg-muted/30 p-4 space-y-2">

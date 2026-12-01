@@ -30,7 +30,7 @@ const decode = (s) => {
 };
 
 // pages right under /V4 that belong to one app-store app
-const PAGE_APPS = { appraisals: "hr", assistant: "assistant" };
+const PAGE_APPS = { appraisals: "hr", recruitment: "hr", assistant: "assistant" };
 // sold in the app store: locked when not installed, even if the catalogue couldn't be read
 const ALWAYS_STORE_APPS = ["hr"];
 
