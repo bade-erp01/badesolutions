@@ -479,7 +479,7 @@ export default function AccessControl({
             />
           </div>
 
-          {(userInfo?.isAdmin === true || userInfo?.isHRM === true || userInfo?.isDev) && (
+          {userInfo?.isDev === true && (
             <SalesPortalAccess
               user={formData}
               onChanged={(checked) => setFormData((prev) => ({ ...prev, isSalesRep: checked }))}
@@ -577,7 +577,8 @@ import {
 } from "@/components/ui/popover";
 
 // Sales Portal access uses a Field sales seat (backend lib/fieldSales.js). A user with access is
-// a portal-only account. Admins and HR managers give or take it away; the seats come from
+// a portal-only account. Only BADE staff (isDev) give or take it away (owner, 2026-12-01: an admin
+// ticking it locked a chairman out of the ERP); the seats come from
 // GET /api/field-sales/seats and the backend refuses access when every seat is taken.
 function SalesPortalAccess({ user, onChanged }) {
   const router = useRouter();
