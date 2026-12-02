@@ -261,6 +261,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
         posWarehouse: formData.posWarehouse || "",
         posBiller: formData.posBiller || "",
         invoicePaper: formData.invoicePaper === "80mm" ? "80mm" : "A4",
+        recycledInvoiceRef: formData.recycledInvoiceRef === "suffix" ? "suffix" : "new",
       };
 
       const res = await api.patch(`/api/account/${formData._id}`, payload);
@@ -477,6 +478,33 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
               >
                 <option value="A4">A4 (full page, PDF)</option>
                 <option value="80mm">80mm (receipt printer roll)</option>
+              </select>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Recycled invoices: next number or the cancelled invoice's number with -R1 (backend lib/billing/recycledRef.js) */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Recycled invoices</CardTitle>
+            <CardDescription>
+              The number a cancelled invoice gets when it is recycled into a new invoice. Applies to invoices recycled from now on.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2 max-w-sm">
+              <label htmlFor="recycledInvoiceRef" className={labelCls}>
+                Invoice number
+              </label>
+              <select
+                id="recycledInvoiceRef"
+                name="recycledInvoiceRef"
+                value={formData.recycledInvoiceRef === "suffix" ? "suffix" : "new"}
+                onChange={handleChange}
+                className={selectCls}
+              >
+                <option value="new">A new invoice number (e.g. 002900)</option>
+                <option value="suffix">The cancelled invoice&apos;s number with a suffix (e.g. 002881-R1)</option>
               </select>
             </div>
           </CardContent>
