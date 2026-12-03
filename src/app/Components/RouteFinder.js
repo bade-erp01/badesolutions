@@ -44,6 +44,7 @@ const SETTINGS_TABS = [
   ["general", "Business Account"],
   ["users", "Users and Permissions"],
   ["notifications", "Notifications, SMS & WhatsApp"],
+  ["store", "Online Store: price list, promotions, coupons"],
   ["delivery", "Delivery Fees"],
   ["cancellations", "Cancellation Reasons"],
   ["pricelists", "Price Lists"],

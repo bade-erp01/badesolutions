@@ -44,6 +44,7 @@ import NrsEInvoice from "./NrsEInvoice";
 import CustomerBirthdays from "./CustomerBirthdays";
 import MessagingSettings from "./MessagingSettings";
 import OnlinePayments from "./OnlinePayments";
+import OnlineStore from "./OnlineStore";
 import DepartmentsSettings from "./DepartmentsSettings";
 import AddExistingUser from "./AddExistingUser";
 
@@ -76,7 +77,7 @@ export default function SettingsPage({
   // page finder) opens that tab, also when the page is already open
   const tabParam = useSearchParams().get("tab");
   useEffect(() => {
-    if (tabParam && ["general", "users", "notifications", "delivery", "cancellations", "pricelists", "email", "nrs", "birthdays", "payments", "departments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
+    if (tabParam && ["general", "users", "notifications", "delivery", "cancellations", "pricelists", "email", "nrs", "birthdays", "payments", "store", "departments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
   }, [tabParam]);
   const [users] = useState(
     userList?.data?.filter((user) => user.isDev !== true) || [],
@@ -103,6 +104,7 @@ export default function SettingsPage({
       label: "Sales",
       items: [
         { id: "pricelists", label: "Price lists", show: isAdmin },
+        { id: "store", label: "Online store", show: isAdmin },
         { id: "delivery", label: "Delivery fees", show: isAdmin },
         { id: "cancellations", label: "Cancellation reasons", show: isAdmin },
         { id: "payments", label: "Online payments", show: isAdmin },
@@ -227,6 +229,7 @@ export default function SettingsPage({
           <NrsEInvoice isAdmin={userData?.user?.isAdmin === true} />
         )}
         {activeTab === "payments" && isAdmin && <OnlinePayments isAdmin={isAdmin} />}
+        {activeTab === "store" && isAdmin && <OnlineStore isAdmin={isAdmin} />}
         {activeTab === "departments" && (isAdmin || isHRM) && <DepartmentsSettings />}
         {activeTab === "audit" && isAdmin && <AuditLogsPanel logs={logs} />}
         {activeTab === "App" && isAdmin && (
