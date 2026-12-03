@@ -32,6 +32,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import MerchantRequestPanel from "./MerchantRequestPanel";
+import { escapeHtml } from "@/lib/security/escapeHtml";
 
 export default function TransitPage({
   user,
@@ -93,7 +94,7 @@ export default function TransitPage({
   // retry replay the first answer instead of failing
   const deleteRequest = async () => {
     const ok = await Swal.fire({
-      title: `Delete ${Singlebill.billReferenceNo || "this purchase request"}?`,
+      title: `Delete ${escapeHtml(Singlebill.billReferenceNo || "this purchase request")}?`,
       text: "This draft and its products will be removed. This can't be undone.",
       icon: "warning",
       showCancelButton: true,

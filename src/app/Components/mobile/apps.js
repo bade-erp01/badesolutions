@@ -57,7 +57,7 @@ export function tabApps(apps = []) {
 // (Reg AI, url "Assistant", is the existing Assistant page).
 const SINGLE_SEGMENT = new Set(["assistant"]);
 // Apps whose page has another name: the Human Resources app (url "hr") opens Appraisals
-const PAGE_OF = { hr: "Appraisals" };
+const PAGE_OF = { hr: "Appraisals", events: "Events" }; // Events & Ticketing (url "events") opens /V4/Events
 
 /** Has the business installed this app (its modules list)? */
 export const hasApp = (business, url) => (business?.modules || []).some((m) => String(m?.url || "").toLowerCase() === String(url).toLowerCase());

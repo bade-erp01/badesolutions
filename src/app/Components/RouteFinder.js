@@ -63,13 +63,15 @@ export function routesFor({ auth, user, business }) {
   // the Human Resources app: everyone's own appraisals
   if (hasApp(business, "hr")) out.push({ group: "Go to", label: "Appraisals", href: `${base}/Appraisals`, keywords: "appraisal performance review kpi hr" });
   if (hasApp(business, "hr")) out.push({ group: "Go to", label: "Recruitment", href: `${base}/Recruitment`, keywords: "recruitment hiring jobs careers candidates applicants vacancy cv hr" });
+  // Events & Ticketing app: events, attendees, the door check-in
+  if (hasApp(business, "events")) out.push({ group: "Go to", label: "Events", href: `${base}/Events`, keywords: "events tickets ticketing registration rsvp check-in attendees guests" });
   out.push({ group: "Go to", label: "My tasks", href: `${base}/Tasks`, keywords: "tasks to do assigned work team" });
   if (user.isAdmin) out.push({ group: "Go to", label: "Request a custom app", href: `${base}/Custom-Apps`, keywords: "custom app build develop request feature" });
   const add = (group, label, href, keywords = "") => out.push({ group, label, href, keywords });
 
   const apps = (business?.subscriptionplan?.trim() === "Basic"
     ? BASIC_APPS
-    : (user.Apps || []).filter((a) => a && a.url && a.url !== "employee")).filter((a) => String(a.url).toLowerCase() !== "hr"); // HR: "Appraisals" above
+    : (user.Apps || []).filter((a) => a && a.url && a.url !== "employee")).filter((a) => !["hr", "events"].includes(String(a.url).toLowerCase())); // HR: "Appraisals"; Events: "Events" above
   const has = new Set(apps.map((a) => String(a.url).toLowerCase()));
   for (const app of apps) add("Apps", app.Name || appMeta(app).short, appHref(auth, app), `${appMeta(app).short} ${app.url}`);
 

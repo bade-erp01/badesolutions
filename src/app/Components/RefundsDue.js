@@ -15,6 +15,7 @@ import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Encrypt, plsWait, ErrorMessage, SuccessToast } from "../../../Functions/Mics";
+import { escapeHtml } from "@/lib/security/escapeHtml";
 
 export const refundsDueKey = "/api/payments/refunds-due";
 const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -39,7 +40,7 @@ export default function RefundsDue() {
   const refundTill = async (item) => {
     const result = await Swal.fire({
       title: `Refund ${naira(item.total)} with Paystack?`,
-      html: `No sale was made for this till payment (${item.reason || "refund due"}). Paystack returns everything the customer paid; it keeps its charge, which is booked to Bank Charges.`,
+      html: `No sale was made for this till payment (${escapeHtml(item.reason || "refund due")}). Paystack returns everything the customer paid; it keeps its charge, which is booked to Bank Charges.`,
       input: "text",
       inputLabel: "Reason (optional)",
       icon: "warning",
