@@ -1,7 +1,9 @@
 "use client";
 
-// Settings → Online store: the price list the store sells at, and the store's promotions and
-// coupons (backend controllers/storePromotions.js, lib/store/; docs/store-promotions.md).
+// Settings → Online store: the warehouse the store sells from (Business.EcommerceStore, saved
+// with PATCH /api/account/:id; moved here from Business account), the price list the store sells
+// at, and the store's promotions and coupons (backend controllers/storePromotions.js, lib/store/;
+// docs/store-promotions.md).
 //   GET    /api/StorePromotions                 { storePriceList, chosen, priceLists, rules }
 //   PATCH  /api/StorePriceList    { name }       "" = back to Web Price 1
 //   POST   /api/StorePromotions   { rule }
@@ -54,8 +56,10 @@ function describe(rule) {
   return `${parts}${conds.length ? ` on ${conds.join(", ")}` : ""}`;
 }
 
-export default function OnlineStore({ isAdmin }) {
+export default function OnlineStore({ isAdmin, business, stores: storeList }) {
   const [data, setData] = useState(null);
+  const warehouses = (Array.isArray(storeList) ? storeList : storeList?.data || []).filter((w) => w && w._id);
+  const [storeWh, setStoreWh] = useState(business?.EcommerceStore ? String(business.EcommerceStore) : "");
   const [catalog, setCatalog] = useState(null); // { products, vendors, categories }
   const [editing, setEditing] = useState(null); // null | {} new | rule
   const [deleting, setDeleting] = useState(null);
@@ -91,6 +95,20 @@ export default function OnlineStore({ isAdmin }) {
       .sort((a, b) => String(a.name).localeCompare(String(b.name)));
     setCatalog({ products, vendors, categories });
   }, [catalog]);
+
+  const setWarehouse = async (id) => {
+    if (!business?._id) return ErrorMessage("Business ID missing");
+    const before = storeWh;
+    setStoreWh(id);
+    setBusy("wh");
+    const r = await api.patch(`/api/account/${business._id}`, { EcommerceStore: id });
+    setBusy(null);
+    if (!r.ok) {
+      setStoreWh(before);
+      return ErrorMessage(r.data?.error || r.data?.message || r.error);
+    }
+    SuccessToast("Online store warehouse saved");
+  };
 
   const setPriceList = async (name) => {
     setBusy("pl");
@@ -151,6 +169,27 @@ export default function OnlineStore({ isAdmin }) {
         </p>
       )}
 
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Store warehouse</CardTitle>
+          <CardDescription>The warehouse the online store sells from. The P.O.S uses it too unless it has its own (Business account → P.O.S).</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="max-w-sm space-y-2">
+            <Label htmlFor="store-wh">Warehouse</Label>
+            <select id="store-wh" className={selectCls} value={storeWh} disabled={!isAdmin || busy === "wh"} onChange={(e) => setWarehouse(e.target.value)}>
+              <option value="">Select a warehouse</option>
+              {warehouses.map((w) => (
+                <option key={w._id} value={String(w._id)}>
+                  {w.WHName || w.name || "Unnamed warehouse"}
+                </option>
+              ))}
+            </select>
+          </div>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Store price list</CardTitle>
@@ -183,6 +222,7 @@ export default function OnlineStore({ isAdmin }) {
           </div>
         </CardContent>
       </Card>
+      </div>
 
       <Card>
         <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">

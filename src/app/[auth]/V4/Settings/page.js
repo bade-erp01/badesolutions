@@ -229,7 +229,7 @@ export default function SettingsPage({
           <NrsEInvoice isAdmin={userData?.user?.isAdmin === true} />
         )}
         {activeTab === "payments" && isAdmin && <OnlinePayments isAdmin={isAdmin} />}
-        {activeTab === "store" && isAdmin && <OnlineStore isAdmin={isAdmin} />}
+        {activeTab === "store" && isAdmin && <OnlineStore isAdmin={isAdmin} business={businessInfo} stores={storeList} />}
         {activeTab === "departments" && (isAdmin || isHRM) && <DepartmentsSettings />}
         {activeTab === "audit" && isAdmin && <AuditLogsPanel logs={logs} />}
         {activeTab === "App" && isAdmin && (
@@ -305,7 +305,6 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
         InvoiceRestriction: !!formData.InvoiceRestriction,
         allowCreditLimit: formData.allowCreditLimit || "",
         clearNotification: formData.clearNotification || "",
-        EcommerceStore: formData.EcommerceStore || "",
         // "" = the POS sells from the e-commerce store's warehouse
         posWarehouse: formData.posWarehouse || "",
         posBiller: formData.posBiller || "",
@@ -746,35 +745,15 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
           </Card>
         )}
 
-        {/* Online store and P.O.S (Standard plan) */}
+        {/* P.O.S (Standard plan); the online store's warehouse is on Settings → Online store */}
         {formData.subscriptionplan === "Standard" && (
           <Card>
             <CardHeader>
-              <CardTitle>Online store & P.O.S</CardTitle>
-              <CardDescription>The warehouses the online store and the cash register sell from.</CardDescription>
+              <CardTitle>P.O.S</CardTitle>
+              <CardDescription>The cash register: where it sells from and who it bills. The online store&apos;s settings are under Online store.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label htmlFor="EcommerceStore" className={labelCls}>
-                  E-commerce Store
-                </label>
-                <select
-                  id="EcommerceStore"
-                  name="EcommerceStore"
-                  value={formData.EcommerceStore || ""}
-                  onChange={handleChange}
-                  className={selectCls}
-                >
-                  <option value="">Select a warehouse</option>
-                  {stores.map((store) => (
-                    <option key={store._id} value={store._id}>
-                      {store.WHName || store.name || "Unnamed Store"}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
               <div className="space-y-2">
                 <label htmlFor="posWarehouse" className={labelCls}>
                   P.O.S warehouse
@@ -786,7 +765,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
                   onChange={handleChange}
                   className={selectCls}
                 >
-                  <option value="">Same as the e-commerce store</option>
+                  <option value="">Same as the online store (Settings → Online store)</option>
                   {stores.map((store) => (
                     <option key={store._id} value={store._id}>
                       {store.WHName || store.name || "Unnamed Store"}
