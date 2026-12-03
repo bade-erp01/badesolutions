@@ -53,7 +53,7 @@ export default function EventsApp() {
   const pageOn = settings && settings.enabled && settings.url;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-6">
+    <div className="w-full space-y-6 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Events</h1>
@@ -92,7 +92,7 @@ export default function EventsApp() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {events.map((e) => {
                 const st = EVENT_STATUS[e.status] || EVENT_STATUS.draft;
                 return (

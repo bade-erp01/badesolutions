@@ -3,7 +3,7 @@
 export default function Shell({ children }) {
   return (
     <div className="min-h-screen bg-muted/30">
-      <main className="mx-auto w-full max-w-3xl px-3 pb-16 sm:px-4">{children}</main>
+      <main className="mx-auto w-full max-w-7xl px-3 pb-16 sm:px-6 lg:px-8">{children}</main>
       <footer className="pb-8 text-center text-xs text-muted-foreground">
         Tickets by <a href="https://badesolutions.com.ng" className="font-semibold text-foreground hover:underline">BADE</a>
       </footer>

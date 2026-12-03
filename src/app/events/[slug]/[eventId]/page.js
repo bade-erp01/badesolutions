@@ -87,6 +87,8 @@ export default function EventPublicDetail() {
   return (
     <Shell>
       <div className="pt-6"><Link href={`/events/${slug}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />All events by {business.name}</Link></div>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(380px,440px)] lg:items-start lg:gap-10">
+      <div className="min-w-0">
       {event.image && <img src={event.image} alt="" className="mt-4 aspect-[2/1] w-full rounded-xl object-cover" />}
       <header className="space-y-2 py-5 sm:py-6">
         <h1 className="break-words text-2xl font-bold tracking-tight sm:text-3xl">{event.title}</h1>
@@ -95,7 +97,9 @@ export default function EventPublicDetail() {
         {event.online && <p className="flex items-center gap-2 text-muted-foreground"><Video className="h-4 w-4" />Online (the link is in your ticket email)</p>}
       </header>
       {event.description && <p className="mb-6 whitespace-pre-line break-words">{event.description}</p>}
+      </div>
 
+      <div className="lg:sticky lg:top-6 lg:mt-4">
       {done ? (
         <Card className="border-green-600">
           <CardContent className="space-y-3 p-6">
@@ -166,6 +170,8 @@ export default function EventPublicDetail() {
           </CardContent>
         </Card>
       )}
+      </div>
+      </div>
     </Shell>
   );
 }

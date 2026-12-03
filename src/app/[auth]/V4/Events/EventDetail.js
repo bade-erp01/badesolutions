@@ -100,7 +100,7 @@ export default function EventDetail({ eventId, canManage, onBack, pageUrl, user 
   const live = ["draft", "published", "closed"].includes(ev.status);
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5">
+    <div className="w-full space-y-5">
       <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="h-4 w-4" />Events</Button>
 
       <div className="flex flex-wrap items-start justify-between gap-3">

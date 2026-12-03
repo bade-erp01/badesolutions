@@ -37,10 +37,10 @@ export default function EventsPublicPage() {
       {events.length === 0 ? (
         <Card><CardContent className="py-12 text-center text-muted-foreground">No upcoming events right now. Please check back later.</CardContent></Card>
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((e) => (
-            <Link key={e._id} href={`/events/${slug}/${e._id}`} className="block">
-              <Card className="overflow-hidden transition hover:border-primary/60 hover:shadow-sm">
+            <Link key={e._id} href={`/events/${slug}/${e._id}`} className="block h-full">
+              <Card className="h-full overflow-hidden transition hover:border-primary/60 hover:shadow-sm">
                 {e.image && <img src={e.image} alt="" loading="lazy" className="aspect-[2/1] w-full object-cover" />}
                 <CardContent className="space-y-2 p-4 sm:p-5">
                   <div className="flex items-start justify-between gap-3">
