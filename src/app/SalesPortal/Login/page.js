@@ -10,6 +10,7 @@ import { loginSuccess, loginFailure } from "../../../../lib/SalesPortalUser";
 import { Dencrypt } from "../../../../Functions/Functions";
 import { Alert, Avatar, Button, Field, Input, LinkButton, PoweredByBade } from "../_ui/ui";
 import Turnstile, { TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import GoogleButton from "@/components/GoogleButton";
 
 export default function Login({ userInfo, businessInfo, url }) {
   const dispatch = useDispatch();
@@ -70,6 +71,37 @@ export default function Login({ userInfo, businessInfo, url }) {
     }
   };
 
+  // same-origin dev proxy (ERP_API_PROXY): through this site; otherwise the backend address
+  const apiBase = process.env.NEXT_PUBLIC_API_URL === "same-origin" ? "" : url;
+
+  // "Sign in with Google" (backend google_login_post: every password-login check applies)
+  const signInWithGoogle = async (credential) => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`${apiBase}/Sales_Portal/login/google`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include", // keep the session cookie
+        body: JSON.stringify({ credential }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.Newcustomer) {
+        dispatch(loginSuccess({ salesPerson: Dencrypt(data.Newcustomer) }));
+        router.push("/SalesPortal/Dashboard");
+        router.refresh();
+        return;
+      }
+      throw new Error(data.error || "Google sign-in failed. Please try again.");
+    } catch (err) {
+      const message = err.message === "Failed to fetch" ? "Can't reach the server. Check your connection." : err.message;
+      setError(message);
+      dispatch(loginFailure(message));
+      setBusy(false);
+    }
+  };
+
   // Phones: the form alone. From 768px (md): a brand panel on the left, in the style of the
   // Sales Portal landing page, and the same form on the right.
   return (
@@ -121,6 +153,9 @@ export default function Login({ userInfo, businessInfo, url }) {
           </LinkButton>
         </div>
       ) : (
+        <>
+        {/* shown when Google sign-in is set up on the backend */}
+        <GoogleButton apiUrl={apiBase} text="signin_with" onCredential={signInWithGoogle} busy={busy} divider="OR SIGN IN WITH EMAIL" />
         <form method="post" onSubmit={submit} className="space-y-4">{/* post: a tap before the page has loaded must never put the password in the address */}
           <Field label="Email address">
             <Input type="email" name="email" autoComplete="username" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" required />
@@ -145,6 +180,7 @@ export default function Login({ userInfo, businessInfo, url }) {
             </Link>
           </div>
         </form>
+        </>
       )}
 
       <PoweredByBade className="mt-10" />

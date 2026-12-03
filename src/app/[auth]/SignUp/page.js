@@ -7,9 +7,21 @@ import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Image from "next/image";
 
-import api from "@/lib/api";
+import api, { API_URL } from "@/lib/api";
 import Nav1 from "@/app/Components/Nav1";
 import TermsAndConditionsLink from "@/app/Components/TermsAndCondition";
+import GoogleButton from "@/components/GoogleButton";
+
+
+// the email inside Google's ID token, to show it (the backend checks the token itself)
+const googleEmail = (credential) => {
+  try {
+    const part = credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(part)).email || "";
+  } catch {
+    return "";
+  }
+};
 
 // shadcn components
 import {
@@ -118,10 +130,25 @@ useEffect(() => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  // "Sign up with Google": Google vouches for the email, so the setup page opens at once
+  const [google, setGoogle] = useState(null); // { credential, email }
+  const onGoogle = (credential) => {
+    const email = googleEmail(credential);
+    setGoogle({ credential, email });
+    setFormData((f) => ({ ...f, email }));
+    SuccessToast(`Signing up as ${email}. Add your business name and phone number to continue.`);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const res = await termsAndConditions(formData);
+    const res = await termsAndConditions(google ? { ...formData, credential: google.credential } : formData);
     if (!res) return; // terms not accepted, or the server's error was already shown
+    // signed up with Google: straight on to the setup page (the link is emailed too)
+    if (res.setupUrl) {
+      SuccessToast(res.data);
+      window.location.assign(res.setupUrl);
+      return;
+    }
     if (res.data){
       SuccessToast(res.data) 
       router.push("/onboarding-success")
@@ -180,6 +207,7 @@ useEffect(() => {
               </CardHeader>
 
               <CardContent>
+                {!google && <GoogleButton apiUrl={API_URL} text="signup_with" onCredential={onGoogle} divider="OR SIGN UP WITH YOUR EMAIL" />}
                 <form onSubmit={handleSubmit} className="space-y-5">
 
                   {/* BUSINESS NAME */}
@@ -203,8 +231,18 @@ useEffect(() => {
                       name="email"
                       value={formData.email}
                       onChange={handleChange}
+                      readOnly={Boolean(google)}
+                      className={google ? "bg-zinc-100" : undefined}
                       required
                     />
+                    {google && (
+                      <p className="text-xs text-emerald-700">
+                        Verified by Google.{" "}
+                        <button type="button" className="underline" onClick={() => { setGoogle(null); setFormData((f) => ({ ...f, email: "" })); }}>
+                          Use a different email
+                        </button>
+                      </p>
+                    )}
                   </div>
 
                   {/* PHONE */}

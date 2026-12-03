@@ -33,6 +33,7 @@ import {
 import { Encrypt, Dencrypt } from "../../../Functions/Functions";
 import { logout as serverLogout } from "@/lib/api";
 import Turnstile, { TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import GoogleButton from "@/components/GoogleButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -147,6 +148,45 @@ export default function Login({ userInfo, businessInfo, url }) {
         throw new Error(data?.error || "Login failed");
       }
 
+      await finishLogin(data);
+    } catch (error) {
+      setShowSplash(false);
+      setLoading(false);
+      setFormData({ email: "", password: "" });
+      setHumanReset((n) => n + 1); // a check is used once: get a fresh one
+      ErrorMessage(error?.message || "Something went wrong");
+      dispatch(loginFailure(error?.message || "Login failed"));
+    }
+  };
+
+  /* ---------- SIGN IN WITH GOOGLE (backend GoogleLoginChecker: every password-login check applies) ---------- */
+  const handleGoogle = async (credential) => {
+    try {
+      setLoading(true);
+      const response = await fetch(`${url}/api/v1/Login/google`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ credential }),
+      });
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("Invalid server response");
+      }
+      if (!response.ok) throw new Error(data?.error || "Login failed");
+      await finishLogin(data);
+    } catch (error) {
+      setShowSplash(false);
+      setLoading(false);
+      ErrorMessage(error?.message || "Something went wrong");
+      dispatch(loginFailure(error?.message || "Login failed"));
+    }
+  };
+
+  /* ---------- after any successful sign-in ---------- */
+  const finishLogin = async (data) => {
       if (!data?.Newcustomer || !data?.Tenant) {
         throw new Error("Invalid login response");
       }
@@ -179,14 +219,6 @@ export default function Login({ userInfo, businessInfo, url }) {
         setLoading(false);
         window.location.assign(dashboardUrl);
       }, 5000);
-    } catch (error) {
-      setShowSplash(false);
-      setLoading(false);
-      setFormData({ email: "", password: "" });
-      setHumanReset((n) => n + 1); // a check is used once: get a fresh one
-      ErrorMessage(error?.message || "Something went wrong");
-      dispatch(loginFailure(error?.message || "Login failed"));
-    }
   };
 
   // fetchUser() only returns a user when the backend session is valid
@@ -352,6 +384,9 @@ export default function Login({ userInfo, businessInfo, url }) {
                         Sign in to continue to your business workspace.
                       </p>
                     </div>
+
+                    {/* Sign in with Google: shown when Google sign-in is set up on the backend */}
+                    <GoogleButton apiUrl={url} text="signin_with" onCredential={handleGoogle} busy={loading} divider="OR SIGN IN WITH EMAIL" />
 
                     <form method="post" onSubmit={handleSubmit} className="space-y-5">{/* post: a tap before the page has loaded must never put the password in the address */}
                       <div>

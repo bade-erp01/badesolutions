@@ -91,6 +91,7 @@ export function buildCsp(nonce) {
       "'strict-dynamic'",
       "https://cdn.onesignal.com",
       "https://challenges.cloudflare.com", // Cloudflare Turnstile on the sign-in pages
+      "https://accounts.google.com/gsi/client", // "Sign in with Google" (components/GoogleButton.js)
       // React Refresh / webpack eval source maps in dev only.
       !isProd && "'unsafe-eval'",
       ...extra("CSP_EXTRA_SCRIPT_SRC"),
@@ -100,6 +101,7 @@ export function buildCsp(nonce) {
       "'self'",
       "'unsafe-inline'",
       "https://fonts.googleapis.com",
+      "https://accounts.google.com/gsi/style", // "Sign in with Google" button styles
       ...ONESIGNAL,
     ],
     "img-src": [
@@ -120,6 +122,7 @@ export function buildCsp(nonce) {
       ...wsOrigins,
       ...ONESIGNAL,
       "https://api.paystack.co",
+      "https://accounts.google.com/gsi/", // "Sign in with Google"
       ...GEO_APIS,
       // jsPDF fetches logos/product images to embed them in PDFs.
       ...IMAGE_HOSTS,
@@ -133,6 +136,7 @@ export function buildCsp(nonce) {
       "https://www.google.com",
       "https://maps.google.com",
       "https://challenges.cloudflare.com", // Cloudflare Turnstile widget
+      "https://accounts.google.com/gsi/", // "Sign in with Google" button and popup
       "https://www.youtube-nocookie.com", // homepage product video (Components/YouTubeVideo.js)
       ...extra("CSP_EXTRA_FRAME_SRC"),
     ],
