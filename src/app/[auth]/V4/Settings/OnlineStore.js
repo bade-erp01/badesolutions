@@ -1,0 +1,503 @@
+"use client";
+
+// Settings → Online store: the price list the store sells at, and the store's promotions and
+// coupons (backend controllers/storePromotions.js, lib/store/; docs/store-promotions.md).
+//   GET    /api/StorePromotions                 { storePriceList, chosen, priceLists, rules }
+//   PATCH  /api/StorePriceList    { name }       "" = back to Web Price 1
+//   POST   /api/StorePromotions   { rule }
+//   PATCH  /api/StorePromotions/:id { rule }
+//   DELETE /api/StorePromotions/:id
+// Admins change them; everyone else sees them. Promotions apply to the online store only.
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import api from "@/lib/api";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
+
+const DEFAULT_PL = "Web Price 1";
+const selectCls =
+  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
+const today = () => new Date(Date.now() + 3600e3).toISOString().slice(0, 10); // Lagos
+const fmtDay = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }) : "—");
+
+const SCOPES = [
+  { id: "all", label: "Everything in the store" },
+  { id: "categories", label: "Chosen categories" },
+  { id: "vendors", label: "Chosen vendors" },
+  { id: "products", label: "Chosen products" },
+];
+
+function status(rule) {
+  const d = today();
+  if (!rule.active) return { label: "Off", variant: "outline" };
+  if (rule.code && rule.maxUses > 0 && rule.used >= rule.maxUses) return { label: "Used up", variant: "outline" };
+  if (rule.startsAt > d) return { label: "Scheduled", variant: "secondary" };
+  if (rule.endsAt < d) return { label: "Ended", variant: "outline" };
+  return { label: "Running", variant: "default" };
+}
+
+function describe(rule) {
+  const off = rule.value > 0 ? (rule.type === "percent" ? `${rule.value}% off` : `${naira(rule.value)} off each piece`) : "";
+  const parts = [off, rule.freeDelivery ? "free delivery" : ""].filter(Boolean).join(" + ");
+  const conds = [
+    rule.minOrder > 0 ? `orders of ${naira(rule.minOrder)}+` : "",
+    rule.minQty > 0 ? `${rule.minQty}+ pieces of a product` : "",
+  ].filter(Boolean);
+  return `${parts}${conds.length ? ` on ${conds.join(", ")}` : ""}`;
+}
+
+export default function OnlineStore({ isAdmin }) {
+  const [data, setData] = useState(null);
+  const [catalog, setCatalog] = useState(null); // { products, vendors, categories }
+  const [editing, setEditing] = useState(null); // null | {} new | rule
+  const [deleting, setDeleting] = useState(null);
+  const [busy, setBusy] = useState(null);
+
+  const load = useCallback(async () => {
+    const r = await api.get("/api/StorePromotions");
+    if (!r.ok) {
+      setData({ storePriceList: DEFAULT_PL, chosen: false, priceLists: [], rules: [] });
+      return ErrorMessage(r.data?.error || r.error);
+    }
+    setData(r.data);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // products, vendors and categories for the "chosen ..." scopes (loaded when first needed)
+  const loadCatalog = useCallback(async () => {
+    if (catalog) return;
+    const r = await api.get("/api/Products");
+    if (!r.ok) return ErrorMessage(r.data?.error || r.error);
+    const products = (r.data?.productList || [])
+      .filter((p) => !p.isAservice)
+      .map((p) => ({ id: String(p._id), name: p.Name, category: String(p.category || "").trim() }))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const categories = [...new Set(products.map((p) => p.category).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b))
+      .map((c) => ({ id: c, name: c }));
+    const vendors = (r.data?.vendorList || [])
+      .map((v) => ({ id: String(v._id), name: v.Name }))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    setCatalog({ products, vendors, categories });
+  }, [catalog]);
+
+  const setPriceList = async (name) => {
+    setBusy("pl");
+    const r = await api.patch("/api/StorePriceList", { name });
+    setBusy(null);
+    if (!r.ok) return ErrorMessage(r.data?.error || r.error);
+    setData((d) => ({ ...d, ...r.data }));
+    SuccessToast(r.data?.message || "Saved");
+  };
+
+  const toggle = async (rule) => {
+    setBusy(rule._id);
+    const r = await api.patch(`/api/StorePromotions/${rule._id}`, { ...rule, active: !rule.active });
+    setBusy(null);
+    if (!r.ok) return ErrorMessage(r.data?.error || r.error);
+    setData((d) => ({ ...d, rules: d.rules.map((x) => (x._id === rule._id ? r.data.data : x)) }));
+    SuccessToast(r.data.data.active ? `${rule.name} is on` : `${rule.name} is off`);
+  };
+
+  const remove = async () => {
+    const rule = deleting;
+    setBusy(rule._id);
+    const r = await api.del(`/api/StorePromotions/${rule._id}`);
+    setBusy(null);
+    if (!r.ok) return ErrorMessage(r.data?.error || r.error);
+    setDeleting(null);
+    setData((d) => ({ ...d, rules: d.rules.filter((x) => x._id !== rule._id) }));
+    SuccessToast(`${rule.name} deleted`);
+  };
+
+  const saved = (rule, isNew) => {
+    setData((d) => ({ ...d, rules: isNew ? [...d.rules, rule] : d.rules.map((x) => (x._id === rule._id ? rule : x)) }));
+    setEditing(null);
+  };
+
+  const rules = useMemo(() => {
+    const order = { Running: 0, Scheduled: 1, "Used up": 2, Off: 3, Ended: 4 };
+    return [...(data?.rules || [])].sort((a, b) => order[status(a).label] - order[status(b).label] || String(b.startsAt).localeCompare(String(a.startsAt)));
+  }, [data]);
+
+  if (!data) return <p className="text-sm text-muted-foreground">Loading…</p>;
+
+  const plOptions = data.priceLists.includes(DEFAULT_PL) ? data.priceLists : [DEFAULT_PL, ...data.priceLists];
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-semibold">Online store</h2>
+        <p className="text-sm text-muted-foreground max-w-3xl">
+          The prices your online store sells at, and its promotions and coupon codes. Promotions apply to the online store
+          only, never to orders raised in the ERP.
+        </p>
+      </div>
+
+      {!isAdmin && (
+        <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          Only an admin can change the online store&apos;s prices and promotions.
+        </p>
+      )}
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Store price list</CardTitle>
+          <CardDescription>
+            The price list the store sells at. A product with no price on it isn&apos;t sold online.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="max-w-sm space-y-2">
+            <Label htmlFor="store-pl">Price list</Label>
+            <select
+              id="store-pl"
+              className={selectCls}
+              value={data.storePriceList}
+              disabled={!isAdmin || busy === "pl"}
+              onChange={(e) => setPriceList(e.target.value === DEFAULT_PL && !data.priceLists.includes(DEFAULT_PL) ? "" : e.target.value)}
+            >
+              {plOptions.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                  {n === DEFAULT_PL && !data.chosen ? " (default)" : ""}
+                </option>
+              ))}
+            </select>
+            {!data.priceLists.includes(data.storePriceList) && (
+              <p className="text-xs text-amber-600">
+                &ldquo;{data.storePriceList}&rdquo; isn&apos;t one of your price lists, so nothing is for sale online. Choose one of yours.
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1.5">
+            <CardTitle className="text-base">Promotions and coupons</CardTitle>
+            <CardDescription className="max-w-2xl">
+              A promotion without a code applies to everyone; one with a code only when the shopper enters it. A shopper
+              gets the better of a product&apos;s own promo and your promotions (never both), and the biggest promotion wins.
+            </CardDescription>
+          </div>
+          {isAdmin && (
+            <Button
+              className="w-full shrink-0 sm:w-auto"
+              onClick={() => {
+                setEditing({});
+                loadCatalog();
+              }}
+            >
+              Add promotion
+            </Button>
+          )}
+        </CardHeader>
+        <CardContent>
+          <div className="rounded-md border overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Promotion</TableHead>
+                  <TableHead>Applies to</TableHead>
+                  <TableHead>Dates</TableHead>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Status</TableHead>
+                  {isAdmin && <TableHead />}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rules.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-20 text-center text-muted-foreground">
+                      No promotions yet.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  rules.map((r) => {
+                    const s = status(r);
+                    return (
+                      <TableRow key={r._id} className={busy === r._id ? "opacity-60" : ""}>
+                        <TableCell>
+                          <div className="font-medium">{r.name}</div>
+                          <div className="text-xs text-muted-foreground">{describe(r)}</div>
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {r.scope === "all" ? "Everything" : `${r.targets.length} ${r.scope === "categories" ? "categor" + (r.targets.length === 1 ? "y" : "ies") : r.scope.slice(0, -1) + (r.targets.length === 1 ? "" : "s")}`}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-sm">
+                          {fmtDay(r.startsAt)} – {fmtDay(r.endsAt)}
+                        </TableCell>
+                        <TableCell className="text-sm">
+                          {r.code ? (
+                            <div>
+                              <span className="font-mono font-medium">{r.code}</span>
+                              <div className="text-xs text-muted-foreground">
+                                used {r.used}
+                                {r.maxUses > 0 ? ` of ${r.maxUses}` : ""}
+                                {r.maxUsesPerCustomer > 0 ? ` · ${r.maxUsesPerCustomer} per customer` : ""}
+                              </div>
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">Automatic</span>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            {isAdmin && (
+                              <Switch checked={r.active} disabled={busy === r._id} onCheckedChange={() => toggle(r)} aria-label={`Switch ${r.name} on or off`} />
+                            )}
+                            <Badge variant={s.variant}>{s.label}</Badge>
+                          </div>
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={busy === r._id}
+                                onClick={() => {
+                                  setEditing(r);
+                                  loadCatalog();
+                                }}
+                              >
+                                Edit
+                              </Button>
+                              <Button size="sm" variant="ghost" className="text-destructive" disabled={busy === r._id} onClick={() => setDeleting(r)}>
+                                Delete
+                              </Button>
+                            </div>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+
+      {editing && <RuleDialog rule={editing} catalog={catalog} onClose={() => setEditing(null)} onSaved={saved} />}
+
+      <Dialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete {deleting?.name}?</DialogTitle>
+            <DialogDescription>
+              The store stops applying it at once. Orders already placed keep their discount. To pause it instead, switch it off.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleting(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" disabled={busy === deleting?._id} onClick={remove}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+/* ---------- add / edit a promotion ---------- */
+function RuleDialog({ rule, catalog, onClose, onSaved }) {
+  const isNew = !rule._id;
+  const [f, setF] = useState(() => ({
+    name: rule.name || "",
+    active: rule.active !== false,
+    type: rule.type || "percent",
+    value: rule.value ?? "",
+    scope: rule.scope || "all",
+    targets: rule.targets || [],
+    startsAt: rule.startsAt || today(),
+    endsAt: rule.endsAt || "",
+    minOrder: rule.minOrder || "",
+    minQty: rule.minQty || "",
+    code: rule.code || "",
+    maxUses: rule.maxUses || "",
+    maxUsesPerCustomer: rule.maxUsesPerCustomer || "",
+    freeDelivery: rule.freeDelivery === true,
+  }));
+  const [saving, setSaving] = useState(false);
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e && e.target ? e.target.value : e }));
+
+  const save = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    const body = { ...f, code: f.code.trim(), targets: f.scope === "all" ? [] : f.targets };
+    const r = isNew ? await api.post("/api/StorePromotions", body) : await api.patch(`/api/StorePromotions/${rule._id}`, body);
+    setSaving(false);
+    if (!r.ok) return ErrorMessage(r.data?.error || r.error);
+    SuccessToast(r.data?.message || "Saved");
+    onSaved(r.data.data, isNew);
+  };
+
+  const options = f.scope === "all" ? [] : catalog ? catalog[f.scope] : null;
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>{isNew ? "Add promotion" : `Edit ${rule.name}`}</DialogTitle>
+          <DialogDescription>Applies to the online store only.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={save} className="space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="pr-name">Name</Label>
+            <Input id="pr-name" value={f.name} onChange={set("name")} placeholder="December sale" maxLength={80} required />
+          </div>
+
+          {/* the discount */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="pr-type">Discount</Label>
+              <select id="pr-type" className={selectCls} value={f.type} onChange={set("type")}>
+                <option value="percent">Percent off</option>
+                <option value="amount">Naira off each piece</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pr-value">{f.type === "percent" ? "Percent (%)" : "Naira (₦)"}</Label>
+              <Input id="pr-value" type="number" min="0" max={f.type === "percent" ? 100 : undefined} step="any" value={f.value} onChange={set("value")} placeholder={f.type === "percent" ? "10" : "500"} />
+            </div>
+          </div>
+          <label className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
+            <span className="text-sm">
+              <span className="font-medium">Free delivery</span>
+              <span className="block text-xs text-muted-foreground">Waive the delivery fee when this promotion&apos;s conditions are met.</span>
+            </span>
+            <Switch checked={f.freeDelivery} onCheckedChange={set("freeDelivery")} />
+          </label>
+
+          {/* what it applies to */}
+          <div className="space-y-2">
+            <Label htmlFor="pr-scope">Applies to</Label>
+            <select id="pr-scope" className={selectCls} value={f.scope} onChange={(e) => setF((x) => ({ ...x, scope: e.target.value, targets: [] }))}>
+              {SCOPES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            {f.scope !== "all" && <TargetPicker options={options} value={f.targets} onChange={(targets) => setF((x) => ({ ...x, targets }))} />}
+          </div>
+
+          {/* when */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="pr-start">Starts</Label>
+              <Input id="pr-start" type="date" value={f.startsAt} onChange={set("startsAt")} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pr-end">Ends (included)</Label>
+              <Input id="pr-end" type="date" value={f.endsAt} min={f.startsAt} onChange={set("endsAt")} required />
+            </div>
+          </div>
+
+          {/* conditions */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="pr-minorder">Minimum order (₦)</Label>
+              <Input id="pr-minorder" type="number" min="0" step="any" value={f.minOrder} onChange={set("minOrder")} placeholder="None" />
+              <p className="text-xs text-muted-foreground">The order&apos;s items at full price.</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pr-minqty">Minimum pieces of a product</Label>
+              <Input id="pr-minqty" type="number" min="0" step="1" value={f.minQty} onChange={set("minQty")} placeholder="None" />
+            </div>
+          </div>
+
+          {/* coupon */}
+          <div className="space-y-3 rounded-md border p-3">
+            <div className="space-y-2">
+              <Label htmlFor="pr-code">Coupon code</Label>
+              <Input
+                id="pr-code"
+                value={f.code}
+                onChange={(e) => setF((x) => ({ ...x, code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 30) }))}
+                placeholder="Leave empty: applies to everyone automatically"
+                className="font-mono"
+              />
+            </div>
+            {f.code && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="pr-maxuses">Total uses</Label>
+                  <Input id="pr-maxuses" type="number" min="0" step="1" value={f.maxUses} onChange={set("maxUses")} placeholder="No limit" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pr-maxper">Uses per customer</Label>
+                  <Input id="pr-maxper" type="number" min="0" step="1" value={f.maxUsesPerCustomer} onChange={set("maxUsesPerCustomer")} placeholder="No limit" />
+                </div>
+                {!isNew && <p className="text-xs text-muted-foreground sm:col-span-2">Used {rule.used || 0} time(s) so far.</p>}
+              </div>
+            )}
+          </div>
+
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={f.active} onCheckedChange={set("active")} />
+            {f.active ? "On" : "Off (saved, not applied)"}
+          </label>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving…" : isNew ? "Add promotion" : "Save"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* a searchable checklist of categories / vendors / products */
+function TargetPicker({ options, value, onChange }) {
+  const [q, setQ] = useState("");
+  if (!options) return <p className="text-xs text-muted-foreground">Loading the list…</p>;
+  const chosen = new Set(value.map((v) => String(v).toLowerCase()));
+  const s = q.trim().toLowerCase();
+  const shown = options.filter((o) => !s || String(o.name).toLowerCase().includes(s)).slice(0, 200);
+  const flip = (id) => onChange(chosen.has(String(id).toLowerCase()) ? value.filter((v) => String(v).toLowerCase() !== String(id).toLowerCase()) : [...value, id]);
+  const names = options.filter((o) => chosen.has(String(o.id).toLowerCase())).map((o) => o.name);
+  return (
+    <div className="space-y-2 rounded-md border p-2">
+      <Input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="max-h-52 overflow-y-auto">
+        {shown.length === 0 ? (
+          <p className="p-2 text-sm text-muted-foreground">Nothing matches.</p>
+        ) : (
+          shown.map((o) => (
+            <label key={o.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted">
+              <input type="checkbox" checked={chosen.has(String(o.id).toLowerCase())} onChange={() => flip(o.id)} />
+              <span className="min-w-0 truncate">{o.name}</span>
+            </label>
+          ))
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {names.length ? `${names.length} chosen: ${names.slice(0, 5).join(", ")}${names.length > 5 ? "…" : ""}` : "None chosen yet."}
+        {options.length > 200 && !s ? " Search to see more." : ""}
+      </p>
+    </div>
+  );
+}
