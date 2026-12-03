@@ -42,7 +42,7 @@ export default function EventsApp() {
 
   if (error) return <div className="p-6 text-sm text-destructive">{error}</div>;
   if (!data) return <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading…</div>;
-  if (eventId) return <div className="p-4 md:p-6"><EventDetail eventId={eventId} canManage={data.canManage} onBack={back} pageUrl={settings?.enabled ? settings.url : ""} /></div>;
+  if (eventId) return <div className="p-4 md:p-6"><EventDetail eventId={eventId} canManage={data.canManage} onBack={back} pageUrl={settings?.enabled ? settings.url : ""} user={{ isAdmin: data.isAdmin }} /></div>;
 
   const now = Date.now();
   const events = data.events.filter((e) => {
