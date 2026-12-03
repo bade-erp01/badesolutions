@@ -58,8 +58,6 @@ const labelCls =
   "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70";
 const badgeCls =
   "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors";
-const tabBtnCls =
-  "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 export default function SettingsPage({
   userList,
@@ -84,30 +82,49 @@ export default function SettingsPage({
     userList?.data?.filter((user) => user.isDev !== true) || [],
   );
 
-  // Tabs visibility logic
-  let tabs = [];
-  if (isAdmin) {
-    tabs = [
-      { id: "general", label: "Business Account" },
-      { id: "users", label: "User and Permission" },
-      { id: "departments", label: "Departments & Job Titles" },
-      { id: "notifications", label: "Notifications" },
-      { id: "delivery", label: "Delivery Fees" },
-      { id: "cancellations", label: "Cancellation Reasons" },
-      { id: "pricelists", label: "Price Lists" },
-      { id: "email", label: "Email Sending" },
-      { id: "nrs", label: "NRS E-Invoice" },
-      { id: "birthdays", label: "Customer Birthdays" },
-      { id: "payments", label: "Online payments" },
-      { id: "audit", label: "Audit Logs" },
-      { id: "App", label: "App Store" },
-    ];
-  } else if (isHRM) {
-    tabs = [
-      { id: "users", label: "User and Permission" },
-      { id: "departments", label: "Departments & Job Titles" },
-    ];
-  }
+  // Sections, grouped (?tab ids unchanged: links and the Ctrl+K page finder use them)
+  const groups = [
+    {
+      label: "Business",
+      items: [
+        { id: "general", label: "Business account", show: isAdmin },
+        { id: "audit", label: "Audit logs", show: isAdmin },
+        { id: "App", label: "App Store", show: isAdmin },
+      ],
+    },
+    {
+      label: "People",
+      items: [
+        { id: "users", label: "Users & permissions", show: isAdmin || isHRM },
+        { id: "departments", label: "Departments & job titles", show: isAdmin || isHRM },
+      ],
+    },
+    {
+      label: "Sales",
+      items: [
+        { id: "pricelists", label: "Price lists", show: isAdmin },
+        { id: "delivery", label: "Delivery fees", show: isAdmin },
+        { id: "cancellations", label: "Cancellation reasons", show: isAdmin },
+        { id: "payments", label: "Online payments", show: isAdmin },
+        { id: "nrs", label: "NRS e-invoice", show: isAdmin },
+      ],
+    },
+    {
+      label: "Messages",
+      items: [
+        { id: "notifications", label: "Notifications", show: isAdmin },
+        { id: "email", label: "Email sending", show: isAdmin },
+        { id: "birthdays", label: "Customer birthdays", show: isAdmin },
+      ],
+    },
+  ]
+    .map((g) => ({ ...g, items: g.items.filter((i) => i.show) }))
+    .filter((g) => g.items.length);
+  const tabs = groups.flatMap((g) => g.items);
+  // an HR manager has no Business account section: open on the first section they can see
+  useEffect(() => {
+    if (tabs.length && !tabs.some((t) => t.id === activeTab)) setActiveTab(tabs[0].id);
+  }, [activeTab, tabs]);
 
   const logs =
     auditLogs?.length > 0
@@ -119,34 +136,62 @@ export default function SettingsPage({
 
   return (
     <div className="w-full min-w-0">
-      <div className="space-y-6 max-w-[1600px]">
+      <div className="space-y-6">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Settings</h1>
           <p className="mt-2 text-muted-foreground">
-            Manage dashboard preferences and system configuration.
+            Manage your business, people, sales and messages.
           </p>
         </div>
 
-        <div className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
-        <div role="tablist" aria-label="Settings sections" className="inline-flex min-w-max items-center gap-1 rounded-md bg-muted p-1 text-muted-foreground">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`${tabBtnCls} ${
-                activeTab === tab.id
-                  ? "bg-background text-foreground shadow-sm"
-                  : "hover:bg-background/50 hover:text-foreground"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+        {/* phones and tablets: one dropdown */}
+        <div className="lg:hidden">
+          <label htmlFor="settings-section" className="sr-only">Settings section</label>
+          <select
+            id="settings-section"
+            value={activeTab}
+            onChange={(e) => setActiveTab(e.target.value)}
+            className={selectCls}
+          >
+            {groups.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.items.map((t) => (
+                  <option key={t.id} value={t.id}>{t.label}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
         </div>
-        </div>
+
+        {/* desktop: grouped side menu */}
+        <nav aria-label="Settings sections" className="hidden lg:block">
+          <div className="sticky top-4 space-y-5 rounded-lg border bg-card p-3">
+            {groups.map((g) => (
+              <div key={g.label}>
+                <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.label}</p>
+                <div role="tablist" aria-orientation="vertical" className="space-y-0.5">
+                  {g.items.map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`w-full rounded-md px-2 py-1.5 text-left text-sm transition-colors ${
+                        activeTab === tab.id
+                          ? "bg-primary/10 font-medium text-primary"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </nav>
 
         {/* Render tab content only if user has access (min-w-0: wide content scrolls inside, not the page) */}
         <div className="min-w-0">
@@ -201,6 +246,7 @@ export default function SettingsPage({
             </CardContent>
           </Card>
         )}
+        </div>
         </div>
       </div>
     </div>
@@ -330,8 +376,9 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
         </CardHeader>
       </Card>
 
-      {/* two flowing columns: each card keeps its own height (no stretched, half-empty cards) */}
-      <div className="gap-4 lg:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid">
+      {/* two fixed columns: business details on the left, how the business works on the right */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-4 min-w-0">
         {/* Company Information */}
         <Card>
           <CardHeader>
@@ -458,14 +505,85 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
           </CardContent>
         </Card>
 
-        {/* Printing */}
+        {/* Subscription Details — read only */}
+        <Card>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+            <CardTitle>Subscription Details</CardTitle>
+            <span className={`${badgeCls} border text-foreground`}>
+              {subscriptionLabel(formData.subscriptionEndDate) || "Subscription has expired."}
+            </span>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div className="flex flex-wrap justify-between items-start gap-2">
+              <div>
+                <p className="text-sm text-muted-foreground">Plan</p>
+                <p className="font-semibold text-lg">
+                  {formData.subscriptionplan}
+                </p>
+                <div className="mt-2">
+                  <UpgradePlanButton plan={formData.subscriptionplan} />
+                </div>
+              </div>
+              <span className={`${badgeCls} border text-foreground`}>
+                Expires: {formData.subscriptionEndDate || "—"}
+              </span>
+            </div>
+            <hr className="border-border" />
+            <div className="flex flex-wrap justify-between gap-2 text-sm">
+              <div>
+                {formData.trial?.status === "active" ? (
+                  <span>Free month until {formData.trial.endsAt}. Pay monthly or yearly to keep going after it.</span>
+                ) : (
+                  <span>
+                    Amount: ₦{Number(formData.SubcriptionAmount || 0).toLocaleString()} {formData.billingCycle === "monthly" ? "a month" : "a year"}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <span>Pending License: {formData.Pendinglicense}</span>
+                {/* no extra users during the free month (backend lib/payments/billing.js startLicences) */}
+                {formData.trial?.status !== "active" && <BuyLicencesButton plan={formData.subscriptionplan} />}
+                <RenewButton business={formData} />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* In-app notifications */}
         <Card>
           <CardHeader>
-            <CardTitle>Printing</CardTitle>
-            <CardDescription>The paper your invoices print on. POS receipts always print on 80mm.</CardDescription>
+            <CardTitle>In-app notifications</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2 max-w-sm">
+            <div className="space-y-2">
+              <label htmlFor="clearNotification" className={labelCls}>
+                Clear In-App Notifications
+              </label>
+              <select
+                id="clearNotification"
+                name="clearNotification"
+                value={formData.clearNotification || ""}
+                onChange={handleChange}
+                className={selectCls}
+              >
+                <option value="">Leave Forever</option>
+                <option value="Daily">Daily</option>
+                <option value="Monthly">Monthly</option>
+              </select>
+            </div>
+          </CardContent>
+        </Card>
+        </div>
+        <div className="space-y-4 min-w-0">
+        {/* Invoices: paper, recycled number (backend lib/billing/recycledRef.js), policy text */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Invoices</CardTitle>
+            <CardDescription>How invoices print and are numbered. POS receipts always print on 80mm.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-2">
               <label htmlFor="invoicePaper" className={labelCls}>
                 Invoice paper
               </label>
@@ -480,21 +598,9 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
                 <option value="80mm">80mm (receipt printer roll)</option>
               </select>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Recycled invoices: next number or the cancelled invoice's number with -R1 (backend lib/billing/recycledRef.js) */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Recycled invoices</CardTitle>
-            <CardDescription>
-              The number a cancelled invoice gets when it is recycled into a new invoice. Applies to invoices recycled from now on.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2 max-w-sm">
+              <div className="space-y-2">
               <label htmlFor="recycledInvoiceRef" className={labelCls}>
-                Invoice number
+                Recycled invoice number
               </label>
               <select
                 id="recycledInvoiceRef"
@@ -507,17 +613,29 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
                 <option value="suffix">The cancelled invoice&apos;s number with a suffix (e.g. 002881-R1)</option>
               </select>
             </div>
+            </div>
+            <p className="text-xs text-muted-foreground -mt-2">The recycled number applies to invoices recycled from now on.</p>
+            <div className="space-y-2">
+              <label htmlFor="invoicePolicy" className={labelCls}>
+                Invoice Policy
+              </label>
+              <input
+                id="invoicePolicy"
+                name="invoicePolicy"
+                value={formData.invoicePolicy || ""}
+                onChange={handleChange}
+                className={inputCls}
+              />
+            </div>
           </CardContent>
         </Card>
 
-        {/* Status Flags */}
+        {/* Sales rules (Standard plan) */}
         {formData.subscriptionplan === "Standard" && (
           <Card>
             <CardHeader>
-              <CardTitle>Status Flags</CardTitle>
-              <CardDescription>
-                Configure business rules and preferences
-              </CardDescription>
+              <CardTitle>Sales rules</CardTitle>
+              <CardDescription>What staff may do on invoices, and how credit limits apply.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="flex items-center justify-between gap-4">
@@ -621,6 +739,19 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
                 </select>
               </div>
 
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Online store and P.O.S (Standard plan) */}
+        {formData.subscriptionplan === "Standard" && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Online store & P.O.S</CardTitle>
+              <CardDescription>The warehouses the online store and the cash register sell from.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label htmlFor="EcommerceStore" className={labelCls}>
                   E-commerce Store
@@ -662,6 +793,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
                 <p className="text-xs text-muted-foreground">The cash register sells and takes stock from this warehouse.</p>
               </div>
 
+              </div>
               <PosAccounts current={formData.posAccounts || {}} />
 
               <div className="space-y-2">
@@ -689,87 +821,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
             </CardContent>
           </Card>
         )}
-
-        {/* Subscription Details — read only */}
-        <Card>
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-            <CardTitle>Subscription Details</CardTitle>
-            <span className={`${badgeCls} border text-foreground`}>
-              {subscriptionLabel(formData.subscriptionEndDate) || "Subscription has expired."}
-            </span>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex flex-wrap justify-between items-start gap-2">
-              <div>
-                <p className="text-sm text-muted-foreground">Plan</p>
-                <p className="font-semibold text-lg">
-                  {formData.subscriptionplan}
-                </p>
-                <div className="mt-2">
-                  <UpgradePlanButton plan={formData.subscriptionplan} />
-                </div>
-              </div>
-              <span className={`${badgeCls} border text-foreground`}>
-                Expires: {formData.subscriptionEndDate || "—"}
-              </span>
-            </div>
-            <hr className="border-border" />
-            <div className="flex flex-wrap justify-between gap-2 text-sm">
-              <div>
-                {formData.trial?.status === "active" ? (
-                  <span>Free month until {formData.trial.endsAt}. Pay monthly or yearly to keep going after it.</span>
-                ) : (
-                  <span>
-                    Amount: ₦{Number(formData.SubcriptionAmount || 0).toLocaleString()} {formData.billingCycle === "monthly" ? "a month" : "a year"}
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <span>Pending License: {formData.Pendinglicense}</span>
-                {/* no extra users during the free month (backend lib/payments/billing.js startLicences) */}
-                {formData.trial?.status !== "active" && <BuyLicencesButton plan={formData.subscriptionplan} />}
-                <RenewButton business={formData} />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Services */}
-        <Card>
-          <CardHeader>
-            <CardTitle>🛎 Services</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label htmlFor="clearNotification" className={labelCls}>
-                Clear In-App Notifications
-              </label>
-              <select
-                id="clearNotification"
-                name="clearNotification"
-                value={formData.clearNotification || ""}
-                onChange={handleChange}
-                className={selectCls}
-              >
-                <option value="">Leave Forever</option>
-                <option value="Daily">Daily</option>
-                <option value="Monthly">Monthly</option>
-              </select>
-            </div>
-            <div className="space-y-2">
-              <label htmlFor="invoicePolicy" className={labelCls}>
-                Invoice Policy
-              </label>
-              <input
-                id="invoicePolicy"
-                name="invoicePolicy"
-                value={formData.invoicePolicy || ""}
-                onChange={handleChange}
-                className={inputCls}
-              />
-            </div>
-          </CardContent>
-        </Card>
+        </div>
       </div>
 
       {/* Monthly apps (shown to admins of businesses on add-on billing): full width */}
@@ -811,6 +863,20 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
           </div>
         </CardContent>
       </Card>
+
+      {/* a second Save at the bottom of the long form */}
+      <div className="flex justify-end">
+        <Button type="submit" size="lg" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              Saving...
+            </>
+          ) : (
+            "Save Changes"
+          )}
+        </Button>
+      </div>
     </form>
   );
 }
