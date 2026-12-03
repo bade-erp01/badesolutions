@@ -310,6 +310,8 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
         posBiller: formData.posBiller || "",
         invoicePaper: formData.invoicePaper === "80mm" ? "80mm" : "A4",
         recycledInvoiceRef: formData.recycledInvoiceRef === "suffix" ? "suffix" : "new",
+        // staff may sign in with Google (backend GoogleLoginChecker); on unless switched off
+        allowGoogleSignIn: formData.allowGoogleSignIn !== false,
       };
 
       const res = await api.patch(`/api/account/${formData._id}`, payload);
@@ -547,6 +549,33 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
                 {formData.trial?.status !== "active" && <BuyLicencesButton plan={formData.subscriptionplan} />}
                 <RenewButton business={formData} />
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Sign-in: "Sign in with Google" for this business's staff */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Sign-in</CardTitle>
+            <CardDescription>How your staff can sign in to BADE and the Sales Portal.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between gap-4">
+              <div className="space-y-1 min-w-0">
+                <label htmlFor="allowGoogleSignIn" className="text-base cursor-pointer font-medium">
+                  Sign in with Google
+                </label>
+                <p className="text-sm text-muted-foreground">
+                  {formData.allowGoogleSignIn !== false
+                    ? "Staff can sign in to BADE and the Sales Portal with the Google account that uses their BADE email. Their password still works."
+                    : "Off: staff must sign in with their email and password."}
+                </p>
+              </div>
+              <Switch
+                id="allowGoogleSignIn"
+                checked={formData.allowGoogleSignIn !== false}
+                onCheckedChange={(checked) => setFormData((prev) => ({ ...prev, allowGoogleSignIn: checked }))}
+              />
             </div>
           </CardContent>
         </Card>
