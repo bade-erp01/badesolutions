@@ -51,6 +51,7 @@
     "jspdf-autotable": "^5.0.2",
     "jspdf-invoice-template": "^1.4.4",
     "jspdf-invoice-template-nodejs": "^1.4.40",
+    "jsqr": "^1.4.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.562.0",
     "mailgen": "^2.0.29",

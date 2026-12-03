@@ -166,8 +166,9 @@ export function securityHeaders() {
   const headers = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    // geolocation is used by GpsTracker/LocationGrabber/Login, so it stays on for our own origin.
-    "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)",
+    // geolocation is used by GpsTracker/LocationGrabber/Login, so it stays on for our own origin;
+    // camera too, for the event check-in scanner (V4/Events).
+    "Permissions-Policy": "camera=(self), microphone=(), geolocation=(self)",
     "Reporting-Endpoints": 'csp-endpoint="/api/csp-report"',
   };
   if (isProd) {

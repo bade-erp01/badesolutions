@@ -362,6 +362,30 @@ export default function AccessControl({
             />
           </div>
 
+          {/* Events & Ticketing app: manage events and tickets / check tickets in at the door (administrators set these) */}
+          {(businessInfo?.modules || []).some((m) => String(m?.url || "").toLowerCase() === "events") && (
+            <>
+              <div className="flex items-center justify-between w-full max-w-md">
+                <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} can create events, give tickets and cancel them`}>
+                  Event Manager
+                </label>
+                <Switch
+                  checked={formData.eventManager || false}
+                  onCheckedChange={(checked) => handleChange({ target: { name: "eventManager", checked } })}
+                />
+              </div>
+              <div className="flex items-center justify-between w-full max-w-md">
+                <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} can scan tickets at the door`}>
+                  Event Check-in (door)
+                </label>
+                <Switch
+                  checked={formData.eventCheckIn || false}
+                  onCheckedChange={(checked) => handleChange({ target: { name: "eventCheckIn", checked } })}
+                />
+              </div>
+            </>
+          )}
+
           <div className="flex items-center justify-between w-full max-w-md">
             <label className="text-sm font-medium cursor-pointer">
               Human Resource Manager

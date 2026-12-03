@@ -113,6 +113,20 @@ const mdComponents = {
   ),
   th: ({ node, ...p }) => <th className="border-b px-2 py-1 text-left font-semibold" {...p} />,
   td: ({ node, ...p }) => <td className="border-b px-2 py-1 align-top" {...p} />,
+  // replies draw on stored records, which anyone can type into: never load an image (it could
+  // carry data to another server) and only open http(s) links, in a new tab, showing where they go
+  img: () => null,
+  a: ({ node, href, children, ...p }) => {
+    let u = null;
+    try { u = new URL(String(href || ""), typeof window !== "undefined" ? window.location.origin : "https://badesolutions.com.ng"); } catch { u = null; }
+    if (!u || !["http:", "https:"].includes(u.protocol)) return <span {...p}>{children}</span>;
+    const external = typeof window === "undefined" || u.origin !== window.location.origin;
+    return (
+      <a {...p} href={u.toString()} target={external ? "_blank" : undefined} rel="noopener noreferrer nofollow" className="text-primary underline underline-offset-2">
+        {children}{external && <span className="ml-1 text-xs text-muted-foreground">({u.host})</span>}
+      </a>
+    );
+  },
 };
 
 // ---------------------------------------------------------------------------

@@ -37,6 +37,7 @@ const NOINDEX_PATH = new RegExp(
     String.raw`^/(?:Order|Search|timeoff-request|Referrer)(?:/|$)`,
     String.raw`^/(?:onboarding-success|onbarding-error|offline)(?:/|$)`,
     String.raw`^/jobs/(?:status|interview|offer)(?:/|$)`, // a candidate's own status / interview links (signed)
+    String.raw`^/events/ticket(?:/|$)`, // a ticket holder's own ticket page (signed)
   ].join("|")
 );
 

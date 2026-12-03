@@ -12,6 +12,7 @@ import api from "@/lib/api";
 import { ErrorMessage, SuccessToast } from "../../../../../../../Functions/Mics";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { escapeHtml } from "@/lib/security/escapeHtml";
 
 // label, Badge variant
 const STATE = {
@@ -47,7 +48,7 @@ export default function MerchantRequestPanel({ request, user }) {
 
   const send = async () => {
     const ok = await Swal.fire({
-      title: `Send to ${vendor.Name}?`,
+      title: `Send to ${escapeHtml(vendor.Name)}?`,
       text: "The merchant can accept it, change quantities, or decline it from the merchant portal. You can't change the lines while they review it.",
       icon: "question",
       showCancelButton: true,

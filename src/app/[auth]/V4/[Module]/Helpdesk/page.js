@@ -1,6 +1,6 @@
 "use client";
 
-// Help Desk app (add-on "Help Desk", ₦5,000/month): the officers' queue, one ticket's thread with
+// Help Desk app (add-on "Help Desk", ₦15,000 one-time since 2026-12-03): the officers' queue, one ticket's thread with
 // replies and internal notes, assignment/status/priority, the figures, and (admins) the settings.
 // Tickets are raised by sales reps from the Sales Portal, or from a customer's CRM page.
 // Backend: controllers/helpdesk.js (GET/POST /api/helpdesk/...).
@@ -109,7 +109,7 @@ export default function HelpdeskPage() {
             <Lock className="mx-auto h-10 w-10 text-muted-foreground" />
             <h1 className="text-lg font-semibold">Help Desk</h1>
             <p className="text-sm text-muted-foreground">{closed}</p>
-            <p className="text-sm text-muted-foreground">Help Desk is ₦5,000 a month. An administrator can add it from the Apps page.</p>
+            <p className="text-sm text-muted-foreground">Help Desk is a one-time purchase of ₦15,000. An administrator can add it from the Apps page.</p>
           </CardContent>
         </Card>
       </div>

@@ -19,6 +19,7 @@ import {
   Settings,
   ClipboardCheck,
   Briefcase,
+  Ticket,
   ClipboardList,
   Users,
   Sparkles,
@@ -800,6 +801,14 @@ export function UserProfile({ user, biz }) {
           <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Recruitment`)}>
             <Briefcase className="mr-2 h-4 w-4" />
             Recruitment
+          </DropdownMenuItem>
+        )}
+
+        {/* Events & Ticketing app: managers and door staff */}
+        {hasApp(biz, "events") && (user.isAdmin || user.eventManager || user.eventCheckIn) && (
+          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Events`)}>
+            <Ticket className="mr-2 h-4 w-4" />
+            Events
           </DropdownMenuItem>
         )}
 

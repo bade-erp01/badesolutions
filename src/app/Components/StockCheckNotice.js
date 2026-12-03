@@ -47,7 +47,7 @@ export default function StockCheckNotice({ bill, onFixed }) {
   const redo = async () => {
     const issue = state?.issue;
     if (!issue) return;
-    const list = (issue.lines || []).map((l) => `<li>${escapeHtml(l.name)}: ${l.cartons} carton(s)${l.pieces ? `, ${l.pieces} piece(s)` : ""}</li>`).join("");
+    const list = (issue.lines || []).map((l) => `<li>${escapeHtml(l.name)}: ${escapeHtml(l.cartons)} carton(s)${l.pieces ? `, ${escapeHtml(l.pieces)} piece(s)` : ""}</li>`).join("");
     const go = await Swal.fire({
       icon: "question",
       title: issue.kind === "return" ? "Put the stock back?" : "Take the stock out?",
