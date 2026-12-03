@@ -37,7 +37,7 @@ export default function ServiceStatusPage() {
   }
   const overall = data ? STATUS[data.status] || STATUS.outage : null;
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       <div className="flex items-end justify-between gap-2">
         <div>
           <h1 className="text-2xl font-semibold">BADE service status</h1>
@@ -56,7 +56,12 @@ export default function ServiceStatusPage() {
               <p className="text-sm text-muted-foreground">{overall.banner}</p>
             </div>
           </div>
+          {/* wide screens: the parts on the left, uptime and incidents beside them */}
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
           <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Services</CardTitle>
+            </CardHeader>
             <CardContent className="divide-y p-0">
               {data.parts.map((p) => {
                 const s = STATUS[p.status] || STATUS.outage;
@@ -69,6 +74,7 @@ export default function ServiceStatusPage() {
               })}
             </CardContent>
           </Card>
+          <div className="space-y-6 min-w-0">
           <div className="grid gap-3 sm:grid-cols-2">
             <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Uptime, last 24 hours</p><p className="text-3xl font-semibold">{pct(data.uptime?.last24h)}</p></CardContent></Card>
             <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Uptime, last 7 days</p><p className="text-3xl font-semibold">{pct(data.uptime?.last7d)}</p></CardContent></Card>
@@ -88,6 +94,8 @@ export default function ServiceStatusPage() {
               ))}
             </CardContent>
           </Card>
+          </div>
+          </div>
         </>
       )}
     </div>
