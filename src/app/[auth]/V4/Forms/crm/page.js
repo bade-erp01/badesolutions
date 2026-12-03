@@ -28,6 +28,9 @@ const sanitizeObject = (obj) => {
   return obj;
 };
 
+// Spaces removed; a leading + kept (stored as 08031234567 or +2348031234567).
+const cleanPhone = (v) => String(v || "").replace(/\s+/g, "");
+
 export default function NewCustomerForm({ 
   userData, 
   businessData, 
@@ -69,8 +72,9 @@ export default function NewCustomerForm({
     if (!formData.Username || formData.Username.length < 2) {
       newErrors.Username = "Name is required and must be at least 2 characters.";
     }
-    if (!formData.phone || !/^\d{10,15}$/.test(formData.phone)) {
-      newErrors.phone = "Telephone is required and must be valid.";
+    // + and spaces allowed (e.g. +234 803 123 4567); 10 to 15 digits, as in the bulk customer upload
+    if (!formData.phone || !/^\+?\d{10,15}$/.test(cleanPhone(formData.phone))) {
+      newErrors.phone = "Enter 10 to 15 digits, e.g. 08031234567 or +234 803 123 4567.";
     }
     if (!formData.Email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(formData.Email)) {
       newErrors.Email = "Email is required and must be valid.";
@@ -94,7 +98,7 @@ export default function NewCustomerForm({
     try {
       plsWait('Submitting customer data...');
       
-      const response = await api.post("/api/Sales/Register-customer", formData);
+      const response = await api.post("/api/Sales/Register-customer", { ...formData, phone: cleanPhone(formData.phone) });
       if (!response.ok) {
         throw new Error(response.data?.message || response.error);
       }
@@ -177,7 +181,7 @@ export default function NewCustomerForm({
                     required
                     value={formData.phone || ""}
                     onChange={handleChange}
-                    placeholder="+234 080********"
+                    placeholder="08031234567 or +234 803 123 4567"
                     className={errors.phone ? "border-red-500 focus-visible:ring-red-500" : ""}
                   />
                   {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
