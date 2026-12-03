@@ -29,7 +29,7 @@ export default function EventsSettings({ settings, onSaved }) {
   };
 
   return (
-    <Card className="max-w-2xl">
+    <Card className="w-full">
       <CardHeader>
         <CardTitle>Events page</CardTitle>
         <CardDescription>Your published events are listed here, and people register for free tickets from it. Share the link on your website and social media.</CardDescription>
