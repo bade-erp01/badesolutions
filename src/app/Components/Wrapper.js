@@ -805,7 +805,7 @@ export function UserProfile({ user, biz }) {
         )}
 
         {/* Events & Ticketing app: managers and door staff */}
-        {hasApp(biz, "events") && (user.isAdmin || user.eventManager || user.eventCheckIn) && (
+        {hasApp(biz, "events") && (user.isAdmin || user.eventManager || user.eventCheckIn || user.isAccountant || user.isCFO) && (
           <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Events`)}>
             <Ticket className="mr-2 h-4 w-4" />
             Events

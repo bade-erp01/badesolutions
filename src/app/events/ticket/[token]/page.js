@@ -38,9 +38,10 @@ export default function TicketPage() {
           </div>
           <CardContent className="space-y-4 p-4 text-center sm:p-5">
             {cancelled
-              ? <div className="rounded-lg border-2 border-red-600 bg-red-50 p-6 text-red-900 dark:bg-red-950/40 dark:text-red-100"><p className="text-xl font-bold">Ticket cancelled</p><p className="text-sm">This ticket is no longer valid.</p></div>
+              ? <div className="rounded-lg border-2 border-red-600 bg-red-50 p-6 text-red-900 dark:bg-red-950/40 dark:text-red-100"><p className="text-xl font-bold">{ticket.cancelReason === "Reservation expired" ? "Reservation expired" : "Ticket cancelled"}</p><p className="text-sm">{ticket.cancelReason === "Reservation expired" ? "It wasn't paid in time, so the place was released." : "This ticket is no longer valid."}</p></div>
               : <img src={qr} alt={`QR code for ticket ${ticket.code}`} className="mx-auto aspect-square w-full max-w-64 [image-rendering:pixelated]" />}
             <p className="font-mono text-xl tracking-widest sm:text-2xl">{ticket.code}</p>
+            {!cancelled && ticket.payDue > 0 && <p className="rounded-md border border-amber-400 bg-amber-50 p-2 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">Reserved, not paid: pay at the venue before you go in.</p>}
             <div>
               <p className="break-words text-lg font-semibold">{ticket.name}</p>
               <p className="text-sm text-muted-foreground">{ticket.tierName}</p>

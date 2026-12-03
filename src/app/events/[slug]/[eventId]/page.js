@@ -32,6 +32,8 @@ export default function EventPublicDetail() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(null);
+  // a paid ticket: pay online now, or reserve and pay at the venue (when the event allows it)
+  const [payMode, setPayMode] = useState("online");
 
   useEffect(() => {
     api.get(`/api/events/b/${encodeURIComponent(slug)}/${encodeURIComponent(eventId)}`).then((r) => {
@@ -50,14 +52,30 @@ export default function EventPublicDetail() {
     setFormError("");
     if (!tier) return setFormError("Choose a ticket.");
     if (!holder.name.trim() || !holder.email.trim()) return setFormError("Your name and email address, please.");
+    if (tier.paid && !holder.phone.trim()) return setFormError("Your phone number, please.");
     if (!consent) return setFormError("Please agree to the organiser keeping your details for this event.");
     setBusy(true);
-    const r = await api.post(`/api/events/b/${encodeURIComponent(slug)}/${encodeURIComponent(eventId)}/register`, {
-      tierId, quantity: qty, holder, guests: guests.map((name) => ({ name })), consent: true, turnstileToken: human,
-    });
+    const body = { tierId, quantity: qty, holder, guests: guests.map((name) => ({ name })), consent: true, turnstileToken: human };
+    const base = `/api/events/b/${encodeURIComponent(slug)}/${encodeURIComponent(eventId)}`;
+    // reserve now, pay at the venue: the places are taken with no money (backend lib/events/sales.js reserve)
+    if (tier.paid && (payMode === "venue" || !tier.buyable) && tier.reservable) {
+      const r = await api.post(`${base}/reserve`, body);
+      setBusy(false);
+      if (!r.ok) { setFormError(r.data?.error || r.error || "The reservation couldn't be made. Please try again."); setHumanReset((n) => n + 1); return; }
+      setDone({ list: r.data.tickets, payDue: r.data.amount, payBy: r.data.payBy });
+      return;
+    }
+    // a paid ticket: the places are held while the buyer pays on Paystack (backend lib/events/sales.js)
+    if (tier.paid) {
+      const r = await api.post(`${base}/checkout`, body);
+      if (!r.ok || !r.data?.url) { setBusy(false); setFormError(r.data?.error || r.error || "The payment couldn't be started. Please try again."); setHumanReset((n) => n + 1); return; }
+      window.location.assign(r.data.url);
+      return;
+    }
+    const r = await api.post(`${base}/register`, body);
     setBusy(false);
     if (!r.ok) { setFormError(r.data?.error || r.error || "Registration failed. Please try again."); setHumanReset((n) => n + 1); return; }
-    setDone(r.data.tickets);
+    setDone({ list: r.data.tickets });
   };
 
   if (error) return <Shell><p className="py-20 text-center text-muted-foreground">{error}</p></Shell>;
@@ -81,9 +99,10 @@ export default function EventPublicDetail() {
       {done ? (
         <Card className="border-green-600">
           <CardContent className="space-y-3 p-6">
-            <p className="flex items-center gap-2 text-lg font-semibold"><CheckCircle2 className="h-6 w-6 text-green-600" />You&apos;re registered</p>
-            <p className="text-sm text-muted-foreground">Your ticket{done.length === 1 ? " is" : "s are"} on the way to {holder.email}. You can also open {done.length === 1 ? "it" : "them"} now:</p>
-            <ul className="space-y-2">{done.map((t) => <li key={t.code}><a href={t.url} className="block rounded-md border px-3 py-2.5 text-primary underline-offset-2 hover:underline">{t.name} · <span className="font-mono">{t.code}</span></a></li>)}</ul>
+            <p className="flex items-center gap-2 text-lg font-semibold"><CheckCircle2 className="h-6 w-6 text-green-600" />{done.payDue > 0 ? "You're booked" : "You're registered"}</p>
+            {done.payDue > 0 && <p className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">Reserved, not paid yet: pay <b>{naira(done.payDue)}</b> at the venue. Unpaid reservations are released{done.payBy ? ` at ${lagosWhen(done.payBy)}` : " after the start"}.</p>}
+            <p className="text-sm text-muted-foreground">Your ticket{done.list.length === 1 ? " is" : "s are"} on the way to {holder.email}. You can also open {done.list.length === 1 ? "it" : "them"} now:</p>
+            <ul className="space-y-2">{done.list.map((t) => <li key={t.code}><a href={t.url} className="block rounded-md border px-3 py-2.5 text-primary underline-offset-2 hover:underline">{t.name} · <span className="font-mono">{t.code}</span></a></li>)}</ul>
           </CardContent>
         </Card>
       ) : (
@@ -97,7 +116,7 @@ export default function EventPublicDetail() {
                   <span className="flex-1">
                     <span className="flex justify-between gap-2 font-medium"><span className="min-w-0 break-words">{t.name}</span><span className="shrink-0">{naira(t.price)}</span></span>
                     {t.description && <span className="block text-sm text-muted-foreground">{t.description}</span>}
-                    {t.soldOut ? <span className="block text-sm text-muted-foreground">Sold out</span> : t.paid ? <span className="block text-sm text-muted-foreground">Contact the organiser to buy this ticket.</span> : null}
+                    {t.soldOut ? <span className="block text-sm text-muted-foreground">Sold out</span> : t.paid && !t.buyable && !t.reservable ? <span className="block text-sm text-muted-foreground">Contact the organiser to buy this ticket.</span> : t.paid && !t.buyable ? <span className="block text-sm text-muted-foreground">Reserve now, pay at the venue.</span> : null}
                   </span>
                 </label>
               ))}
@@ -118,7 +137,7 @@ export default function EventPublicDetail() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1.5 sm:col-span-2"><Label>Your name *</Label><Input autoComplete="name" value={holder.name} onChange={(e) => setHolder((h) => ({ ...h, name: e.target.value }))} maxLength={120} required /></div>
                     <div className="space-y-1.5"><Label>Email *</Label><Input type="email" inputMode="email" autoComplete="email" value={holder.email} onChange={(e) => setHolder((h) => ({ ...h, email: e.target.value }))} maxLength={160} required /></div>
-                    <div className="space-y-1.5"><Label>Phone</Label><Input type="tel" inputMode="tel" autoComplete="tel" value={holder.phone} onChange={(e) => setHolder((h) => ({ ...h, phone: e.target.value }))} maxLength={30} /></div>
+                    <div className="space-y-1.5"><Label>Phone{tier?.paid ? " *" : ""}</Label><Input type="tel" inputMode="tel" autoComplete="tel" value={holder.phone} onChange={(e) => setHolder((h) => ({ ...h, phone: e.target.value }))} maxLength={30} /></div>
                   </div>
                   {guests.map((g, i) => (
                     <div key={i} className="space-y-1.5"><Label>Guest {i + 1} name</Label><Input value={g} onChange={(e) => setGuests((l) => l.map((x, n) => (n === i ? e.target.value : x)))} maxLength={120} placeholder="Optional" /></div>
@@ -127,9 +146,21 @@ export default function EventPublicDetail() {
                     <Checkbox checked={consent} onCheckedChange={(v) => setConsent(v === true)} className="mt-0.5" />
                     <span>{business.name} may keep my details to manage this event and send me my tickets.</span>
                   </label>
+                  {tier?.paid && tier.buyable && tier.reservable && (
+                    <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="How to pay">
+                      {[["online", "Pay online now", "Card, transfer or USSD with Paystack"], ["venue", "Reserve, pay at the venue", "Cash, transfer or card at the door"]].map(([k, label, hint]) => (
+                        <label key={k} className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-md border p-3 text-sm ${payMode === k ? "border-primary ring-1 ring-primary" : ""}`}>
+                          <input type="radio" name="paymode" className="mt-0.5 h-5 w-5 shrink-0" checked={payMode === k} onChange={() => setPayMode(k)} />
+                          <span><span className="block font-medium">{label}</span><span className="block text-xs text-muted-foreground">{hint}</span></span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
                   {TURNSTILE_SITE_KEY && <Turnstile onToken={setHuman} resetKey={humanReset} />}
                   {formError && <p className="text-sm text-destructive">{formError}</p>}
-                  <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Register{qty > 1 ? ` ${qty} people` : ""}</Button>
+                  <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}{tier?.paid ? ((payMode === "venue" || !tier.buyable) && tier.reservable ? `Reserve · pay ${naira(tier.price * qty)} at the venue` : `Pay ${naira(tier.price * qty)}`) : `Register${qty > 1 ? ` ${qty} people` : ""}`}</Button>
+                  {tier?.paid && event.refundPolicy && <p className="text-center text-xs text-muted-foreground">Refunds: {event.refundPolicy}</p>}
+                  {tier?.paid && tier.buyable && !(payMode === "venue" && tier.reservable) && <p className="text-center text-xs text-muted-foreground">You&apos;ll pay securely with Paystack. Your {qty > 1 ? "places are" : "place is"} held for 15 minutes while you pay; your tickets arrive by email once it&apos;s done.</p>}
                 </form>
               )}
           </CardContent>

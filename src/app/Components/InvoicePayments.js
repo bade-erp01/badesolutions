@@ -22,7 +22,7 @@ export const billPaymentsFetcher = async (url) => {
   return r.data;
 };
 
-export const CHANNEL_LABELS = { erp: "Recorded in BADE", paylink: "Payment link", subscription: "Subscription", contract: "Contract", pos: "POS", store: "Online store" };
+export const CHANNEL_LABELS = { erp: "Recorded in BADE", paylink: "Payment link", subscription: "Subscription", contract: "Contract", pos: "POS", event: "Event tickets", store: "Online store" };
 export const METHOD_LABELS = { cash: "Cash", transfer: "Transfer", card: "Card", paystack: "Paystack" };
 const STATUS = {
   posted: { label: "Posted", className: "bg-emerald-100 text-emerald-800 border-emerald-200" },

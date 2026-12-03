@@ -19,16 +19,17 @@ import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
 import EventEditor from "./EventEditor";
 import IssueDialog from "./IssueDialog";
 import CheckIn from "./CheckIn";
+import OrdersPanel from "./OrdersPanel";
 import { EVENT_STATUS, downloadFromApi, lagosWhen, naira } from "./shared";
 
 const FILTERS = [["", "All"], ["out", "Not in yet"], ["in", "Checked in"], ["cancelled", "Cancelled"]];
 const HOW = { registration: "Registered", complimentary: "Complimentary", sale: "Bought" };
 
-export default function EventDetail({ eventId, canManage, onBack, pageUrl }) {
+export default function EventDetail({ eventId, canManage, onBack, pageUrl, user }) {
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
-  const tab = search.get("tab") === "checkin" ? "checkin" : "attendees";
+  const tab = ["checkin", "orders"].includes(search.get("tab")) ? search.get("tab") : "attendees";
   const [ev, setEv] = useState(null);
   const [tickets, setTickets] = useState(null);
   const [error, setError] = useState("");
@@ -51,7 +52,7 @@ export default function EventDetail({ eventId, canManage, onBack, pageUrl }) {
   useEffect(() => { const t = setTimeout(loadTickets, 250); return () => clearTimeout(t); }, [loadTickets]);
   const refresh = () => { load(); loadTickets(); };
 
-  const setTab = (t) => router.replace(`${pathname}?event=${eventId}${t === "checkin" ? "&tab=checkin" : ""}`, { scroll: false });
+  const setTab = (t) => router.replace(`${pathname}?event=${eventId}${t !== "attendees" ? `&tab=${t}` : ""}`, { scroll: false });
 
   const changeStatus = async (next) => {
     let reason;
@@ -143,6 +144,7 @@ export default function EventDetail({ eventId, canManage, onBack, pageUrl }) {
         <TabsList>
           <TabsTrigger value="attendees">Attendees</TabsTrigger>
           <TabsTrigger value="checkin"><ScanLine className="mr-1 h-4 w-4" />Check-in</TabsTrigger>
+          {ev.tiers.some((t) => t.price > 0) && <TabsTrigger value="orders">Orders &amp; refunds</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="attendees" className="space-y-3">
@@ -182,10 +184,12 @@ export default function EventDetail({ eventId, canManage, onBack, pageUrl }) {
           )}
         </TabsContent>
 
+        <TabsContent value="orders"><OrdersPanel eventId={eventId} isAdmin={Boolean(user && user.isAdmin)} onChange={refresh} /></TabsContent>
+
         <TabsContent value="checkin">
           {ev.status === "draft" ? <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Publish the event to start checking people in.</CardContent></Card>
             : ev.status === "cancelled" ? <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">This event is cancelled.</CardContent></Card>
-            : <CheckIn eventId={eventId} issued={ev.issued} checkedIn={ev.checkedIn} onChange={load} />}
+            : <CheckIn eventId={eventId} issued={ev.issued} checkedIn={ev.checkedIn} onChange={load} event={ev} />}
         </TabsContent>
       </Tabs>
 
