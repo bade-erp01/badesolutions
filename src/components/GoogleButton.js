@@ -60,6 +60,9 @@ export default function GoogleButton({ apiUrl, text = "signin_with", onCredentia
         if (cancelled || !box.current) return;
         window.google.accounts.id.initialize({
           client_id: clientId,
+          // Google's own wording ("Sign up as …" vs "Sign in as …" on the button that shows the
+          // signed-in Google account): a sign-up page says it's one
+          context: text === "signup_with" ? "signup" : "signin",
           callback: (resp) => resp?.credential && cb.current?.(resp.credential),
           ux_mode: "popup",
           auto_select: false,
