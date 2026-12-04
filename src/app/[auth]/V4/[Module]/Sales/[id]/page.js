@@ -18,6 +18,7 @@ import {
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import api from "@/lib/api";
+import CustomerCancelBanner from "./CustomerCancelBanner";
 import { hasActiveAddOn } from "@/lib/addons";
 import moment from "moment";
 import { useRouter, useParams } from "next/navigation";
@@ -1904,6 +1905,9 @@ const generatePdf = async (business, customer, bill) => {
             <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm text-red-950 dark:text-red-100">{cancellationReason}</p>
           </section>
         )}
+
+        {/* an online-store customer cancelled this order or asked to (decline here; approve = cancel as usual) */}
+        <CustomerCancelBanner bill={Singlebill} onChange={setSinglebill} />
 
         {/* ========== COMPANY + CUSTOMER INFO ========== */}
         <div className="flex flex-col lg:flex-row justify-between gap-8 border-t border-b border-border py-6 sm:py-8 mb-6">
