@@ -43,7 +43,7 @@ window.location.href = payUrl;`;
 export const CREATE_OPTIONS = `import { createStore } from "@bade/store-sdk";
 
 const store = createStore({
-  storeId: "6a643267bbe0151693ef24e7",        // required: from BADE → Settings → Online store → Developers
+  storeId: "64f0a1b2c3d4e5f6a7b8c9d0",        // required: from BADE → Settings → Online store → Developers
   storage: "local",                           // "local" (browser default) | "memory" | your own adapter
   onSessionChange: (signedIn) => {            // optional: react to sign-in, sign-out, an ended session
     document.body.dataset.signedIn = String(signedIn);
@@ -83,8 +83,8 @@ export default async function Home() {
 
 export const STORE_INFO = `const info = await store.info();
 // {
-//   id: "6a6432…", name: "Okinsa Ideal Ltd", logo: "https://…",
-//   contact: { email: "hello@okinsa.ng", phone: "0803…", address: "12 Allen Ave, Ikeja, Lagos" },
+//   id: "64f0a1…", name: "Mama Nkechi Stores Ltd", logo: "https://…",
+//   contact: { email: "hello@example.com", phone: "0803…", address: "12 Allen Ave, Ikeja, Lagos" },
 //   currency: "NGN", priceList: "Web Price 1",
 //   paymentMethods: { signedIn: ["cod", "transfer", "paystack"], guest: ["transfer", "paystack"] },
 //   googleSignIn: true, googleClientId: "…apps.googleusercontent.com",
@@ -162,18 +162,18 @@ function productCard(p) {
 }`;
 
 export const PRODUCT_SHAPE = `{
-  "id": "6a66bb97c1…",
-  "name": "ASTRO ANTI DANDRUFF HAIR CREAM 50ML X 48",
-  "description": "Medicated hair cream…",
+  "id": "65b2c3d4e5…",
+  "name": "SHEA GLOW HAIR CREAM 250ML X 24",
+  "description": "Nourishing shea butter hair cream…",
   "category": "Hair care",
-  "image": "https://…/astro.jpg",
-  "images": ["https://…/astro.jpg", "https://…/astro-back.jpg"],
-  "piecesPerCarton": 48,
+  "image": "https://…/shea-glow.jpg",
+  "images": ["https://…/shea-glow.jpg", "https://…/shea-glow-back.jpg"],
+  "piecesPerCarton": 24,
   "price": {
     "available": true,       // sold online (it has a price on the store's price list)
-    "unit": 465.47,          // one piece at full price
-    "now": 418.92,           // one piece today, with the best automatic promotion
-    "discount": 46.55,       // unit − now
+    "unit": 2500,            // one piece at full price
+    "now": 2250,            // one piece today, with the best automatic promotion
+    "discount": 250,         // unit − now
     "percentOff": 10,
     "label": "December sale",
     "endsAt": "2026-12-31",
@@ -205,8 +205,8 @@ menu.innerHTML = categories
 
 export const QUOTE = `const quote = await store.quote({
   items: [
-    { productId: "6a66bb97c1…", quantity: 12 },
-    { productId: "6a66bc0144…", quantity: 3 },
+    { productId: "65b2c3d4e5…", quantity: 12 },
+    { productId: "65b2c3d4f6…", quantity: 3 },
   ],
   coupon: "DEC10",               // optional
   deliveryOptionId: "65f1…",     // optional: from store.deliveryOptions()
@@ -214,9 +214,9 @@ export const QUOTE = `const quote = await store.quote({
 
 export const QUOTE_SHAPE = `{
   "lines": [
-    { "productId": "6a66bb97c1…", "name": "ASTRO HAIR CREAM", "available": true, "quantity": 12,
-      "unit": 465.47, "discountEach": 46.55, "price": 418.92, "lineTotal": 5027.04,
-      "discount": 558.6, "promo": "December sale", "inStock": true }
+    { "productId": "65b2c3d4e5…", "name": "SHEA GLOW HAIR CREAM", "available": true, "quantity": 12,
+      "unit": 2500, "discountEach": 250, "price": 2250, "lineTotal": 27000,
+      "discount": 3000, "promo": "December sale", "inStock": true }
   ],
   "subTotal": 7700,
   "discount": 1100,              // promotions + coupon
@@ -481,7 +481,7 @@ const again = await store.orders.get(orderId, { returnUrl: "https://shop.example
 payButton.href = again.payUrl;`;
 
 export const ORDER_SHAPE = `{
-  "id": "6b0a…",
+  "id": "65c3…",
   "reference": null,          // the business's reference, once it has given one
   "status": "confirmed",        // awaiting_payment | received | confirmed | invoiced | cancelled
   "placedAt": "2026-12-04T10:15:00.000Z",
