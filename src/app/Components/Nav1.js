@@ -112,6 +112,7 @@ export default function Nav1({ page, user, business, IconArray }) {
     { href: "/Pricing", label: "Pricing" },
     { href: "/Careers", label: "Careers" },
     { href: "/About_Us", label: "About Us" },
+    { href: "/developers", label: "Developers" },
   ];
 
   return (

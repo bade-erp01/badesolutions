@@ -333,7 +333,7 @@ export default function DevelopersPage() {
       <main className="flex-1">
         {/* HERO */}
         <section className="border-b border-zinc-200 bg-zinc-50">
-          <div className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+          <div className="w-full px-4 py-14 sm:px-8 sm:py-20 lg:px-12">
             <div className="flex flex-wrap items-center gap-2">
               <Badge>Developers</Badge>
               <Badge variant="outline">Preview · 1.0 coming soon</Badge>
@@ -356,7 +356,7 @@ export default function DevelopersPage() {
           </div>
         </section>
 
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <div className="grid w-full gap-10 px-4 py-12 sm:px-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-12">
           {/* CONTENTS */}
           <nav aria-label="On this page" className="hidden lg:block">
             <div className="sticky top-24">
