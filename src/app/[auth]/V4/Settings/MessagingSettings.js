@@ -11,6 +11,8 @@
 //   PUT    /api/messaging/settings   { apiKey, senderId, channel, whatsapp, baseUrl }   checked with Termii, then saved
 //   DELETE /api/messaging/settings   disconnect
 //   POST   /api/messaging/test       { to, channel: "sms" | "whatsapp" }
+//   GET    /api/messaging/history    ?limit=  recent messages and what happened to them (lib/messaging/log.js;
+//                                    Termii delivery reports update BADE's-account messages and refund undelivered ones)
 
 import { useEffect, useState } from "react";
 import { Loader2, MessageSquare } from "lucide-react";
@@ -256,7 +258,92 @@ export default function MessagingSettings({ isAdmin }) {
             </div>
           </form>
         )}
+
+        {state && !editing && (state.connected || state.bade?.available) && <MessageHistory />}
       </div>
+    </div>
+  );
+}
+
+const STATUS = {
+  sent: ["Sent", "secondary"],
+  delivered: ["Delivered", "default"],
+  rejected: ["Rejected", "destructive"],
+  dnd: ["Blocked (DND)", "destructive"],
+  failed: ["Failed", "destructive"],
+  expired: ["Expired", "destructive"],
+  not_sent: ["Not sent", "destructive"],
+};
+const when = (d) => (d ? new Date(d).toLocaleString("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+
+/* ---------- the last messages sent and what happened to each ---------- */
+function MessageHistory() {
+  const [rows, setRows] = useState(null);
+  const [problem, setProblem] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    const r = await api.get("/api/messaging/history?limit=20");
+    setLoading(false);
+    if (!r.ok) return setProblem(r.error || "Could not load the recent messages");
+    setProblem("");
+    setRows(r.data?.data || []);
+  };
+  useEffect(() => {
+    load();
+  }, []);
+
+  return (
+    <div className="space-y-2 border-t pt-4">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-medium">Recent messages</p>
+        <Button type="button" size="sm" variant="ghost" disabled={loading} onClick={load}>
+          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Refresh
+        </Button>
+      </div>
+      {problem && <p className="text-sm text-red-600">{problem}</p>}
+      {rows && rows.length === 0 && <p className="text-sm text-muted-foreground">No messages yet.</p>}
+      {rows && rows.length > 0 && (
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full min-w-[32rem] text-left text-sm">
+            <thead className="bg-muted/50 text-xs text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 font-medium">When</th>
+                <th className="px-3 py-2 font-medium">To</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2 text-right font-medium">Cost</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {rows.map((m) => {
+                const [label, variant] = STATUS[m.status] || [m.status, "outline"];
+                return (
+                  <tr key={m.id}>
+                    <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{when(m.createdAt)}</td>
+                    <td className="whitespace-nowrap px-3 py-2">
+                      {m.to}
+                      {m.kind === "whatsapp" && <span className="ml-1 text-xs text-muted-foreground">WhatsApp</span>}
+                    </td>
+                    <td className="px-3 py-2">
+                      <Badge variant={variant}>{label}</Badge>
+                      {m.error && <span className="ml-2 text-xs text-muted-foreground">{m.error}</span>}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2 text-right">
+                      {m.via === "bade" ? (m.refunded ? <span className="text-muted-foreground line-through">{naira(m.cost)}</span> : naira(m.cost)) : "—"}
+                      {m.refunded && <span className="ml-1 text-xs text-green-700">refunded</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-xs text-muted-foreground">
+        Messages on BADE&apos;s account update when the network reports back; if one isn&apos;t delivered, its cost goes back to your credit.
+        Messages on your own Termii account show as Sent: check delivery in your Termii dashboard. Kept for 90 days.
+      </p>
     </div>
   );
 }
