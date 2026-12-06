@@ -26,6 +26,7 @@ import {
 } from "../../../../../../../../../Functions/Mics";
 import backendApi from "@/lib/api";
 import PaystackPayouts from "./PaystackPayouts";
+import SplitPayslips from "./SplitPayslips";
 
 import {
   Table,
@@ -499,11 +500,14 @@ export default function PayrollPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard title="Employees" value={entries.length} icon={Users} />
         <KpiCard title="Gross pay" value={naira(totals.gross)} icon={Wallet} />
-        <KpiCard title="Deductions (pension, PAYE, other)" value={naira(totals.deductions)} icon={Receipt} />
-        <KpiCard title="Net payable" value={naira(totals.net)} icon={TrendingUp} accent="text-emerald-600" />
+        <KpiCard title={Number(payroll.version) === 2 ? `Pension (${payroll.pensionRate}%)` : "Deductions (pension, PAYE, other)"} value={naira(totals.deductions)} icon={Receipt} />
+        <KpiCard title={Number(payroll.version) === 2 ? "Take-home (paid by Paystack)" : "Net payable"} value={naira(totals.net)} icon={TrendingUp} accent="text-emerald-600" />
       </div>
 
-      {/* Payslips */}
+      {/* Payslips: by salary splits (version 2), or the older fixed fields */}
+      {Number(payroll.version) === 2 ? (
+        <SplitPayslips payroll={payroll} perms={perms} isPending={isPending} onChanged={load} onRemove={(e) => setDeleteSlip(e)} busy={busy} />
+      ) : (
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-lg">Payslips</CardTitle>
@@ -605,6 +609,7 @@ export default function PayrollPage() {
           )}
         </CardContent>
       </Card>
+      )}
 
       {/* Edit payslip */}
       <Dialog open={Boolean(editSlip)} onOpenChange={(o) => !o && setEditSlip(null)}>

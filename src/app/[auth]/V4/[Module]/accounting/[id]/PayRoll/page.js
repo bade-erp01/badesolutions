@@ -14,6 +14,7 @@ import {
   Loader2,
   Plus,
   Search,
+  X,
   Calendar as CalendarIcon,
 } from "lucide-react";
 
@@ -101,7 +102,22 @@ export default function PayrollDashboard() {
   const [statusFilter, setStatusFilter] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState({ title: "", date: new Date(), description: "" });
+  // how each staff member's Net salary is split, and the pension % (backend lib/payroll/structure.js);
+  // the last splits used are remembered on this device for next month
+  const SPLITS_KEY = "bade-payroll-splits";
+  const defaultSplits = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SPLITS_KEY) || "null");
+      if (Array.isArray(saved) && saved.length) return saved.map((s) => ({ name: String(s.name || ""), percent: String(s.percent ?? "") }));
+    } catch {}
+    return [{ name: "Basic", percent: "50" }, { name: "Housing", percent: "20" }, { name: "Transport", percent: "30" }];
+  };
+  const [form, setForm] = useState({ title: "", date: new Date(), description: "", splits: [], pensionRate: "", autoEmail: true });
+  useEffect(() => { setForm((f) => (f.splits.length ? f : { ...f, splits: defaultSplits() })); }, []);
+  const splitTotal = Math.round(form.splits.reduce((s, x) => s + (Number(x.percent) || 0), 0) * 100) / 100;
+  const splitsOk = form.splits.length > 0 && form.splits.every((x) => x.name.trim() && Number(x.percent) > 0) && Math.abs(splitTotal - 100) < 0.001;
+  const pensionOk = form.pensionRate !== "" && Number(form.pensionRate) >= 0 && Number(form.pensionRate) <= 100;
+  const setSplit = (i, patch) => setForm((f) => ({ ...f, splits: f.splits.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
 
   const me = user?.user?.user || {};
   const canCreate = Boolean(me.isHRM || me.isAdmin);
@@ -122,7 +138,9 @@ export default function PayrollDashboard() {
     if (user?.user) load();
   }, [user, load]);
 
-  const detailHref = (id) => `/${params.auth}/V4/${params.Module}/${params.Module}/PayRoll/PayRoll/${id}`;
+  // opened from Accounting (/V4/accounting/...) or from the HR app (/V4/Payroll)
+  const detailHref = (id) =>
+    params.Module ? `/${params.auth}/V4/${params.Module}/${params.Module}/PayRoll/PayRoll/${id}` : `/${params.auth}/V4/Payroll/${id}`;
 
   const rows = useMemo(() => {
     const list = data?.data || [];
@@ -136,23 +154,29 @@ export default function PayrollDashboard() {
 
   const createPayroll = async (e) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.date) return;
+    if (!form.title.trim() || !form.date || !splitsOk || !pensionOk) return;
     setCreating(true);
     try {
+      const splits = form.splits.map((x) => ({ name: x.name.trim(), percent: Number(x.percent) }));
       const res = await api.post(`/api/PayRoll`, {
           data: {
             title: form.title.trim(),
             date: format(form.date, "yyyy-MM-dd"),
             description: form.description.trim(),
+            splits,
+            pensionRate: Number(form.pensionRate),
+            autoEmailPayslips: form.autoEmail,
           },
         }, {
         headers: { "idempotency-key": `payroll-create-${crypto.randomUUID()}` },
       });
       const body = res.data || {};
       if (!res.ok) throw new Error(body.error || "Failed to create payroll");
-      SuccessToast("Payroll created with a payslip for every active employee");
+      try { localStorage.setItem(SPLITS_KEY, JSON.stringify(splits)); } catch {}
+      const skipped = body.skippedNoSalary || [];
+      SuccessToast(`Payroll created for ${body.staff} staff${skipped.length ? `. Left off (no Net salary on their record): ${skipped.slice(0, 5).join(", ")}${skipped.length > 5 ? "…" : ""}` : ""}`);
       setCreateOpen(false);
-      setForm({ title: "", date: new Date(), description: "" });
+      setForm({ title: "", date: new Date(), description: "", splits: defaultSplits(), pensionRate: "", autoEmail: true });
       router.push(detailHref(body._id)); // backend returns the id already encrypted
     } catch (err) {
       ErrorMessage(err.message || "Failed to create payroll. Please try again.");
@@ -301,11 +325,11 @@ export default function PayrollDashboard() {
 
       {/* Create payroll */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>New payroll</DialogTitle>
             <DialogDescription>
-              A payslip is created for every active employee from their salary record. You can adjust bonuses and deductions before it is paid.
+              Each active staff member&apos;s Net salary (from their record) is split as you set below, and the pension comes out of it. Paystack pays what is left.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={createPayroll} className="space-y-5">
@@ -336,6 +360,47 @@ export default function PayrollDashboard() {
                 </PopoverContent>
               </Popover>
             </div>
+            {/* salary splits */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>How the salary is split <span className="text-red-500">*</span></Label>
+                <span className={cn("text-xs font-medium", Math.abs(splitTotal - 100) < 0.001 ? "text-emerald-700" : "text-red-600")}>{splitTotal}% of 100%</span>
+              </div>
+              <div className="space-y-2">
+                {form.splits.map((x, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <Input aria-label={`Split ${i + 1} name`} placeholder="e.g. Basic" value={x.name} maxLength={40} onChange={(e) => setSplit(i, { name: e.target.value })} className="text-base sm:text-sm" />
+                    <div className="relative w-28 shrink-0">
+                      <Input aria-label={`Split ${i + 1} %`} type="number" inputMode="decimal" min="0" max="100" step="0.01" value={x.percent} onChange={(e) => setSplit(i, { percent: e.target.value })} className="pr-7 text-right text-base sm:text-sm" />
+                      <span className="pointer-events-none absolute right-2.5 top-2.5 text-xs text-muted-foreground">%</span>
+                    </div>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Remove this split" disabled={form.splits.length <= 1} onClick={() => setForm((f) => ({ ...f, splits: f.splits.filter((_, j) => j !== i) }))}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+              <Button type="button" variant="outline" size="sm" disabled={form.splits.length >= 15} onClick={() => setForm((f) => ({ ...f, splits: [...f.splits, { name: "", percent: "" }] }))}>
+                <Plus className="mr-1 h-4 w-4" /> Add a split
+              </Button>
+              <p className="text-xs text-muted-foreground">The splits must add up to 100%. They show on every payslip, e.g. Basic 50% of a ₦100,000 salary = ₦50,000.</p>
+            </div>
+            {/* pension */}
+            <div className="space-y-2">
+              <Label htmlFor="pensionRate">Pension deduction <span className="text-red-500">*</span></Label>
+              <div className="relative w-40">
+                <Input id="pensionRate" type="number" inputMode="decimal" min="0" max="100" step="0.01" placeholder="e.g. 8" value={form.pensionRate} onChange={(e) => setForm({ ...form, pensionRate: e.target.value })} required className="pr-7 text-base sm:text-sm" />
+                <span className="pointer-events-none absolute right-2.5 top-2.5 text-xs text-muted-foreground">%</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                A % of each salary, taken out before Paystack pays. Enter 0 if there is none.
+                {pensionOk && Number(form.pensionRate) > 0 ? ` On ₦100,000: pension ₦${(1000 * Number(form.pensionRate)).toLocaleString("en-NG")}, take-home ₦${(100000 - 1000 * Number(form.pensionRate)).toLocaleString("en-NG")}.` : ""}
+              </p>
+            </div>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={form.autoEmail} onChange={(e) => setForm({ ...form, autoEmail: e.target.checked })} className="mt-1" />
+              <span>Email every staff member their payslip when this payroll is paid. <span className="text-muted-foreground">(You can also send them any time from the payroll.)</span></span>
+            </label>
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
               <Textarea
@@ -350,7 +415,7 @@ export default function PayrollDashboard() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={creating}>Cancel</Button>
-              <Button type="submit" disabled={creating || !form.title.trim() || !form.date} className="bg-emerald-600 text-white hover:bg-emerald-700">
+              <Button type="submit" disabled={creating || !form.title.trim() || !form.date || !splitsOk || !pensionOk} className="bg-emerald-600 text-white hover:bg-emerald-700">
                 {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Create payroll
               </Button>
             </DialogFooter>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import Nav1 from "./Components/Nav1";
 import Footer from "@/app/Components/Footer1";
-import Autoplay from "embla-carousel-autoplay";
 
 // shadcn
 import {
@@ -54,7 +53,7 @@ const FAQS = [
   },
   {
     q: "Is B.A.D.E built for businesses in Nigeria?",
-    a: "Yes. B.A.D.E is built for Nigerian and African businesses, with naira pricing, Paystack payments and NRS e-invoicing integration for taxpayer reporting.",
+    a: "Yes. B.A.D.E is built for Nigerian and African businesses, with naira pricing and Paystack payments.",
   },
   {
     q: "Which businesses use B.A.D.E?",
@@ -90,27 +89,9 @@ export default function LandingPage() {
           one cloud ERP built for businesses in Nigeria, whatever your sector.
         </p>
 
-        <div className="mt-5 inline-flex max-w-full items-center gap-3 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900">
-          <Image
-            src="/nrs-e-invoicing-logo.png"
-            alt="Nigeria Revenue Service"
-            width={90}
-            height={38}
-            className="h-9 w-auto shrink-0 object-contain"
-          />
-
-          <span>
-            NRS e-invoicing integration for taxpayer reporting
-          </span>
-        </div>
-
         <div className="mt-8 flex justify-center gap-4 flex-wrap">
           <Button asChild size="lg" className="rounded-xl">
-            <Link href="/Pricing">Create Account</Link>
-          </Button>
-
-          <Button asChild size="lg" variant="outline" className="rounded-xl">
-            <Link href="/Careers">Careers</Link>
+            <Link href="/get-started">Get Started Now</Link>
           </Button>
         </div>
       </section>
@@ -353,122 +334,69 @@ export default function LandingPage() {
   );
 }
 
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-} from "@/components/ui/carousel";
+// Businesses using BADE: a slowly moving logo wall (globals.css .bade-marquee; it stands still
+// for people who prefer less motion), then what they get from it.
+const LOGOS = [
+  { src: "/logo.jpg", name: "A business using B.A.D.E" },
+  { src: "/logo2.jpg", name: "A business using B.A.D.E" },
+  { src: "/logo3.jpg", name: "A business using B.A.D.E" },
+  { src: "/WhatsApp Image 2025-03-12 at 09.55.20_dfbb45cd.jpg", name: "A business using B.A.D.E" },
+  { src: "/logo.webp", name: "A business using B.A.D.E" },
+  { src: "https://res.cloudinary.com/dgiajxtvn/image/upload/v1785151551/qc6dc_hyndll.jpg", name: "A business using B.A.D.E" },
+  { src: "/clients/launaps.jpg", name: "Launaps" },
+];
 
-const logos = [
-  "/logo.jpg",
-  "/logo2.jpg",
-  "/logo3.jpg",
-  "/WhatsApp Image 2025-03-12 at 09.55.20_dfbb45cd.jpg",
-  "/logo.webp",
-  "https://res.cloudinary.com/dgiajxtvn/image/upload/v1785151551/qc6dc_hyndll.jpg"
+const REASONS = [
+  { title: "One system", body: "Sales, stock, HR, payroll, accounting and payments in one place, not ten spreadsheets." },
+  { title: "Grows with you", body: "Start with what you need today and add teams, branches and apps as you grow." },
+  { title: "Your data is safe", body: "Cloud hosted with controlled access, audit logs and daily backups." },
 ];
 
 export function TrustedBusinessesSection() {
+  // two copies side by side, so the row loops without a gap
+  const row = [...LOGOS, ...LOGOS];
   return (
-    <section className="bg-zinc-50 py-12 sm:py-20">
-      <div className="max-w-6xl mx-auto px-4">
-        {/* Heading */}
-        <div className="text-center">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight">
-            Trusted by growing businesses
-          </h2>
+    <section aria-labelledby="trusted-heading" className="bg-zinc-50 py-14 sm:py-20">
+      <div className="mx-auto max-w-6xl px-4 text-center">
+        <p className="text-sm font-medium uppercase tracking-wider text-emerald-700">Organizations using BADE</p>
+        <h2 id="trusted-heading" className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl">
+          Trusted by growing businesses
+        </h2>
+        <p className="mx-auto mt-4 max-w-2xl text-zinc-500">
+          Retailers, distributors, logistics companies and service businesses run their day on BADE.
+        </p>
+      </div>
 
-          <p className="mt-4 text-zinc-500 max-w-2xl mx-auto">
-            Businesses across retail, logistics, distribution, and operations
-            trust BADE to manage daily workflows efficiently.
-          </p>
-        </div>
+      <div className="relative mt-10 overflow-hidden" aria-label="Logos of businesses using BADE">
+        {/* soft edges */}
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-zinc-50 to-transparent sm:w-32" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-zinc-50 to-transparent sm:w-32" />
+        <ul className="bade-marquee flex w-max gap-6 px-6">
+          {row.map((logo, i) => (
+            <li
+              key={`${logo.src}-${i}`}
+              aria-hidden={i >= LOGOS.length ? "true" : undefined}
+              className={`flex h-24 w-44 shrink-0 items-center justify-center rounded-2xl border border-zinc-200 bg-white px-6 shadow-sm ${i >= LOGOS.length ? "bade-marquee-copy" : ""}`}
+            >
+              <Image
+                src={logo.src}
+                alt={i < LOGOS.length ? logo.name : ""}
+                width={140}
+                height={64}
+                className="max-h-16 w-auto object-contain grayscale transition duration-300 hover:grayscale-0"
+              />
+            </li>
+          ))}
+        </ul>
+      </div>
 
-        {/* Main Layout */}
-        <div className="mt-10 sm:mt-14 grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* LOGO CAROUSEL */}
-          <Card className="lg:col-span-2 min-w-0 rounded-3xl border border-zinc-200 shadow-sm overflow-hidden bg-white">
-            <CardHeader>
-              <CardTitle>Organizations using BADE</CardTitle>
-
-              <CardDescription>
-                Enterprise software infrastructure built for modern operations.
-              </CardDescription>
-            </CardHeader>
-
-            <CardContent>
-              <Carousel
-                plugins={[
-                  Autoplay({
-                    delay: 4500,
-                  }),
-                ]}
-                opts={{
-                  align: "start",
-                  loop: true,
-                }}
-                className="w-full"
-              >
-                <CarouselContent>
-                  {logos.map((logo, index) => (
-                    <CarouselItem
-                      key={index}
-                      className="basis-1/2 md:basis-1/3 lg:basis-1/4"
-                    >
-                      <div className="p-2">
-                        <div className="h-32 rounded-2xl border border-zinc-200 bg-white hover:shadow-md transition flex items-center justify-center">
-                          <Image
-                            src={logo}
-                            alt={`Logo of a business using B.A.D.E ERP (${index + 1})`}
-                            width={90}
-                            height={90}
-                            className="object-contain max-h-20 w-auto"
-                          />
-                        </div>
-                      </div>
-                    </CarouselItem>
-                  ))}
-                </CarouselContent>
-              </Carousel>
-            </CardContent>
-          </Card>
-
-          {/* SIDE INFO */}
-          <div className="space-y-6">
-            <Card className="rounded-3xl border border-zinc-200 shadow-sm">
-              <CardHeader>
-                <CardTitle>Centralized system</CardTitle>
-
-                <CardDescription>
-                  Manage finance, inventory, HR, procurement, and sales from one
-                  platform.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-
-            <Card className="rounded-3xl border border-zinc-200 shadow-sm">
-              <CardHeader>
-                <CardTitle>Scalable architecture</CardTitle>
-
-                <CardDescription>
-                  Built to support growing teams, multiple branches, and
-                  expanding operations.
-                </CardDescription>
-              </CardHeader>
-            </Card>
-
-            <Card className="rounded-3xl border border-zinc-200 shadow-sm">
-              <CardHeader>
-                <CardTitle>Secure infrastructure</CardTitle>
-
-                <CardDescription>
-                  Enterprise-grade cloud deployment with controlled access and
-                  protected data.
-                </CardDescription>
-              </CardHeader>
-            </Card>
+      <div className="mx-auto mt-12 grid max-w-6xl gap-4 px-4 sm:grid-cols-3">
+        {REASONS.map((r) => (
+          <div key={r.title} className="rounded-2xl border border-zinc-200 bg-white p-6 text-left shadow-sm">
+            <h3 className="font-semibold">{r.title}</h3>
+            <p className="mt-2 text-sm text-zinc-500">{r.body}</p>
           </div>
-        </div>
+        ))}
       </div>
     </section>
   );
