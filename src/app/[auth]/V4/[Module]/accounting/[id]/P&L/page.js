@@ -53,6 +53,7 @@ import {
 } from "@/components/ui/table";
 
 import api from "@/lib/api";
+import RunDay from "@/app/Components/Reports/RunDay";
 
 import { Badge } from "@/components/ui/badge";
 import moment from "moment";
@@ -425,7 +426,12 @@ export default function Page({ baseUrl, userData, data }) {
                 </div>
               )}
 
-              {(userData?.user?.isAdmin || userData?.user?.isCFO) && <IncomeTaxRate />}
+              {(userData?.user?.isAdmin || userData?.user?.isCFO) && (
+                <>
+                  <RunDay />
+                  <IncomeTaxRate />
+                </>
+              )}
 
               <Table>
                 <TableHeader>

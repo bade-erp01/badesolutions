@@ -4,7 +4,7 @@
 // Cards are dragged between columns (mouse, touch or keyboard); a move shows at once and is put
 // back if the server refuses it (e.g. a customer who has already been billed can't go back to a
 // lead stage). A lead's first invoice, POS sale, payment or debit/credit note moves it to
-// Customer by itself. Leads that won't buy are marked lost (with a reason) and can be reopened.
+// Customer by itself. Admins can rename the stages (only the names shown change). Leads that won't buy are marked lost (with a reason) and can be reopened.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -20,7 +20,7 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { Loader2, Phone, Search, UserRound, XCircle, RotateCcw, GripVertical } from "lucide-react";
+import { Loader2, Phone, Search, UserRound, XCircle, RotateCcw, GripVertical, Pencil } from "lucide-react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { Encrypt, ErrorMessage, SuccessToast } from "../../../../../../Functions/Mics";
 
 const STAGES = ["Lead", "Contacted", "Qualified", "Customer"];
+const OWN_NAMES = Object.fromEntries(STAGES.map((s) => [s, s]));
 const STAGE_STYLE = {
   Lead: "border-t-slate-400",
   Contacted: "border-t-sky-500",
@@ -51,6 +52,9 @@ export default function PipelineBoard({ users = [], user }) {
   const [dragging, setDragging] = useState(null);
   const [loadingMore, setLoadingMore] = useState("");
   const [lostFor, setLostFor] = useState(null);
+  const [names, setNames] = useState(OWN_NAMES); // what the business calls the stages
+  const [canRename, setCanRename] = useState(false);
+  const [renaming, setRenaming] = useState(false);
 
   const qs = useMemo(() => {
     const p = new URLSearchParams();
@@ -68,6 +72,8 @@ export default function PipelineBoard({ users = [], user }) {
       return;
     }
     setColumns(r.data.columns);
+    setNames({ ...OWN_NAMES, ...r.data.names });
+    setCanRename(r.data.canRename === true);
   }, [qs, showLost]);
 
   useEffect(() => {
@@ -165,6 +171,12 @@ export default function PipelineBoard({ users = [], user }) {
           <XCircle className="mr-1 h-4 w-4" />
           {showLost ? "Back to the board" : "Lost leads"}
         </Button>
+        {canRename && !showLost && (
+          <Button variant="outline" size="sm" onClick={() => setRenaming(true)}>
+            <Pencil className="mr-1 h-4 w-4" />
+            Rename stages
+          </Button>
+        )}
       </div>
 
       {!columns ? (
@@ -172,7 +184,7 @@ export default function PipelineBoard({ users = [], user }) {
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
       ) : showLost ? (
-        <LostList columns={columns} onReopen={reopen} href={customerHref} />
+        <LostList columns={columns} names={names} onReopen={reopen} href={customerHref} />
       ) : (
         <DndContext sensors={sensors} onDragStart={({ active }) => setDragging(active.id)} onDragCancel={() => setDragging(null)} onDragEnd={onDragEnd}>
           <div className="grid grid-flow-col auto-cols-[minmax(260px,1fr)] gap-3 overflow-x-auto pb-2">
@@ -180,6 +192,7 @@ export default function PipelineBoard({ users = [], user }) {
               <Column
                 key={stage}
                 stage={stage}
+                name={names[stage]}
                 col={columns[stage]}
                 onMore={() => loadMore(stage)}
                 loadingMore={loadingMore === stage}
@@ -192,6 +205,15 @@ export default function PipelineBoard({ users = [], user }) {
         </DndContext>
       )}
 
+      <RenameDialog
+        open={renaming}
+        names={names}
+        onClose={() => setRenaming(false)}
+        onDone={(saved) => {
+          setNames(saved);
+          setRenaming(false);
+        }}
+      />
       <LostDialog
         card={lostFor}
         onClose={() => setLostFor(null)}
@@ -204,17 +226,17 @@ export default function PipelineBoard({ users = [], user }) {
   );
 }
 
-function Column({ stage, col, onMore, loadingMore, href, onLost }) {
+function Column({ stage, name, col, onMore, loadingMore, href, onLost }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage });
   const cards = col?.cards || [];
   return (
     <section
       ref={setNodeRef}
-      aria-label={`${stage} column`}
+      aria-label={`${name} column`}
       className={cn("flex min-h-[60vh] flex-col rounded-lg border border-t-4 bg-muted/30 p-2 transition-colors", STAGE_STYLE[stage], isOver && "bg-primary/5 ring-2 ring-primary/40")}
     >
       <header className="mb-2 flex items-center justify-between px-1">
-        <h3 className="text-sm font-semibold">{stage}</h3>
+        <h3 className="truncate text-sm font-semibold">{name}</h3>
         <Badge variant="secondary">{col?.count ?? cards.length}</Badge>
       </header>
       <div className="flex flex-1 flex-col gap-2">
@@ -282,7 +304,7 @@ function Card({ card, href, onLost, handle, overlay }) {
   );
 }
 
-function LostList({ columns, onReopen, href }) {
+function LostList({ columns, names, onReopen, href }) {
   const all = STAGES.flatMap((s) => (columns[s]?.cards || []).map((c) => ({ ...c, stage: s })));
   if (!all.length) return <p className="py-12 text-center text-sm text-muted-foreground">No lost leads.</p>;
   return (
@@ -294,7 +316,7 @@ function LostList({ columns, onReopen, href }) {
               {c.Username}
             </Link>
             <p className="text-xs text-muted-foreground">
-              Lost at {c.stage} · {c.lost?.reason} {c.lost?.by ? `· by ${c.lost.by}` : ""}
+              Lost at {names[c.stage]} · {c.lost?.reason} {c.lost?.by ? `· by ${c.lost.by}` : ""}
             </p>
           </div>
           <Button size="sm" variant="outline" onClick={() => onReopen(c)}>
@@ -304,6 +326,52 @@ function LostList({ columns, onReopen, href }) {
         </div>
       ))}
     </div>
+  );
+}
+
+// the business's own names for the stages; an empty box goes back to the usual name
+function RenameDialog({ open, names, onClose, onDone }) {
+  const [form, setForm] = useState(names);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (open) setForm(names);
+  }, [open, names]);
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    const r = await api.put("/api/crm/pipeline/stage-names", form);
+    setBusy(false);
+    if (!r.ok) return ErrorMessage(r.error || "Could not rename the stages");
+    SuccessToast("Stages renamed");
+    onDone(r.data.names);
+  };
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <form onSubmit={save} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>Rename stages</DialogTitle>
+          </DialogHeader>
+          {STAGES.map((s, i) => (
+            <label key={s} className="block space-y-1 text-sm">
+              <span>
+                Stage {i + 1}
+                {s === "Customer" && <span className="text-muted-foreground"> (cards move here by themselves after a first sale)</span>}
+              </span>
+              <Input name={s} value={form[s]} placeholder={s} maxLength={30} onChange={(e) => setForm({ ...form, [s]: e.target.value })} />
+            </label>
+          ))}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={busy}>
+              {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Save
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 

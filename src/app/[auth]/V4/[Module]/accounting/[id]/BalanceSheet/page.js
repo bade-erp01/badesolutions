@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { ErrorMessage, plsWait, SuccessToast } from "../../../../../../../../Functions/Mics";
 import moment from "moment";
 import Notch from "@/app/Components/Notch";
+import RunDay from "@/app/Components/Reports/RunDay";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
@@ -108,6 +109,7 @@ export default function BalanceSheet({ data }) {
             )}
           </CardHeader>
           <CardContent className="space-y-8">
+            <RunDay />
             {current ? (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
@@ -155,7 +157,7 @@ export default function BalanceSheet({ data }) {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="text-center text-xs text-muted-foreground">No month-end balance sheet yet for {year}. One is saved on the 2nd of every month.</p>
+                <p className="text-center text-xs text-muted-foreground">No month-end balance sheet yet for {year}. One is saved each time the month end runs.</p>
               )}
             </div>
           </CardContent>

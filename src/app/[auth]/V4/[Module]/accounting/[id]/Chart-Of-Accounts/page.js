@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { ErrorMessage } from "../../../../../../../../Functions/Mics";
+import TrialBalance from "./TrialBalance";
 
 const GROUPS = [
   ["Asset", "Assets"],
@@ -85,10 +86,12 @@ const FinancialOverview = ({ data }) => {
               {trial.balanced ? "Trial balance agrees" : `Trial balance off by ${naira(trial.difference)}`}
             </Badge>
           )}
-          <Button variant="outline" size="sm" onClick={exportXlsx}>
-            <Download className="mr-1 h-4 w-4" />
-            Excel
-          </Button>
+          {view === "accounts" && (
+            <Button variant="outline" size="sm" onClick={exportXlsx}>
+              <Download className="mr-1 h-4 w-4" />
+              Excel
+            </Button>
+          )}
         </div>
       </div>
 
@@ -170,99 +173,6 @@ const FinancialOverview = ({ data }) => {
     </div>
   );
 };
-
-// Trial balance as at a date: each account's balance in the Debit or Credit column, totals equal
-function TrialBalance() {
-  const [asOf, setAsOf] = useState(moment().format("YYYY-MM-DD"));
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const load = async () => {
-    setLoading(true);
-    const r = await api.get(`/api/COA/trial-balance?asOf=${asOf}`);
-    setLoading(false);
-    if (!r.ok) return ErrorMessage(r.error || "Could not load the trial balance");
-    setData(r.data);
-  };
-  useEffect(() => {
-    load();
-  }, []);
-  const exportXlsx = () => {
-    if (!data) return;
-    const rows = data.rows.map((x) => ({ Code: x.code, Account: x.name, Debit: x.debit || "", Credit: x.credit || "" }));
-    rows.push({}, { Code: "", Account: "Total", Debit: data.totals.debit, Credit: data.totals.credit });
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws["!cols"] = [{ wch: 8 }, { wch: 40 }, { wch: 18 }, { wch: 18 }];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Trial balance");
-    saveAs(new Blob([XLSX.write(wb, { bookType: "xlsx", type: "array" })], { type: "application/octet-stream" }), `TrialBalance_${data.asOf}.xlsx`);
-  };
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="text-xs">
-          As at
-          <Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} />
-        </label>
-        <Button size="sm" onClick={load} disabled={loading}>
-          {loading && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Show
-        </Button>
-        {data && (
-          <>
-            <Badge variant={data.totals.balanced ? "secondary" : "destructive"} className="gap-1 py-1">
-              {data.totals.balanced ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
-              {data.totals.balanced ? "Debits equal credits" : `Off by ${naira(data.totals.difference)}`}
-            </Badge>
-            <Button variant="outline" size="sm" onClick={exportXlsx}>
-              <Download className="mr-1 h-4 w-4" />
-              Excel
-            </Button>
-          </>
-        )}
-      </div>
-      {data && (
-        <Card className="overflow-hidden rounded-xl">
-          <CardContent className="p-0">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-                <tr>
-                  <th className="px-4 py-2 font-medium">Code</th>
-                  <th className="px-4 py-2 font-medium">Account</th>
-                  <th className="px-4 py-2 text-right font-medium">Debit</th>
-                  <th className="px-4 py-2 text-right font-medium">Credit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.rows.length === 0 && (
-                  <tr>
-                    <td colSpan={4} className="px-4 py-10 text-center text-muted-foreground">
-                      No balances at this date.
-                    </td>
-                  </tr>
-                )}
-                {data.rows.map((x) => (
-                  <tr key={x._id} className="border-b border-border/60">
-                    <td className="px-4 py-2 font-mono text-xs text-muted-foreground">{x.code}</td>
-                    <td className="px-4 py-2">{x.name}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{x.debit ? naira(x.debit) : ""}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{x.credit ? naira(x.credit) : ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t-2 font-semibold">
-                  <td />
-                  <td className="px-4 py-2">Total</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{naira(data.totals.debit)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums">{naira(data.totals.credit)}</td>
-                </tr>
-              </tfoot>
-            </table>
-          </CardContent>
-        </Card>
-      )}
-    </div>
-  );
-}
 
 function GroupRows({ label, list, total, onOpen, showTotal }) {
   return (
