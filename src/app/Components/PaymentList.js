@@ -7,11 +7,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
-import Link from "next/link";
 import useSWR from "swr";
 import { ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
 import api from "@/lib/api";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -21,6 +19,9 @@ import { Badge } from "@/components/ui/badge";
 import { Encrypt } from "../../../Functions/Mics";
 import { CHANNEL_LABELS, METHOD_LABELS } from "@/app/Components/InvoicePayments";
 import RefundsDue from "@/app/Components/RefundsDue";
+import DataList from "@/components/erp/DataList";
+import Fold from "@/components/erp/Fold";
+import { useErpBase } from "@/lib/useErpBase";
 
 const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const ALL = "__all";
@@ -38,6 +39,7 @@ const STATUS_BADGE = {
 
 export default function PaymentListPage({ bank, Customers }) {
   const params = useParams();
+  const base = useErpBase();
   const [page, setPage] = useState(1);
   const [f, setF] = useState({ status: "", customer: "", bank: "", channel: "", method: "", from: "", to: "" });
   const [q, setQ] = useState("");
@@ -63,6 +65,10 @@ export default function PaymentListPage({ bank, Customers }) {
   }, [f, q, page]);
   const { data, error, isLoading, isValidating } = useSWR(url, fetcher, { keepPreviousData: true, revalidateOnFocus: true });
 
+  const active = Object.values(f).filter(Boolean).length + (q ? 1 : 0);
+  const href = (p) => `${base}/${params.Module}/${params.Module}/${Encrypt(p.id)}`;
+  const status = (p) => (p.reversal ? <Badge variant="outline">Reversal</Badge> : STATUS_BADGE[p.status] || <Badge variant="outline">{p.status}</Badge>);
+
   const reset = () => {
     setF({ status: "", customer: "", bank: "", channel: "", method: "", from: "", to: "" });
     setQLive("");
@@ -71,9 +77,10 @@ export default function PaymentListPage({ bank, Customers }) {
   return (
     <div className="space-y-6">
       <RefundsDue />
-      {/* FILTERS */}
-      <UiCard className="shadow-sm border">
-        <CardContent className="p-6 space-y-4">
+      {/* FILTERS (V5 on phones: folded; the totals stay in view below) */}
+      <UiCard className="shadow-sm border v5:max-md:py-4">
+        <CardContent className="p-6 space-y-4 v5:max-md:p-4">
+          <Fold title="Filters" summary={active ? `${active} filter${active === 1 ? "" : "s"} on` : "Customer, status, channel, dates, reference"}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Filter label="Customer">
               <Select value={f.customer || ALL} onValueChange={set("customer")}>
@@ -135,10 +142,11 @@ export default function PaymentListPage({ bank, Customers }) {
               </div>
             </Filter>
           </div>
+          </Fold>
           {f.from && f.to && f.to < f.from && <p className="text-sm text-red-700">The end date is before the start date.</p>}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4 v5:max-md:border-t-0 v5:max-md:pt-0">
             {data ? (
-              <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+              <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm v5:max-md:grid v5:max-md:w-full v5:max-md:grid-cols-2 v5:max-md:gap-x-3">
                 <span><span className="text-muted-foreground">Payments:</span> <b>{data.totals.count.toLocaleString()}</b></span>
                 <span><span className="text-muted-foreground">Posted:</span> <b>{naira(data.totals.posted)}</b></span>
                 <span><span className="text-muted-foreground">Pending:</span> <b>{naira(data.totals.pending)}</b></span>
@@ -146,63 +154,49 @@ export default function PaymentListPage({ bank, Customers }) {
                 {isValidating && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-label="Updating" />}
               </div>
             ) : <span />}
-            <Button variant="outline" onClick={reset}>Reset filters</Button>
+            <Button variant="outline" onClick={reset} className="v5:max-md:w-full">Reset filters</Button>
           </div>
         </CardContent>
       </UiCard>
 
-      {/* TABLE */}
-      <UiCard className="shadow-sm border">
-        <CardContent className="p-0 overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Reference</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>Channel</TableHead>
-                <TableHead>Recorded by</TableHead>
-                <TableHead>Account</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {error && !data ? (
-                <TableRow><TableCell colSpan={8} className="h-24 text-center text-red-700">{error.message}</TableCell></TableRow>
-              ) : isLoading && !data ? (
-                <TableRow><TableCell colSpan={8} className="h-24 text-center text-muted-foreground">Loading payments…</TableCell></TableRow>
-              ) : data && data.rows.length > 0 ? (
-                data.rows.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell>
-                      <Link href={`/${params.auth}/V4/${params.Module}/${params.Module}/${Encrypt(p.id)}`} className="text-blue-500 break-all">
-                        {String(p.reference || "").trim().toUpperCase() || "—"}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="font-medium whitespace-nowrap">{p.date || "—"}</TableCell>
-                    <TableCell>{p.customer || "—"}</TableCell>
-                    <TableCell className="whitespace-nowrap text-sm">
-                      {CHANNEL_LABELS[p.channel] || p.channel}
-                      {p.method && <span className="block text-xs text-muted-foreground">{METHOD_LABELS[p.method] || p.method}</span>}
-                    </TableCell>
-                    <TableCell>{p.by || "—"}</TableCell>
-                    <TableCell>{p.bank || "—"}</TableCell>
-                    <TableCell>{p.reversal ? <Badge variant="outline">Reversal</Badge> : STATUS_BADGE[p.status] || <Badge variant="outline">{p.status}</Badge>}</TableCell>
-                    <TableCell className={`text-right font-bold tabular-nums ${p.amount < 0 ? "text-red-600" : ""}`}>{naira(p.amount)}</TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow><TableCell colSpan={8} className="h-24 text-center text-muted-foreground">No payments found</TableCell></TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </UiCard>
+      {/* LIST: a table; V5 on phones: cards */}
+      {error && !data ? (
+        <p role="alert" className="rounded-xl border p-6 text-center text-sm text-red-700">{error.message}</p>
+      ) : isLoading && !data ? (
+        <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">Loading payments…</p>
+      ) : (
+        <DataList
+          cardsOnlyInV5
+          label="Payments"
+          rows={data?.rows}
+          rowKey={(p) => p.id}
+          href={href}
+          empty="No payments found"
+          columns={[
+            { key: "ref", label: "Reference", role: "title", render: (p) => <span className="break-all">{String(p.reference || "").trim().toUpperCase() || "—"}</span> },
+            { key: "date", label: "Date", render: (p) => <span className="whitespace-nowrap font-medium">{p.date}</span> },
+            { key: "customer", label: "Customer", role: "subtitle", render: (p) => p.customer },
+            {
+              key: "channel",
+              label: "Channel",
+              render: (p) => (
+                <span className="whitespace-nowrap text-sm">
+                  {CHANNEL_LABELS[p.channel] || p.channel}
+                  {p.method && <span className="block text-xs text-muted-foreground">{METHOD_LABELS[p.method] || p.method}</span>}
+                </span>
+              ),
+            },
+            { key: "by", label: "Recorded by", render: (p) => p.by },
+            { key: "bank", label: "Account", render: (p) => p.bank },
+            { key: "status", label: "Status", render: status },
+            { key: "amount", label: "Amount", role: "value", align: "right", render: (p) => <span className={`font-bold ${p.amount < 0 ? "text-red-600" : ""}`}>{naira(p.amount)}</span> },
+          ]}
+        />
+      )}
 
       {/* PAGES */}
       {data && data.pages > 1 && (
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex items-center justify-center gap-3 v5:max-md:justify-between">
           <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(p - 1, 1))} className="gap-2">
             <ChevronLeft className="w-4 h-4" /> Prev
           </Button>

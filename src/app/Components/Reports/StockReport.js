@@ -6,6 +6,7 @@ import { plsWait, ErrorMessage } from "../../../../Functions/Mics";
 import api from "@/lib/api";
 import { ArrowTrendingUpIcon } from "@heroicons/react/24/outline";
 import { escapeHtml } from "@/lib/security/escapeHtml";
+import { cartonPrice, cartonsShown, inStock, productOf, stockValue } from "@/lib/stockValue";
 
 const idOf = (val) => {
   if (val == null) return "";
@@ -13,13 +14,7 @@ const idOf = (val) => {
   return String(val);
 };
 
-const nameOfProduct = (item, prodMap = {}) => {
-  if (item?.productId && typeof item.productId === "object") {
-    return item.productId.Name || item.productId.name || "";
-  }
-  if (item?.productName) return item.productName;
-  return prodMap[idOf(item?.productId)]?.Name || "";
-};
+const nameOfProduct = (item) => productOf(item)?.Name || item?.productName || "";
 
 const nameOfVendor = (item) => {
   if (item?.Vendor && typeof item.Vendor === "object") {
@@ -36,18 +31,6 @@ const nameOfStore = (item) => {
   return "";
 };
 
-const calcValue = (item, prodMap = {}) => {
-  const pid = idOf(item?.productId);
-  const product = prodMap[pid];
-  const buyingPrice =
-    Number(product?.BuyingPrice) || Number(item?.VendorPrice) || 0;
-  const pieces = Number(product?.Pieces) || 1;
-  const unitPrice = pieces ? buyingPrice / pieces : 0;
-  const caseCost = (Number(item?.currentQty) || 0) * buyingPrice;
-  const pieceCost = (Number(item?.pcs) || 0) * unitPrice;
-  return parseFloat((caseCost + pieceCost).toFixed(2));
-};
-
 export default function StockReportModal({ baseUrl, userData }) {
   const fetchData = async () => {
     try {
@@ -62,47 +45,35 @@ export default function StockReportModal({ baseUrl, userData }) {
         Swal.close();
       } catch (_) {}
 
-      const products = fetchedData.productList || [];
       const inventory = Array.isArray(fetchedData.inventoryItem)
         ? fetchedData.inventoryItem
         : Array.isArray(fetchedData.ReportInventory)
         ? fetchedData.ReportInventory
         : [];
 
-      const prodMap = {};
-      products.forEach((p) => {
-        if (p?._id) prodMap[String(p._id)] = p;
-      });
-
       const rows = inventory
-        .filter(
-          (item) =>
-            item &&
-            ((Number(item.currentQty) || 0) > 0 || (Number(item.pcs) || 0) > 0)
-        )
+        .filter(inStock)
         .map((item) => {
           const productId = idOf(item.productId);
           const vendorId = idOf(item.Vendor);
           const storeId = idOf(item.WHIDS);
-          const product = prodMap[productId];
 
           return {
             productId,
             VendorId: vendorId,
             WHIDS: storeId,
-            productName: nameOfProduct(item, prodMap),
-            ADCcode: item.ADCcode || item.ACDcode || product?.ACDcode || "",
-            Vendor: nameOfVendor(item) || product?.vendorName || "",
+            productName: nameOfProduct(item),
+            ADCcode: item.ADCcode || item.ACDcode || "",
+            Vendor: nameOfVendor(item),
             Store: nameOfStore(item),
-            currentQty: Number(item.currentQty) || 0,
+            currentQty: cartonsShown(item),
             pcs: Number(item.pcs) || 0,
             LastBatchDate: item.LastBatchDate
               ? moment(item.LastBatchDate).format("YYYY-MM-DD")
               : "",
             ExpDate: item.ExpDate || "",
-            VendorPrice:
-              Number(product?.BuyingPrice) || Number(item.VendorPrice) || 0,
-            value: calcValue(item, prodMap),
+            VendorPrice: cartonPrice(item),
+            value: stockValue(item),
           };
         });
 

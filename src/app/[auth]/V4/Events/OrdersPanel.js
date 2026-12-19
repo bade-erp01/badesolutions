@@ -19,7 +19,7 @@ import { lagosWhen, naira } from "./shared";
 
 const ORDER_STATUS = { paid: ["Paid", "default"], "refund-due": ["Refund due", "destructive"], open: ["Waiting for payment", "outline"], completing: ["Confirming", "outline"], reserved: ["Reserved · pay at venue", "secondary"], paying: ["Taking payment", "outline"], "needs-check": ["Needs checking", "destructive"] };
 const HOW_PAID = { online: "online (Paystack)", door: "at the venue" };
-const REFUND_STATUS = { refunded: "Refunded", sent: "Refunded by Paystack — books to finish", unknown: "No answer from Paystack", failed: "Failed", requesting: "In progress", booking: "In progress" };
+const REFUND_STATUS = { refunded: "Refunded", sent: "Refunded by Paystack — books to finish", unknown: "No answer from Paystack", failed: "Failed", requesting: "In progress", booking: "In progress", "needs-check": "Refunded by Paystack — books stopped part-way: the accountant checks them by hand" };
 const POLICY_TEXT = (p) => (p.when === "never" ? "No refunds (unless cancelled)" : p.when === "cancelled" ? "Only if the event is cancelled" : p.when === "before" ? `Until ${p.hoursBefore}h before the event` : "Any time")
   + (p.partial ? " · single tickets allowed" : " · whole orders only") + (p.feeBearer === "buyer" ? " · buyer pays Paystack's charge" : " · business pays Paystack's charge");
 

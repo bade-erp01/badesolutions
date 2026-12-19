@@ -18,9 +18,10 @@ import {
   generateNonce,
   securityHeaders,
 } from "@/lib/security/csp";
+import { ERP_COOKIE, ERP_ROOT, erpVersion, toVersion } from "@/lib/erpPath";
 
-// /{tenant}/V4 and everything below it: [auth]/V4/layout.js redirects to /Login.
-const ERP_PATH = /^\/[^/]+\/V4(?:\/|$)/;
+// /{tenant}/V4 or /V5 and everything below it: [auth]/V4/layout.js redirects to /Login.
+const ERP_PATH = ERP_ROOT;
 const ERP_COOKIES = ["bade_sid"];
 
 // Sales Portal pages whose layouts redirect to /SalesPortal/Login.
@@ -32,12 +33,13 @@ const SALES_COOKIES = ["bade_sid"];
 // canonical is /auth/SignUp); the other [auth] pages are private.
 const NOINDEX_PATH = new RegExp(
   [
-    String.raw`^/[^/]+/(?:V4|account|Account_Activation|Apps|Forgot_password|Reset_password|SetUp|User_Activation)(?:/|$)`,
+    String.raw`^/[^/]+/(?:V4|V5|account|Account_Activation|Apps|Forgot_password|Reset_password|SetUp|User_Activation)(?:/|$)`,
     String.raw`^/SalesPortal(?:/|$)`,
     String.raw`^/(?:Order|Search|timeoff-request|Referrer)(?:/|$)`,
     String.raw`^/(?:onboarding-success|onbarding-error|offline)(?:/|$)`,
     String.raw`^/jobs/(?:status|interview|offer)(?:/|$)`, // a candidate's own status / interview links (signed)
     String.raw`^/events/(?:ticket|order)(?:/|$)`, // a ticket holder's own ticket / order page (signed)
+    String.raw`^/(?:merchant|delivery)(?:/|$)`, // the merchant and delivery portals
   ].join("|")
 );
 
@@ -82,16 +84,32 @@ export function middleware(request) {
     );
   }
 
+  // someone using V5 stays in V5: links that still say /V4/ (older pages, emails, notifications, the
+  // way back from Paystack) open the same page there
+  const { pathname } = request.nextUrl;
+  const usesV5 = request.cookies.get(ERP_COOKIE)?.value === "5";
+  const onErp = ERP_ROOT.test(pathname);
+  if (usesV5 && onErp && erpVersion(pathname) === "V4" && (request.method === "GET" || request.method === "HEAD")) {
+    const url = request.nextUrl.clone();
+    url.pathname = toVersion(pathname, "V5");
+    return withSecurityHeaders(NextResponse.redirect(url), headerName, csp, pathname);
+  }
+
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set(headerName, csp);
 
-  return withSecurityHeaders(
+  const response = withSecurityHeaders(
     NextResponse.next({ request: { headers: requestHeaders } }),
     headerName,
     csp,
-    request.nextUrl.pathname
+    pathname
   );
+  // opening a V5 address is choosing V5 (V5/layout.js undoes it for people who can't use it yet)
+  if (onErp && erpVersion(pathname) === "V5" && !usesV5) {
+    response.cookies.set(ERP_COOKIE, "5", { path: "/", sameSite: "lax", maxAge: 31536000, secure: process.env.NODE_ENV === "production" });
+  }
+  return response;
 }
 
 export const config = {
@@ -105,5 +123,7 @@ export const config = {
         { type: "header", key: "purpose", value: "prefetch" },
       ],
     },
+    // the old ERP address also when Next fetches a page ahead, so V5 users get the V5 one
+    "/:auth/V4/:path*",
   ],
 };

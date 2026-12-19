@@ -15,6 +15,7 @@ import { Building2, Camera, CheckCircle2, Circle, Globe, Loader2, Mail, MapPin, 
 
 import api from "@/lib/api";
 import Footer1 from "@/app/Components/Footer1";
+import SetupBank from "./SetupBank";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -122,6 +123,8 @@ export default function BusinessSetup() {
   const progress = steps.length ? Math.round((steps.filter((s) => s.completed).length / steps.length) * 100) : 0;
   const allRequired = progress === 100;
   const canActivate = Boolean(saved?.setupComplete) && !dirty && !saving;
+  // a signup by niche (backend lib/niches.js) names its niches; the older ones their plan
+  const planName = saved?.niches?.length ? saved.niches.map((n) => n.name).join(" + ") : `${saved?.plan || ""} plan`;
   // what activation costs: the server's total after a save; while editing, an estimate
   const offer = saved?.addOns?.offer || [];
   const chosenMonthly = offer.reduce((t, o) => (o.id in addOns ? t + o.monthly + (o.unit ? o.unit.monthly * (Number(addOns[o.id]) || 0) : 0) : t), 0);
@@ -250,7 +253,7 @@ export default function BusinessSetup() {
         <div className="mb-8 sm:mb-10">
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Business Profile Setup</h1>
           <p className="mt-2 text-muted-foreground">
-            Complete the required fields and save, then activate your {saved.plan} plan ({naira(payNow)}{saved.addOns && Object.keys(addOns).length ? " with your extra apps" : ""}).
+            Complete the required fields and save, then activate your {planName} ({naira(payNow)}{saved.addOns && Object.keys(addOns).length ? " with your extra apps" : ""}).
           </p>
           <div className="mt-6 space-y-3">
             <div className="flex items-center justify-between text-sm">
@@ -400,7 +403,7 @@ export default function BusinessSetup() {
             <div className="absolute inset-x-0 top-0 h-1 bg-foreground" />
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" /> Included in your {saved.plan} plan
+                <Package className="h-5 w-5" /> Included in your {planName}{saved.users ? ` (${saved.users} users)` : ""}
               </CardTitle>
               <CardDescription>These apps are installed when your account is activated.</CardDescription>
             </CardHeader>
@@ -485,12 +488,14 @@ export default function BusinessSetup() {
             </Card>
           )}
 
+          <SetupBank token={token} bank={saved.bank} onSaved={(bank) => setSaved((s) => ({ ...s, bank }))} />
+
           {saved.prices && (
             <Card className="relative overflow-hidden border shadow-sm">
               <div className="absolute inset-x-0 top-0 h-1 bg-foreground" />
               <CardHeader>
                 <CardTitle>How you pay</CardTitle>
-                <CardDescription>Monthly, or yearly with one month free. You can switch at a renewal.</CardDescription>
+                <CardDescription>{saved.niches?.length ? "Monthly or yearly. You can switch at a renewal." : "Monthly, or yearly with one month free. You can switch at a renewal."}</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="How you pay">
@@ -505,10 +510,19 @@ export default function BusinessSetup() {
                     >
                       <span className="block font-medium capitalize">{c}</span>
                       <span className="block text-xl font-bold">{naira(saved.prices[c])}</span>
-                      <span className="block text-xs text-muted-foreground">{c === "monthly" ? "per month" : `per year: one month free (save ${naira(saved.prices.monthly * 12 - saved.prices.yearly)})`}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {c === "monthly"
+                          ? "per month"
+                          : saved.niches?.length
+                            ? saved.yearlyDiscount
+                              ? `per year: ${Math.round(saved.yearlyDiscount.rate * 100)}% off for your first ${saved.yearlyDiscount.payments} years (save ${naira(saved.yearlyDiscount.amount)}), then ${naira(saved.yearlyFull)}`
+                              : "per year"
+                            : `per year: one month free (save ${naira(saved.prices.monthly * 12 - saved.prices.yearly)})`}
+                      </span>
                     </button>
                   ))}
                 </div>
+                {saved.vat && !saved.vat.included && <p className="mt-3 text-xs text-muted-foreground">Prices include {Math.round(saved.vat.rate * 1000) / 10}% VAT.</p>}
                 {saved.freeMonth && <p className="mt-3 text-sm text-muted-foreground">Or start with a free month: {saved.freeMonth.days} days on the full plan, then pay monthly or yearly to keep going. Your data stays.</p>}
               </CardContent>
             </Card>

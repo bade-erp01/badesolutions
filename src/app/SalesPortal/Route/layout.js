@@ -19,7 +19,7 @@ export default async function layout() {
     !userData?.user ||
     !userData?.business ||
     userData.user.status !== "active" ||
-    !userData.user.isSalesRep
+    !(userData.user.isSalesRep || userData.user.isAdmin || userData.user.isDev) // reps, and admins and BADE staff (backend lib/fieldSales.js portalRole)
   ) {
     redirect(userData?.reason === "elsewhere" ? "/SalesPortal/Login?reason=elsewhere" : "/SalesPortal/Login");
   }

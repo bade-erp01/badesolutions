@@ -358,7 +358,7 @@ export default function TransferPage({
           ord.BatchNo || "N/A",
           ord.Status || "",
           ord.ExpDate || "N/A",
-          ord.VendorPrice?.toLocaleString(undefined, {
+          Number(ord.buyingPrice ?? ord.VendorPrice ?? 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           }) || 0,

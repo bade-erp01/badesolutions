@@ -15,6 +15,7 @@ import { CornerDownLeft } from "lucide-react";
 import { useUser } from "@/components/UserProvider";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { appHref, appMeta, hasApp } from "@/app/Components/mobile/apps";
+import { useErpBase } from "@/lib/useErpBase";
 import { hasActiveAddOn } from "@/lib/addons";
 
 const BASIC_APPS = [
@@ -47,6 +48,8 @@ const SETTINGS_TABS = [
   ["store", "Online Store: price list, promotions, coupons"],
   ["delivery", "Delivery Fees"],
   ["cancellations", "Cancellation Reasons"],
+  ["returns", "Store Returns"],
+  ["loyalty", "Loyalty Points and Referrals"],
   ["pricelists", "Price Lists"],
   ["email", "Email Sending"],
   ["nrs", "NRS E-Invoice"],
@@ -57,9 +60,8 @@ const SETTINGS_TABS = [
 ];
 
 /** The pages this user may open: [{ group, label, href, keywords }]. */
-export function routesFor({ auth, user, business }) {
+export function routesFor({ auth, base = `/${auth}/V4`, user, business }) {
   if (!auth || !user) return [];
-  const base = `/${auth}/V4`;
   const out = [{ group: "Go to", label: "Dashboard", href: base, keywords: "home start" }];
   // the Human Resources app: everyone's own appraisals
   if (hasApp(business, "hr")) out.push({ group: "Go to", label: "Appraisals", href: `${base}/Appraisals`, keywords: "appraisal performance review kpi hr" });
@@ -69,12 +71,18 @@ export function routesFor({ auth, user, business }) {
   out.push({ group: "Go to", label: "My tasks", href: `${base}/Tasks`, keywords: "tasks to do assigned work team" });
   if (user.isAdmin) out.push({ group: "Go to", label: "Request a custom app", href: `${base}/Custom-Apps`, keywords: "custom app build develop request feature" });
   const add = (group, label, href, keywords = "") => out.push({ group, label, href, keywords });
+  if (user.isAdmin) add("Go to", "Audit trail", `${base}/Audit-Trail`, "audit trail log history who changed deleted exported security roles keys");
+  if (user.isAdmin || user.isAccountant || user.isCFO) add("Go to", "My money", `${base}/My-Money`, "money payouts paystack online payments settlements bank fees collected");
+  if ((user.isAdmin || user.cancelInvoice) && business?.features?.onlineStore === true) add("Go to", "Return requests", `${base}/Store-Returns`, "returns return requests refund online store shopper rma");
+  if ((user.isAdmin || user.isCFO || user.raiseInvoice) && business?.features?.onlineStore === true) add("Go to", "Store analytics", `${base}/Store-Analytics`, "analytics visitors traffic conversion funnel searches online store report");
+  if ((user.isAdmin || user.isCFO || user.isAccountant) && business?.features?.onlineStore === true) add("Go to", "Loyalty points", `${base}/Loyalty-Points`, "loyalty points referrals rewards owed online store report");
+  if (user.isDev) add("BADE", "Ad-hosting requests", `${base}/Bade-Ads`, "sponsored ads stores publishers approval review");
 
   const apps = (business?.subscriptionplan?.trim() === "Basic"
     ? BASIC_APPS
     : (user.Apps || []).filter((a) => a && a.url && a.url !== "employee")).filter((a) => !["hr", "events"].includes(String(a.url).toLowerCase())); // HR: "Appraisals"; Events: "Events" above
   const has = new Set(apps.map((a) => String(a.url).toLowerCase()));
-  for (const app of apps) add("Apps", app.Name || appMeta(app).short, appHref(auth, app), `${appMeta(app).short} ${app.url}`);
+  for (const app of apps) add("Apps", app.Name || appMeta(app).short, appHref(base, app), `${appMeta(app).short} ${app.url}`);
 
   const roles = new Set([user.isAdmin && "admin", user.isHRM && "hrm", user.isCFO && "cfo", user.isAccountant && "accountant"].filter(Boolean));
 
@@ -103,7 +111,10 @@ export function routesFor({ auth, user, business }) {
   }
 
   if (user.isAdmin) {
-    for (const [tab, label] of SETTINGS_TABS) add("Settings", label, `${base}/Settings?tab=${tab}`, "settings");
+    // add-on sections only for businesses that have them (as on the Settings page)
+    const needs = { store: "onlineStore", returns: "onlineStore", loyalty: "onlineStore", nrs: "nrsEInvoice" };
+    const has = (k) => (business?.features ? business.features[k] === true : true);
+    for (const [tab, label] of SETTINGS_TABS) if (!needs[tab] || has(needs[tab])) add("Settings", label, `${base}/Settings?tab=${tab}`, "settings");
   } else if (user.isHRM) {
     add("Settings", "Users and Permissions", `${base}/Settings?tab=users`, "settings staff");
   }
@@ -114,6 +125,7 @@ export default function RouteFinder() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const params = useParams();
+  const base = useErpBase();
   const { user } = useUser();
 
   // Ctrl+K / ⌘K only; caught before other page shortcuts (POS scanner) see it
@@ -130,7 +142,7 @@ export default function RouteFinder() {
   }, []);
 
   const routes = useMemo(
-    () => routesFor({ auth: params?.auth, user: user?.user, business: user?.business }),
+    () => routesFor({ auth: params?.auth, base, user: user?.user, business: user?.business }),
     [params?.auth, user?.user, user?.business],
   );
   const groups = useMemo(() => {

@@ -500,7 +500,7 @@ export default function PayrollPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard title="Employees" value={entries.length} icon={Users} />
         <KpiCard title="Gross pay" value={naira(totals.gross)} icon={Wallet} />
-        <KpiCard title={Number(payroll.version) === 2 ? `Pension (${payroll.pensionRate}%)` : "Deductions (pension, PAYE, other)"} value={naira(totals.deductions)} icon={Receipt} />
+        <KpiCard title={Number(payroll.version) === 2 ? ((payroll.deductions || []).length || entries.some((e) => (e.deductions || []).length) ? `Pension (${payroll.pensionRate}%) and deductions` : `Pension (${payroll.pensionRate}%)`) : "Deductions (pension, PAYE, other)"} value={naira(totals.deductions)} icon={Receipt} />
         <KpiCard title={Number(payroll.version) === 2 ? "Take-home (paid by Paystack)" : "Net payable"} value={naira(totals.net)} icon={TrendingUp} accent="text-emerald-600" />
       </div>
 

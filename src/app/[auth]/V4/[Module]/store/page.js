@@ -1,6 +1,5 @@
 import { fetchUser } from "../../../../../../Functions/useerDataRefresh";
 import Link from "next/link";
-import ExcelDownloadBtn from "@/app/Components/ExcelDownloadBtn";
 import { serverApi } from "@/lib/serverApi";
 
 import {
@@ -19,17 +18,8 @@ import {
   CardTitle 
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Store, ShoppingBag, Warehouse } from "lucide-react";
-import {
-  ChartPieIcon,
-  ShoppingBagIcon,
-  UserGroupIcon,
-  ShoppingCartIcon,
-  ClipboardDocumentCheckIcon,
-  PlusCircleIcon,
-  WrenchScrewdriverIcon,
-} from "@heroicons/react/24/outline";
-import Notch from "@/app/Components/Notch";
+import { Store } from "lucide-react";
+import StoreMenu from "./StoreMenu";
 
 export const metadata = {
   title: "Business Automated Dynamic Enterprise [B.A.D.E]",
@@ -86,70 +76,7 @@ export default async function storelayout({ children, params }) {
   return (
     <div className="flex flex-col">
       {/* Sidebar */}
-      <Notch>
-        {userData.user.isAdmin && (
-          <Link
-            href={`/${moduleList.auth}/V4/Forms/store`}
-            className="flex items-center text-xs gap-3 p-3 rounded-md hover:bg-gray-700 transition"
-          >
-            <PlusCircleIcon className="h-6 w-6" />
-            <span className="text-xs">New Store</span>
-          </Link>
-        )}
-
-        {(userData?.user?.raiseLpo || userData?.user?.editVendor) && (
-          <Link
-            href={`/${moduleList.auth}/V4/vendor/vendor`}
-            className="flex items-center text-xs gap-3 p-3 rounded-md hover:bg-gray-700 transition"
-          >
-            <UserGroupIcon className="h-6 w-6" />
-            <span className="text-xs">Vendors Management</span>
-          </Link>
-        )}
-
-        {(userData?.user?.raiseLpo || userData?.user?.allowInternalTransfers) && (
-          <>
-            <Link
-              href={`/${moduleList.auth}/V4/transits/transits`}
-              className="flex items-center text-xs gap-3 p-3 rounded-md hover:bg-gray-700 transition"
-            >
-              <ShoppingCartIcon className="h-6 w-6" />
-              <span className="text-xs">Goods in Transit</span>
-            </Link>
-
-            <Link
-              href={`/${moduleList.auth}/V4/purchases/purchases`}
-              className="flex items-center text-xs gap-3 p-3 rounded-md hover:bg-gray-700 transition"
-            >
-              <ShoppingBagIcon className="h-6 w-6" />
-              <span className="text-xs">Purchase Order</span>
-            </Link>
-
-            <Link
-              href={`/${moduleList.auth}/V4/product-transfer/product-transfer`}
-              className="flex items-center text-xs gap-3 p-3 rounded-md hover:bg-gray-700 transition"
-            >
-              <ClipboardDocumentCheckIcon className="h-6 w-6" />
-              <span className="text-xs">Product Transfer</span>
-            </Link>
-          </>
-        )}
-
-        {/* paid add-on: the page explains when the business doesn't have it */}
-        {(userData?.user?.isAdmin || userData?.user?.editProduct || userData?.user?.wareHouseManager || userData?.user?.isAccountant || userData?.user?.isCFO) && (
-          <Link
-            href={`/${moduleList.auth}/V4/manufacturing/manufacturing`}
-            className="flex items-center text-xs gap-3 p-3 rounded-md hover:bg-gray-700 transition"
-          >
-            <WrenchScrewdriverIcon className="h-6 w-6" />
-            <span className="text-xs">Manufacturing</span>
-          </Link>
-        )}
-
-        {stores.length > 0 && (
-          <ExcelDownloadBtn data={stores} page="store" />
-        )}
-      </Notch>
+      <StoreMenu base={`/${moduleList.auth}/V4`} userData={userData} stores={stores} />
 
       {/* Main Content */}
       <main className="flex-1 min-w-0">

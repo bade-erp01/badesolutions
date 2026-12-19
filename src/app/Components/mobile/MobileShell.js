@@ -8,7 +8,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
-import { ArrowLeft, ChevronRight, Home, LogOut, Menu, Search, Settings, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Home, LogOut, Menu, Search, Smartphone, Sparkles, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -20,6 +20,10 @@ import { logout as serverLogout } from "@/lib/api";
 import { logout as logoutAction } from "../../../../lib/User";
 import { ErrorMessage, SuccessToast } from "../../../../Functions/Mics";
 import { appHref, appMeta, inApp, tabApps } from "./apps";
+import { useErpBase } from "@/lib/useErpBase";
+import { erpVersion, switchHref } from "@/lib/erpPath";
+import { moreLinks } from "./moreLinks";
+import ChristmasHat from "@/app/Components/ChristmasHat";
 
 const toId = (v) => (v && typeof v === "object" ? String(v) : v != null ? String(v) : "");
 const initials = (s) =>
@@ -31,22 +35,26 @@ const initials = (s) =>
     .join("");
 
 /** Page title for the header: the app's name, else the module from the address, else Dashboard. */
-function titleFor(pathname, auth, module, apps) {
-  if (!module || pathname === `/${auth}/V4` || pathname === `/${auth}/V4/`) return "Dashboard";
-  const app = apps.find((a) => String(a.url).toLowerCase() === String(module).toLowerCase());
+function titleFor(pathname, base, moduleParam, apps) {
+  if (pathname === base || pathname === `${base}/`) return "Dashboard";
+  // pages outside an app (Store analytics, Loyalty points, Return requests…): the address's own name
+  const section = moduleParam || (pathname.startsWith(base) ? pathname.slice(base.length).split("/").filter(Boolean)[0] : "");
+  if (!section) return "Dashboard";
+  const app = apps.find((a) => String(a.url).toLowerCase() === String(section).toLowerCase());
   if (app) return app.Name;
   if (/assistant/i.test(pathname)) return "Reg AI";
   if (/settings/i.test(pathname)) return "Settings";
   if (/search/i.test(pathname)) return "Search";
-  return String(module).replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return String(section).replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function MobileHeader({ user, apps, search, onOpenMenu }) {
   const router = useRouter();
   const pathname = usePathname() || "";
-  const { auth, Module } = useParams() || {};
+  const { Module } = useParams() || {};
+  const base = useErpBase();
   const [searching, setSearching] = useState(false);
-  const home = pathname === `/${auth}/V4` || pathname === `/${auth}/V4/`;
+  const home = pathname === base || pathname === `${base}/`;
   const business = user?.business || {};
 
   return (
@@ -63,7 +71,7 @@ export function MobileHeader({ user, apps, search, onOpenMenu }) {
           </button>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{titleFor(pathname, auth, Module, apps)}</p>
+          <p className="truncate text-sm font-semibold">{titleFor(pathname, base, Module, apps)}</p>
           <p className="truncate text-xs text-muted-foreground">{business.companyName}</p>
         </div>
         {search?.allowed && (
@@ -105,8 +113,8 @@ export function MobileHeader({ user, apps, search, onOpenMenu }) {
 
 export function MobileTabBar({ apps, onOpenMenu }) {
   const pathname = usePathname() || "";
-  const { auth } = useParams() || {};
-  const home = pathname === `/${auth}/V4` || pathname === `/${auth}/V4/`;
+  const base = useErpBase();
+  const home = pathname === base || pathname === `${base}/`;
   const tabs = tabApps(apps);
   const tabClass = (active) => `flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-foreground" : "text-muted-foreground"}`;
   const pill = (active) => `flex h-7 w-12 items-center justify-center rounded-full transition ${active ? "bg-primary text-primary-foreground" : ""}`;
@@ -118,7 +126,7 @@ export function MobileTabBar({ apps, onOpenMenu }) {
       aria-label="Sections"
     >
       <div className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length + 2}, minmax(0, 1fr))` }}>
-        <Link href={`/${auth}/V4`} className={tabClass(home)} aria-current={home ? "page" : undefined}>
+        <Link href={base} className={tabClass(home)} aria-current={home ? "page" : undefined}>
           <span className={pill(home)}>
             <Home className="h-[18px] w-[18px]" />
           </span>
@@ -126,9 +134,9 @@ export function MobileTabBar({ apps, onOpenMenu }) {
         </Link>
         {tabs.map((app) => {
           const { short, icon: Icon } = appMeta(app);
-          const active = inApp(pathname, auth, app);
+          const active = inApp(pathname, base, app);
           return (
-            <Link key={app.url} href={appHref(auth, app)} className={tabClass(active)} aria-current={active ? "page" : undefined}>
+            <Link key={app.url} href={appHref(base, app)} className={tabClass(active)} aria-current={active ? "page" : undefined}>
               <span className={pill(active)}>
                 <Icon className="h-[18px] w-[18px]" />
               </span>
@@ -150,7 +158,7 @@ export function MobileTabBar({ apps, onOpenMenu }) {
 export function MobileMenu({ open, onClose, user, apps, tenants, selectedTenantId, onSwitchTenant }) {
   const router = useRouter();
   const pathname = usePathname() || "";
-  const { auth } = useParams() || {};
+  const base = useErpBase();
   const dispatch = useDispatch();
   const me = user?.user || {};
   const business = user?.business || {};
@@ -178,7 +186,16 @@ export function MobileMenu({ open, onClose, user, apps, tenants, selectedTenantI
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="bottom" className="md:hidden max-h-[88dvh] gap-0 overflow-y-auto rounded-t-2xl p-0">
         <SheetHeader className="border-b p-4">
-          <SheetTitle className="text-base">Menu</SheetTitle>
+          <SheetTitle className="flex items-center gap-3 text-base">
+            {/* the BADE logo; 15–31 December it wears a Christmas hat (ChristmasHat.js) */}
+            <span className="relative shrink-0">
+              <Avatar className="h-7 w-7 shadow-sm">
+                <AvatarImage src="/bade.jpg" alt="BADE" className="object-contain p-0.5" />
+              </Avatar>
+              <ChristmasHat show={Boolean(me && (me._id || me.firstName))} />
+            </span>
+            Menu
+          </SheetTitle>
         </SheetHeader>
         <div className="space-y-4 p-4" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}>
           <div className="flex items-center gap-3 rounded-2xl bg-muted p-3">
@@ -198,16 +215,16 @@ export function MobileMenu({ open, onClose, user, apps, tenants, selectedTenantI
           </div>
 
           <nav className="overflow-hidden rounded-2xl border" aria-label="All apps">
-            <button type="button" onClick={() => go(`/${auth}/V4`)} className={row}>
+            <button type="button" onClick={() => go(base)} className={row}>
               <Home className="h-5 w-5 text-muted-foreground" />
               <span className="flex-1">Business Overview</span>
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </button>
             {apps.map((app) => {
               const { icon: Icon } = appMeta(app);
-              const active = inApp(pathname, auth, app);
+              const active = inApp(pathname, base, app);
               return (
-                <button key={app._id || app.url} type="button" onClick={() => go(appHref(auth, app))} className={`${row} ${active ? "bg-muted font-semibold" : ""}`}>
+                <button key={app._id || app.url} type="button" onClick={() => go(appHref(base, app))} className={`${row} ${active ? "bg-muted font-semibold" : ""}`}>
                   <Icon className="h-5 w-5 text-muted-foreground" />
                   <span className="flex-1">{app.Name}</span>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -215,7 +232,7 @@ export function MobileMenu({ open, onClose, user, apps, tenants, selectedTenantI
               );
             })}
             {me.isDev && (
-              <button type="button" onClick={() => go(`/${auth}/V4/Assistant`)} className={row}>
+              <button type="button" onClick={() => go(`${base}/Assistant`)} className={row}>
                 <Sparkles className="h-5 w-5 text-muted-foreground" />
                 <span className="flex-1">Try Reg AI</span>
                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -247,12 +264,18 @@ export function MobileMenu({ open, onClose, user, apps, tenants, selectedTenantI
           </div>
 
           <div className="overflow-hidden rounded-2xl border">
-            {me.isAdmin && (
-              <button type="button" onClick={() => go(`/${auth}/V4/Settings`)} className={row}>
-                <Settings className="h-5 w-5 text-muted-foreground" />
-                <span className="flex-1">Settings</span>
+            {moreLinks(me, business).map(({ label, path, icon: Icon }) => (
+              <button key={path} type="button" onClick={() => go(`${base}/${path}`)} className={row}>
+                <Icon className="h-5 w-5 text-muted-foreground" />
+                <span className="flex-1">{label}</span>
                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
               </button>
+            ))}
+            {user?.canUseV5 && (
+              <a href={switchHref(pathname, erpVersion(pathname) === "V5" ? "V4" : "V5")} className={row}>
+                <Smartphone className="h-5 w-5 text-muted-foreground" />
+                <span className="flex-1">{erpVersion(pathname) === "V5" ? "Back to the current version" : "Try the new version (V5)"}</span>
+              </a>
             )}
             <button type="button" onClick={signOut} className={`${row} text-destructive`}>
               <LogOut className="h-5 w-5" />

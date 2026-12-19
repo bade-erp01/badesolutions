@@ -24,9 +24,11 @@ import {
   Wallet,
 } from "lucide-react";
 import api from "@/lib/api";
+import { useErpBase } from "@/lib/useErpBase";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TaskForm, TaskList } from "@/app/Components/TeamTasks";
+import Fold from "@/components/erp/Fold";
 
 const displayName = (p) => [p?.firstName, p?.lastName].filter(Boolean).join(" ") || p?.name || "Staff member";
 const fmt = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00+01:00`).toLocaleDateString("en-NG", { day: "numeric", month: "short" }) : "");
@@ -41,7 +43,7 @@ const STAGE = [
 
 export default function HrmDashboard({ userData }) {
   const { auth } = useParams() || {};
-  const base = `/${auth}/V4`;
+  const base = useErpBase();
   const [data, setData] = useState(null);
   const [payroll, setPayroll] = useState(null);
   const [error, setError] = useState("");
@@ -67,8 +69,8 @@ export default function HrmDashboard({ userData }) {
   const hrApp = Boolean(data?.hrApp);
 
   return (
-    <section className="space-y-6" aria-labelledby="hr-dashboard-title">
-      <header className="flex flex-wrap items-end justify-between gap-4 rounded-xl border bg-gradient-to-br from-emerald-50 via-background to-background p-5 dark:from-emerald-950/30">
+    <section className="space-y-6 v5:max-md:space-y-4 v5:max-md:[&_[data-slot=card]]:gap-3 v5:max-md:[&_[data-slot=card]]:py-4 v5:max-md:[&_[data-slot=card-content]]:px-4 v5:max-md:[&_[data-slot=card-header]]:px-4" aria-labelledby="hr-dashboard-title">
+      <header className="flex flex-wrap items-end justify-between gap-4 rounded-xl border bg-gradient-to-br from-emerald-50 via-background to-background p-5 v5:max-md:p-4 dark:from-emerald-950/30">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">People operations</p>
           <h2 id="hr-dashboard-title" className="mt-1 text-2xl font-semibold">HR overview</h2>
@@ -76,7 +78,7 @@ export default function HrmDashboard({ userData }) {
             {data ? `${data.staff.active} active staff${hrApp ? ` · ${leave.onLeave.length} on leave today` : ""} · ${t.open + t.inProgress} open task${t.open + t.inProgress === 1 ? "" : "s"}` : "Your team at a glance."}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline" size="sm"><Link href={`${base}/Tasks`}>All tasks</Link></Button>
           {hrApp && <Button asChild variant="outline" size="sm"><Link href={`${base}/Appraisals`}>Human Resources</Link></Button>}
           {hrApp && <Button asChild variant="outline" size="sm"><Link href={`${base}/Recruitment`}>Recruitment</Link></Button>}
@@ -109,6 +111,7 @@ export default function HrmDashboard({ userData }) {
       </div>
 
       {/* team tasks */}
+      <Fold title="Team tasks" summary="Open tasks, assign a task">
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.9fr)]">
         <Card className="min-w-0">
           <CardHeader className="flex flex-row items-start justify-between gap-2">
@@ -132,8 +135,10 @@ export default function HrmDashboard({ userData }) {
           </CardContent>
         </Card>
       </div>
+      </Fold>
 
       {/* Human Resources: leave and appraisals */}
+      <Fold title="Leave and appraisals" summary="Who is away, requests waiting, review progress">
       {hrApp ? (
         <div className="grid gap-6 lg:grid-cols-2">
           <Card className="min-w-0">
@@ -192,8 +197,10 @@ export default function HrmDashboard({ userData }) {
           </Card>
         )
       )}
+      </Fold>
 
       {/* staff and sales */}
+      <Fold title="Staff, departments and payroll" summary="Sales targets, staff by department, payroll">
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.9fr)]">
         <Card className="min-w-0">
           <CardHeader>
@@ -258,6 +265,7 @@ export default function HrmDashboard({ userData }) {
           </Card>
         </div>
       </div>
+      </Fold>
     </section>
   );
 }
@@ -265,8 +273,8 @@ export default function HrmDashboard({ userData }) {
 function Metric({ icon: Icon, label, value, hint, tone, alert, loading }) {
   const tones = { emerald: "text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40", rose: "text-rose-700 bg-rose-50 dark:bg-rose-950/40", amber: "text-amber-700 bg-amber-50 dark:bg-amber-950/40", violet: "text-violet-700 bg-violet-50 dark:bg-violet-950/40" };
   return (
-    <Card className="shadow-none">
-      <CardContent className="flex items-start justify-between gap-3 p-4">
+    <Card className="shadow-none v5:max-md:py-0!">
+      <CardContent className="flex items-start justify-between gap-3 p-4 v5:max-md:p-3!">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">{label}</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">{loading && value === undefined ? "…" : value ?? 0}</p>

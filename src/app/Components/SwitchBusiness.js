@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeftRight, Building2, Check, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
+import { erpVersion } from "@/lib/erpPath";
 import { ErrorMessage } from "../../../Functions/Mics";
 
 // the same slug as the login page (src/app/Login/page.js)
@@ -31,7 +32,7 @@ export default function SwitchBusiness() {
       setBusy("");
       return ErrorMessage(r.error || r.data?.error || "Couldn't switch business");
     }
-    window.location.assign(`/${slugOf(r.data?.Tenant || m.business)}/V4`);
+    window.location.assign(`/${slugOf(r.data?.Tenant || m.business)}/${erpVersion(window.location.pathname)}`);
   };
 
   return (

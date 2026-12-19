@@ -1,12 +1,12 @@
 "use client";
 
-// Online payments: the business's OWN Paystack account, on its own (not part of the Subscription
-// app). Customers pay subscription invoices and contract instalments from a link (and may save a
-// card for automatic charges); the Payroll payouts add-on pays salaries from the same account.
-// Backend: lib/subscriptions/payments.js, /api/online-payments/settings.
+// Online payments: customers pay invoices, instalments and online orders by card or transfer,
+// normally through BADE (BadeCollect.js). A business's own Paystack account is connected, changed
+// and disconnected by BADE staff only (V4/Bade-Collects/OwnPaystack.js); here its admins see it
+// and keep the everyday settings. Backend: lib/subscriptions/payments.js, /api/online-payments/settings.
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Copy, Loader2, ShieldCheck, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,14 +14,15 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
+import BadeCollect from "./BadeCollect";
 
 export default function OnlinePayments({ isAdmin }) {
   const [settings, setSettings] = useState(null);
   const [problem, setProblem] = useState("");
   const [banks, setBanks] = useState([]);
-  const [form, setForm] = useState({ publicKey: "", secretKey: "", bankAccountId: "", enabled: false });
+  const [form, setForm] = useState({ bankAccountId: "", enabled: false });
   // pay links on ordinary invoices: part payments and who bears Paystack's charge
-  const [links, setLinks] = useState({ partial: false, minAmount: "5000", minPercent: "0", customerPaysFees: false, autoPost: false });
+  const [links, setLinks] = useState({ partial: false, minAmount: "5000", minPercent: "0", customerPaysFees: false });
   // how the online store takes payment: "transfer" (as before), "online" (Paystack) or "both"
   const [storeMode, setStoreMode] = useState("transfer");
   const [busy, setBusy] = useState("");
@@ -34,10 +35,10 @@ export default function OnlinePayments({ isAdmin }) {
     }
     setProblem("");
     setSettings(r.data);
-    setForm({ publicKey: r.data.publicKey || "", secretKey: "", bankAccountId: r.data.bankAccountId || "", enabled: r.data.enabled });
+    setForm({ bankAccountId: r.data.bankAccountId || "", enabled: r.data.enabled });
     const pl = r.data.payLinks || {};
     setStoreMode(r.data.storePayments?.mode || "transfer");
-    setLinks({ partial: pl.partial === true, minAmount: String(pl.minAmount ?? 5000), minPercent: String(pl.minPercent ?? 0), customerPaysFees: pl.customerPaysFees === true, autoPost: pl.autoPost === true });
+    setLinks({ partial: pl.partial === true, minAmount: String(pl.minAmount ?? 5000), minPercent: String(pl.minPercent ?? 0), customerPaysFees: pl.customerPaysFees === true });
   };
 
   useEffect(() => {
@@ -49,84 +50,69 @@ export default function OnlinePayments({ isAdmin }) {
   const save = async () => {
     setBusy("save");
     const body = {
-      publicKey: form.publicKey,
-      bankAccountId: form.bankAccountId || undefined,
-      enabled: form.enabled,
+      // the business's own Paystack account, if BADE staff connected one
+      ...(settings.connected ? { bankAccountId: form.bankAccountId || undefined, enabled: form.enabled } : {}),
       storePayments: { mode: storeMode },
-      payLinks: { partial: links.partial, minAmount: Number(links.minAmount || 0), minPercent: Number(links.minPercent || 0), customerPaysFees: links.customerPaysFees, autoPost: links.autoPost },
+      payLinks: { partial: links.partial, minAmount: Number(links.minAmount || 0), minPercent: Number(links.minPercent || 0), customerPaysFees: links.customerPaysFees },
     };
-    if (form.secretKey.trim()) body.secretKey = form.secretKey.trim();
     const r = await api.put("/api/online-payments/settings", body);
     setBusy("");
     if (!r.ok) return ErrorMessage(r.data?.error || r.error || "Not saved");
     SuccessToast(r.data?.message || "Saved");
     setSettings(r.data.settings);
-    setForm((f) => ({ ...f, secretKey: "", enabled: r.data.settings.enabled }));
-  };
-
-  const disconnect = async () => {
-    if (!window.confirm("Disconnect Paystack? Pay links stop working and saved cards can no longer be charged.")) return;
-    setBusy("remove");
-    const r = await api.del("/api/online-payments/settings");
-    setBusy("");
-    if (!r.ok) return ErrorMessage(r.data?.error || r.error || "Not removed");
-    SuccessToast("Paystack disconnected");
-    load();
+    setForm((f) => ({ ...f, enabled: r.data.settings.enabled }));
   };
 
   if (!isAdmin) return null;
   if (problem) return <p className="text-sm text-destructive">{problem}</p>;
   if (!settings) return <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Loading…</p>;
 
+  const badeCollects = settings.badeCollect?.collector === "bade";
+
   return (
     <div className="space-y-6">
       <div>
         <h2 className="text-lg font-semibold">Online payments (Paystack)</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Connect your own Paystack account so customers can pay subscription invoices and contract instalments from a link, straight into your account. With the Payroll payouts app, salaries are paid from the same account.
-          Customers can choose to save their card; saved cards are charged automatically on each new invoice or due instalment. Payments are posted to the customer&apos;s account automatically.
+          Customers pay subscription invoices, contract instalments and online orders from a link.
+          They can choose to save their card; saved cards are charged automatically on each new invoice or due instalment. Payments are posted to the customer&apos;s account automatically.
         </p>
       </div>
 
-      <div className="rounded-lg border p-4 flex items-start gap-3">
-        {settings.connected ? <CheckCircle2 className="h-5 w-5 text-emerald-600 mt-0.5" /> : <ShieldCheck className="h-5 w-5 text-muted-foreground mt-0.5" />}
-        <div className="text-sm">
-          {settings.connected ? (
-            <p>
-              Connected in <b>{settings.mode === "live" ? "live" : "test"}</b> mode{settings.connectedAt ? ` since ${new Date(settings.connectedAt).toLocaleDateString()}` : ""}.{" "}
-              {settings.enabled ? "Customers can pay online." : "Online payment is switched off."}
-            </p>
-          ) : (
-            <p>Not connected. Enter your Paystack keys (Paystack dashboard → Settings → API Keys &amp; Webhooks).</p>
-          )}
-        </div>
-      </div>
+      {/* through BADE's Paystack, as a subaccount (backend lib/payments/badeCollect.js) */}
+      <BadeCollect view={settings.badeCollect} ledgerBanks={banks} onChange={load} />
 
-      <div className="grid gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="pk">Public key</Label>
-          <Input id="pk" placeholder="pk_live_…" value={form.publicKey} onChange={(e) => setForm({ ...form, publicKey: e.target.value })} autoComplete="off" />
+      {settings.connected ? (
+        <div className="grid gap-4 rounded-lg border p-4">
+          <div className="flex items-start gap-3 text-sm">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-600" />
+            <div>
+              <p className="font-medium">Your own Paystack account</p>
+              <p>
+                Connected in <b>{settings.mode === "live" ? "live" : "test"}</b> mode{settings.connectedAt ? ` since ${new Date(settings.connectedAt).toLocaleDateString()}` : ""}.{" "}
+                {badeCollects ? "BADE collects your customers' payments, so this account is used for payouts." : settings.enabled ? "Customers can pay online." : "Online payment is switched off."}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">To change or disconnect this account, contact BADE support.</p>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label>Bank account your Paystack payouts go into</Label>
+            <Select value={form.bankAccountId || undefined} onValueChange={(v) => setForm({ ...form, bankAccountId: v })}>
+              <SelectTrigger><SelectValue placeholder="Choose the bank account" /></SelectTrigger>
+              <SelectContent>
+                {banks.map((b) => <SelectItem key={b._id} value={String(b._id)}>{b.NAME || b.name || String(b._id).slice(-6)}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">Online payments are posted to this account (Dr Bank, Cr Accounts Receivable), like a payment posted by your accountant.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Switch id="on" checked={form.enabled} onCheckedChange={(v) => setForm({ ...form, enabled: v })} />
+            <Label htmlFor="on">Customers can pay online</Label>
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="sk">Secret key {settings.connected && <span className="text-muted-foreground font-normal">(saved; enter a new one only to replace it)</span>}</Label>
-          <Input id="sk" type="password" placeholder={settings.connected ? "••••••••" : "sk_live_…"} value={form.secretKey} onChange={(e) => setForm({ ...form, secretKey: e.target.value })} autoComplete="new-password" />
-          <p className="text-xs text-muted-foreground">Checked with Paystack before it is saved, stored encrypted, and never shown again.</p>
-        </div>
-        <div className="space-y-2">
-          <Label>Bank account your Paystack payouts go into</Label>
-          <Select value={form.bankAccountId || undefined} onValueChange={(v) => setForm({ ...form, bankAccountId: v })}>
-            <SelectTrigger><SelectValue placeholder="Choose the bank account" /></SelectTrigger>
-            <SelectContent>
-              {banks.map((b) => <SelectItem key={b._id} value={String(b._id)}>{b.NAME || b.name || String(b._id).slice(-6)}</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <p className="text-xs text-muted-foreground">Online payments are posted to this account (Dr Bank, Cr Accounts Receivable), like a payment posted by your accountant.</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Switch id="on" checked={form.enabled} onCheckedChange={(v) => setForm({ ...form, enabled: v })} />
-          <Label htmlFor="on">Customers can pay online</Label>
-        </div>
-      </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">Need your own Paystack account, for example to pay salaries from BADE? Contact BADE support and we&apos;ll connect it for you.</p>
+      )}
 
       <div className="rounded-lg border p-4 space-y-4">
         <div>
@@ -164,17 +150,9 @@ export default function OnlinePayments({ isAdmin }) {
             <p className="text-xs text-amber-700 mt-1">If &quot;pass charges to customers&quot; is also on in your Paystack dashboard, customers would be charged twice: turn one of them off.</p>
           </div>
         </div>
-        <div className="flex items-start gap-3">
-          <Switch id="autoPost" checked={links.autoPost} onCheckedChange={(v) => setLinks({ ...links, autoPost: v })} className="mt-0.5" />
-          <div>
-            <Label htmlFor="autoPost">Post payments automatically</Label>
-            <p className="text-xs text-muted-foreground mt-1">
-              {links.autoPost
-                ? "A payment Paystack confirms is posted to the ledger at once (Dr Bank, Cr Accounts Receivable), with no approval. A payment that needs checking (more than the balance, the invoice changed or cancelled) still waits for your accountant."
-                : "Each payment waits for an accountant to verify it with Paystack and post it (Approve). Turn this on to post Paystack-confirmed payments at once."}
-            </p>
-          </div>
-        </div>
+        <p className="text-xs text-muted-foreground">
+          Payments Paystack confirms are posted to your books at once (Dr Bank, Cr Accounts Receivable). Only a payment that needs checking (more than the balance, or the invoice changed or was cancelled) waits for your accountant.
+        </p>
       </div>
 
       <div className="rounded-lg border p-4 space-y-3">
@@ -193,25 +171,13 @@ export default function OnlinePayments({ isAdmin }) {
         <p className="text-xs text-muted-foreground">
           {storeMode === "transfer"
             ? "As now: customers upload their transfer receipt (or pay on delivery) and your staff check it."
-            : "Paid online orders reach your staff only once Paystack confirms the payment; the payment is posted after the order is approved. An order paid online that you can't fulfil must be refunded, not deleted."}
-          {storeMode !== "transfer" && !settings.enabled && " Paystack is switched off, so the store keeps taking transfer receipts until you switch it on."}
+            : "Paid online orders reach your staff once Paystack confirms the payment, which is posted to your books at once; staff still approve the order. An order paid online that you can't fulfil must be refunded, not deleted."}
+          {storeMode !== "transfer" && !settings.enabled && !badeCollects && " Online payment is switched off, so the store keeps taking transfer receipts until you switch it on."}
         </p>
       </div>
 
-      <div className="rounded-lg border bg-muted/30 p-4 space-y-2">
-        <p className="text-sm font-medium">Webhook (recommended)</p>
-        <p className="text-xs text-muted-foreground">In your Paystack dashboard, set this as the webhook URL, so payments are posted even when a customer closes the page before returning.</p>
-        <div className="flex gap-2">
-          <Input readOnly value={settings.webhookUrl} className="font-mono text-xs" />
-          <Button type="button" variant="outline" size="icon" onClick={() => { navigator.clipboard?.writeText(settings.webhookUrl); SuccessToast("Copied"); }}><Copy className="h-4 w-4" /></Button>
-        </div>
-      </div>
-
       <div className="flex flex-wrap gap-3">
-        <Button onClick={save} disabled={busy !== ""}>{busy === "save" ? "Checking with Paystack…" : "Save"}</Button>
-        {settings.connected && (
-          <Button variant="outline" onClick={disconnect} disabled={busy !== ""} className="gap-2"><Trash2 className="h-4 w-4" /> Disconnect</Button>
-        )}
+        <Button onClick={save} disabled={busy !== ""}>{busy === "save" ? "Saving…" : "Save"}</Button>
       </div>
     </div>
   );

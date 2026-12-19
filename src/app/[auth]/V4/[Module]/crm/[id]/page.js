@@ -26,6 +26,8 @@ import moment from "moment";
 import ExcelDownloadBtn from "@/app/Components/ExcelDownloadBtn";
 import AgingReportDownloader from "@/app/Components/Reports/SingleAging";
 import GenerealSalesMargin from "@/app/Components/GenerealSalesMargin";
+import Fold from "@/components/erp/Fold";
+import LoyaltyCard from "./LoyaltyCard";
 
 // shadcn components
 import {
@@ -545,6 +547,9 @@ export default function CustomerForm({
         )}
       />
 
+      {/* online-store loyalty points (shows only when the store runs loyalty or the customer has points) */}
+      <LoyaltyCard customerId={String(cust._id)} />
+
       {/* Sales Insight */}
       <div className={cardCls}>
         <div className="flex flex-col space-y-1.5 p-6">
@@ -553,7 +558,9 @@ export default function CustomerForm({
           </h3>
         </div>
         <div className="p-6 pt-0">
-          <GenerealSalesMargin yearlysales={Sales} warehouses={[]} />
+          <Fold title="Sales insight" summary="Revenue, growth and the monthly trend">
+            <GenerealSalesMargin yearlysales={Sales} warehouses={[]} />
+          </Fold>
         </div>
       </div>
 

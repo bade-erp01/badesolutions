@@ -1,0 +1,2 @@
+// Not rebuilt for V5 yet: the V4 layout.
+export { default, metadata } from "@/app/[auth]/V4/[Module]/product/[id]/layout";

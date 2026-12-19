@@ -32,12 +32,15 @@ import BusinessLogoUpload from "@/app/Components/BusinessLogoUpload";
 import PosAccounts from "@/app/Components/PosAccounts";
 import BuyLicencesButton from "@/app/Components/BuyLicencesButton";
 import UpgradePlanButton from "@/app/Components/UpgradePlanButton";
+import AddNicheButton from "@/app/Components/AddNicheButton";
 import RenewButton from "@/app/Components/Renew";
 import AddOnsBilling from "@/app/Components/AddOnsBilling";
 import { useUser } from "@/components/UserProvider";
 import { safeUrl } from "@/lib/security/safeUrl";
 import DeliveryFees from "./DeliveryFees";
 import CancellationReasons from "./CancellationReasons";
+import StoreReturns from "./StoreReturns";
+import StoreLoyalty from "./StoreLoyalty";
 import PriceLists from "./PriceLists";
 import EmailSending from "./EmailSending";
 import NrsEInvoice from "./NrsEInvoice";
@@ -47,6 +50,8 @@ import OnlinePayments from "./OnlinePayments";
 import OnlineStore from "./OnlineStore";
 import DepartmentsSettings from "./DepartmentsSettings";
 import AddExistingUser from "./AddExistingUser";
+import { hasApp } from "@/app/Components/mobile/apps";
+import { planLabel } from "@/lib/niches";
 
 /* Shared Tailwind classes */
 const inputCls =
@@ -77,11 +82,17 @@ export default function SettingsPage({
   // page finder) opens that tab, also when the page is already open
   const tabParam = useSearchParams().get("tab");
   useEffect(() => {
-    if (tabParam && ["general", "users", "notifications", "delivery", "cancellations", "pricelists", "email", "nrs", "birthdays", "payments", "store", "departments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
+    if (tabParam && ["general", "users", "notifications", "delivery", "cancellations", "returns", "loyalty", "pricelists", "email", "nrs", "birthdays", "payments", "store", "departments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
   }, [tabParam]);
   const [users] = useState(
     userList?.data?.filter((user) => user.isDev !== true) || [],
   );
+
+  // add-on settings only for businesses that have them (backend lib/addons.js settingsFeatures;
+  // before the backend sends features, everything shows as before)
+  const has = (k) => (businessInfo?.features ? businessInfo.features[k] === true : true);
+  // a business that signed up by niche (backend lib/niches.js) sees only the settings of its apps
+  const { sells, sellsGoods, hasNicheApp } = nicheApps(userData?.business);
 
   // Sections, grouped (?tab ids unchanged: links and the Ctrl+K page finder use them)
   const groups = [
@@ -103,12 +114,14 @@ export default function SettingsPage({
     {
       label: "Sales",
       items: [
-        { id: "pricelists", label: "Price lists", show: isAdmin },
-        { id: "store", label: "Online store", show: isAdmin },
-        { id: "delivery", label: "Delivery fees", show: isAdmin },
-        { id: "cancellations", label: "Cancellation reasons", show: isAdmin },
-        { id: "payments", label: "Online payments", show: isAdmin },
-        { id: "nrs", label: "NRS e-invoice", show: isAdmin },
+        { id: "pricelists", label: "Price lists", show: isAdmin && sellsGoods },
+        { id: "store", label: "Online store", show: isAdmin && has("onlineStore") },
+        { id: "delivery", label: "Delivery fees", show: isAdmin && sellsGoods },
+        { id: "cancellations", label: "Cancellation reasons", show: isAdmin && sellsGoods },
+        { id: "returns", label: "Store returns", show: isAdmin && has("onlineStore") },
+        { id: "loyalty", label: "Loyalty", show: isAdmin && has("onlineStore") },
+        { id: "payments", label: "Online payments", show: isAdmin && sells },
+        { id: "nrs", label: "NRS e-invoice", show: isAdmin && has("nrsEInvoice") },
       ],
     },
     {
@@ -116,7 +129,7 @@ export default function SettingsPage({
       items: [
         { id: "notifications", label: "Notifications", show: isAdmin },
         { id: "email", label: "Email sending", show: isAdmin },
-        { id: "birthdays", label: "Customer birthdays", show: isAdmin },
+        { id: "birthdays", label: "Customer birthdays", show: isAdmin && hasNicheApp("crm") },
       ],
     },
   ]
@@ -214,6 +227,8 @@ export default function SettingsPage({
         )}
         {activeTab === "delivery" && isAdmin && <DeliveryFees isAdmin={userData?.user?.isAdmin === true} />}
         {activeTab === "cancellations" && isAdmin && <CancellationReasons isAdmin={isAdmin} />}
+        {activeTab === "returns" && isAdmin && has("onlineStore") && <StoreReturns isAdmin={isAdmin} />}
+        {activeTab === "loyalty" && isAdmin && has("onlineStore") && <StoreLoyalty isAdmin={isAdmin} />}
         {activeTab === "pricelists" && isAdmin && <PriceLists business={businessInfo} />}
         {activeTab === "email" && isAdmin && (
           <EmailSending
@@ -225,11 +240,11 @@ export default function SettingsPage({
         {activeTab === "birthdays" && isAdmin && (
           <CustomerBirthdays isAdmin={isAdmin} businessName={businessInfo?.companyName} />
         )}
-        {activeTab === "nrs" && isAdmin && (
+        {activeTab === "nrs" && isAdmin && has("nrsEInvoice") && (
           <NrsEInvoice isAdmin={userData?.user?.isAdmin === true} />
         )}
         {activeTab === "payments" && isAdmin && <OnlinePayments isAdmin={isAdmin} />}
-        {activeTab === "store" && isAdmin && <OnlineStore isAdmin={isAdmin} business={businessInfo} stores={storeList} />}
+        {activeTab === "store" && isAdmin && has("onlineStore") && <OnlineStore isAdmin={isAdmin} business={businessInfo} stores={storeList} />}
         {activeTab === "departments" && (isAdmin || isHRM) && <DepartmentsSettings />}
         {activeTab === "audit" && isAdmin && <AuditLogsPanel logs={logs} />}
         {activeTab === "App" && isAdmin && (
@@ -256,6 +271,19 @@ export default function SettingsPage({
   );
 }
 
+// Which settings a niche business (backend lib/niches.js) needs. Businesses on the older plans
+// (Basic/Standard) see everything, as before.
+function nicheApps(business) {
+  const byNiche = business?.subscriptionplan === "Niche";
+  const installed = new Set((business?.modules || []).map((m) => String(m?.url || "").toLowerCase()));
+  const hasNicheApp = (...urls) => !byNiche || urls.some((u) => installed.has(u));
+  return {
+    byNiche,
+    hasNicheApp,
+    sells: hasNicheApp("crm", "payment", "store", "product", "events", "subscription", "contract"),
+    sellsGoods: hasNicheApp("store", "product"),
+  };
+}
 /* ========================================================================
    COMPANY PROFILE FORM
    ======================================================================== */
@@ -263,6 +291,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
   const router = useRouter();
   const [formData, setFormData] = useState(data || {});
   const [modules] = useState(data?.modules || []);
+  const { sells } = nicheApps(data);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Safely extract arrays (handles both { data: [] } and plain arrays)
@@ -290,8 +319,9 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
     plsWait("Saving company profile...");
 
     try {
+      // the business name can change; the business email can't (it's how BADE tells businesses apart)
       const payload = {
-        email: formData.email,
+        companyName: String(formData.companyName || "").trim(),
         Tel: formData.Tel,
         shopAddress: formData.shopAddress || "",
         companyCity: formData.companyCity || "",
@@ -390,25 +420,35 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="space-y-2">
-              <label className={labelCls}>Company Name</label>
-              <div className="px-3 py-2 border rounded-md bg-muted/50 font-medium">
-                {formData.companyName || "—"}
-              </div>
+              <label htmlFor="companyName" className={labelCls}>Company Name</label>
+              <input
+                id="companyName"
+                name="companyName"
+                value={formData.companyName || ""}
+                onChange={handleChange}
+                required
+                minLength={2}
+                maxLength={120}
+                className={inputCls}
+              />
+              <p className="text-xs text-muted-foreground">Shown on your invoices, payslips, store and emails.</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label htmlFor="email" className={labelCls}>
-                  Email
+                  Business Email
                 </label>
                 <input
                   id="email"
                   name="email"
                   type="email"
                   value={formData.email || ""}
-                  onChange={handleChange}
-                  className={inputCls}
+                  readOnly
+                  aria-readonly="true"
+                  className={`${inputCls} cursor-not-allowed bg-muted/50`}
                 />
+                <p className="text-xs text-muted-foreground">Your business&apos;s identity on BADE, so it can&apos;t be changed here. To change it, contact BADE support.</p>
               </div>
               <div className="space-y-2">
                 <label htmlFor="Tel" className={labelCls}>
@@ -522,10 +562,12 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
               <div>
                 <p className="text-sm text-muted-foreground">Plan</p>
                 <p className="font-semibold text-lg">
-                  {formData.subscriptionplan}
+                  {planLabel(formData)}
                 </p>
                 <div className="mt-2">
                   <UpgradePlanButton plan={formData.subscriptionplan} />
+                  {/* a business on niches adds another one instead of upgrading (backend lib/niches.js) */}
+                  <AddNicheButton business={formData} />
                 </div>
               </div>
               <span className={`${badgeCls} border text-foreground`}>
@@ -606,7 +648,9 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
         </Card>
         </div>
         <div className="space-y-4 min-w-0">
-        {/* Invoices: paper, recycled number (backend lib/billing/recycledRef.js), policy text */}
+        {/* Invoices: paper, recycled number (backend lib/billing/recycledRef.js), policy text;
+            not for a niche business that sells nothing (HR only) */}
+        {sells && (
         <Card>
           <CardHeader>
             <CardTitle>Invoices</CardTitle>
@@ -660,9 +704,10 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
             </div>
           </CardContent>
         </Card>
+        )}
 
         {/* Sales rules (Standard plan) */}
-        {formData.subscriptionplan === "Standard" && (
+        {hasApp(data, "pos") && (
           <Card>
             <CardHeader>
               <CardTitle>Sales rules</CardTitle>
@@ -774,7 +819,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
           </Card>
         )}
 
-        {/* P.O.S (Standard plan); the online store's warehouse is on Settings → Online store */}
+        {/* P.O.S (only with the POS app); the online store's warehouse is on Settings → Online store */}
         {formData.subscriptionplan === "Standard" && (
           <Card>
             <CardHeader>

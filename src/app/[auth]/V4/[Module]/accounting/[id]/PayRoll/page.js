@@ -112,12 +112,27 @@ export default function PayrollDashboard() {
     } catch {}
     return [{ name: "Basic", percent: "50" }, { name: "Housing", percent: "20" }, { name: "Transport", percent: "30" }];
   };
-  const [form, setForm] = useState({ title: "", date: new Date(), description: "", splits: [], pensionRate: "", autoEmail: true });
-  useEffect(() => { setForm((f) => (f.splits.length ? f : { ...f, splits: defaultSplits() })); }, []);
+  // other deductions (2026-12-17): a % of the salary or a fixed ₦ each, for everyone (HR can
+  // change one payslip later); remembered on this device like the splits
+  const DEDUCTIONS_KEY = "bade-payroll-deductions";
+  const defaultDeductions = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DEDUCTIONS_KEY) || "null");
+      if (Array.isArray(saved)) return saved.map((d) => ({ name: String(d.name || ""), type: d.type === "fixed" ? "fixed" : "percent", value: String(d.value ?? "") }));
+    } catch {}
+    return [];
+  };
+  const [form, setForm] = useState({ title: "", date: new Date(), description: "", splits: [], pensionRate: "", deductions: [], autoEmail: true });
+  useEffect(() => { setForm((f) => (f.splits.length ? f : { ...f, splits: defaultSplits(), deductions: defaultDeductions() })); }, []);
   const splitTotal = Math.round(form.splits.reduce((s, x) => s + (Number(x.percent) || 0), 0) * 100) / 100;
   const splitsOk = form.splits.length > 0 && form.splits.every((x) => x.name.trim() && Number(x.percent) > 0) && Math.abs(splitTotal - 100) < 0.001;
   const pensionOk = form.pensionRate !== "" && Number(form.pensionRate) >= 0 && Number(form.pensionRate) <= 100;
   const setSplit = (i, patch) => setForm((f) => ({ ...f, splits: f.splits.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
+  const setDeduction = (i, patch) => setForm((f) => ({ ...f, deductions: f.deductions.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
+  const dedNames = form.deductions.map((d) => d.name.trim().toLowerCase());
+  const deductionsOk = form.deductions.every((d, i) => d.name.trim() && dedNames.indexOf(d.name.trim().toLowerCase()) === i && d.name.trim().toLowerCase() !== "pension" && Number(d.value) > 0 && (d.type === "fixed" || Number(d.value) <= 100));
+  // on ₦100,000: what comes off and what is left (the preview under the deductions)
+  const sampleOff = form.deductions.reduce((t, d) => t + (Number(d.value) > 0 ? (d.type === "fixed" ? Number(d.value) : 1000 * Number(d.value)) : 0), 0) + (pensionOk ? 1000 * Number(form.pensionRate) : 0);
 
   const me = user?.user?.user || {};
   const canCreate = Boolean(me.isHRM || me.isAdmin);
@@ -154,7 +169,7 @@ export default function PayrollDashboard() {
 
   const createPayroll = async (e) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.date || !splitsOk || !pensionOk) return;
+    if (!form.title.trim() || !form.date || !splitsOk || !pensionOk || !deductionsOk) return;
     setCreating(true);
     try {
       const splits = form.splits.map((x) => ({ name: x.name.trim(), percent: Number(x.percent) }));
@@ -165,6 +180,7 @@ export default function PayrollDashboard() {
             description: form.description.trim(),
             splits,
             pensionRate: Number(form.pensionRate),
+            deductions: form.deductions.map((d) => ({ name: d.name.trim(), type: d.type, value: Number(d.value) })),
             autoEmailPayslips: form.autoEmail,
           },
         }, {
@@ -172,11 +188,14 @@ export default function PayrollDashboard() {
       });
       const body = res.data || {};
       if (!res.ok) throw new Error(body.error || "Failed to create payroll");
-      try { localStorage.setItem(SPLITS_KEY, JSON.stringify(splits)); } catch {}
+      try {
+        localStorage.setItem(SPLITS_KEY, JSON.stringify(splits));
+        localStorage.setItem(DEDUCTIONS_KEY, JSON.stringify(form.deductions.map((d) => ({ name: d.name.trim(), type: d.type, value: Number(d.value) }))));
+      } catch {}
       const skipped = body.skippedNoSalary || [];
       SuccessToast(`Payroll created for ${body.staff} staff${skipped.length ? `. Left off (no Net salary on their record): ${skipped.slice(0, 5).join(", ")}${skipped.length > 5 ? "…" : ""}` : ""}`);
       setCreateOpen(false);
-      setForm({ title: "", date: new Date(), description: "", splits: defaultSplits(), pensionRate: "", autoEmail: true });
+      setForm({ title: "", date: new Date(), description: "", splits: defaultSplits(), pensionRate: "", deductions: defaultDeductions(), autoEmail: true });
       router.push(detailHref(body._id)); // backend returns the id already encrypted
     } catch (err) {
       ErrorMessage(err.message || "Failed to create payroll. Please try again.");
@@ -397,6 +416,38 @@ export default function PayrollDashboard() {
                 {pensionOk && Number(form.pensionRate) > 0 ? ` On ₦100,000: pension ₦${(1000 * Number(form.pensionRate)).toLocaleString("en-NG")}, take-home ₦${(100000 - 1000 * Number(form.pensionRate)).toLocaleString("en-NG")}.` : ""}
               </p>
             </div>
+            {/* other deductions */}
+            <div className="space-y-2">
+              <Label>Other deductions</Label>
+              {form.deductions.length > 0 && (
+                <div className="space-y-2">
+                  {form.deductions.map((d, i) => (
+                    <div key={i} className="flex flex-wrap items-center gap-2">
+                      <Input aria-label={`Deduction ${i + 1} name`} placeholder="e.g. NHF, PAYE, Union dues" value={d.name} maxLength={40} onChange={(e) => setDeduction(i, { name: e.target.value })} className="min-w-36 flex-1 text-base sm:text-sm" />
+                      <select aria-label={`Deduction ${i + 1}: % or ₦`} value={d.type} onChange={(e) => setDeduction(i, { type: e.target.value })} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
+                        <option value="percent">% of salary</option>
+                        <option value="fixed">₦ fixed</option>
+                      </select>
+                      <div className="relative w-28 shrink-0">
+                        <Input aria-label={`Deduction ${i + 1} ${d.type === "fixed" ? "amount" : "%"}`} type="number" inputMode="decimal" min="0" max={d.type === "fixed" ? undefined : "100"} step="0.01" value={d.value} onChange={(e) => setDeduction(i, { value: e.target.value })} className={cn("text-right text-base sm:text-sm", d.type === "fixed" ? "pl-6" : "pr-7")} />
+                        <span className={cn("pointer-events-none absolute top-2.5 text-xs text-muted-foreground", d.type === "fixed" ? "left-2.5" : "right-2.5")}>{d.type === "fixed" ? "₦" : "%"}</span>
+                      </div>
+                      <Button type="button" variant="ghost" size="icon" aria-label="Remove this deduction" onClick={() => setForm((f) => ({ ...f, deductions: f.deductions.filter((_, j) => j !== i) }))}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <Button type="button" variant="outline" size="sm" disabled={form.deductions.length >= 15} onClick={() => setForm((f) => ({ ...f, deductions: [...f.deductions, { name: "", type: "percent", value: "" }] }))}>
+                <Plus className="mr-1 h-4 w-4" /> Add a deduction
+              </Button>
+              <p className={cn("text-xs", deductionsOk ? "text-muted-foreground" : "text-red-600")}>
+                {deductionsOk
+                  ? `The same for everyone; you can change or remove one on a single payslip after. They go to Pay Roll in the books.${form.deductions.length && pensionOk ? ` On ₦100,000: ₦${sampleOff.toLocaleString("en-NG")} off, take-home ₦${(100000 - sampleOff).toLocaleString("en-NG")}.` : ""}`
+                  : "Give each deduction a different name (not Pension) and an amount above 0 (at most 100%)."}
+              </p>
+            </div>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={form.autoEmail} onChange={(e) => setForm({ ...form, autoEmail: e.target.checked })} className="mt-1" />
               <span>Email every staff member their payslip when this payroll is paid. <span className="text-muted-foreground">(You can also send them any time from the payroll.)</span></span>
@@ -415,7 +466,7 @@ export default function PayrollDashboard() {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={creating}>Cancel</Button>
-              <Button type="submit" disabled={creating || !form.title.trim() || !form.date || !splitsOk || !pensionOk} className="bg-emerald-600 text-white hover:bg-emerald-700">
+              <Button type="submit" disabled={creating || !form.title.trim() || !form.date || !splitsOk || !pensionOk || !deductionsOk} className="bg-emerald-600 text-white hover:bg-emerald-700">
                 {creating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Create payroll
               </Button>
             </DialogFooter>

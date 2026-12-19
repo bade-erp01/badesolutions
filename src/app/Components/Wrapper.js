@@ -1,6 +1,7 @@
 "use client";
 
 import { driver } from "driver.js";
+import { planLabel } from "@/lib/niches";
 import "driver.js/dist/driver.css";
 import { escapeHtml } from "@/lib/security/escapeHtml";
 import {
@@ -24,7 +25,8 @@ import {
   Users,
   Sparkles,
   Megaphone,
-  Activity
+  Activity,
+  Landmark
 } from "lucide-react";
 import NewsEmailsToggle from "@/app/Components/NewsEmailsToggle";
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
@@ -56,7 +58,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Menu } from "lucide-react";
+import { BarChart3, Gift, Menu, RotateCcw, ShieldCheck, Smartphone, Wallet } from "lucide-react";
+import ChristmasHat from "@/app/Components/ChristmasHat";
 import { useDispatch } from "react-redux";
 import { logout as logoutAction } from "../../../lib/User";
 import api, { logout as serverLogout } from "@/lib/api";
@@ -67,6 +70,8 @@ import { resetPostHog } from "@/app/Components/PostHogProvider";
 import { MobileHeader, MobileMenu, MobileTabBar } from "@/app/Components/mobile/MobileShell";
 import UsageBeacon from "@/app/Components/UsageBeacon";
 import { appHref, hasApp } from "@/app/Components/mobile/apps";
+import { useErpBase } from "@/lib/useErpBase";
+import { ERP_ROOT, erpVersion, switchHref } from "@/lib/erpPath";
 import SwitchBusiness from "@/app/Components/SwitchBusiness";
 import RouteFinder from "@/app/Components/RouteFinder";
 import UpgradePlanButton from "@/app/Components/UpgradePlanButton";
@@ -81,9 +86,10 @@ export default function Wrapper({ children }) {
   const pathname = usePathname();
   // The dashboard is /{tenant}/V4, with or without a trailing slash (Next doesn't strip it:
   // skipTrailingSlashRedirect) and whatever the tenant's URL-encoding.
-  const isDashboard = /^\/[^/]+\/v4\/?$/i.test(pathname || "");
+  const isDashboard = /^\/[^/]+\/v[45]\/?$/i.test(pathname || "");
   const { user } = useUser();
   const Params = useParams();
+  const base = useErpBase(); // "/<business>/V4" or "/V5"
   const [searchTerm, setSearchTerm] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const page = Params.Module;
@@ -102,7 +108,7 @@ export default function Wrapper({ children }) {
     !pathname.includes("Forms") &&
     !pathname.includes("inventory") &&
     !pathname.includes("pos") &&
-    pathname !== `/${Params.auth}/V4/Settings` &&
+    pathname !== `${base}/Settings` &&
     Params.Module !== `accounting`;
 
   // Active tenants from toogledTenants
@@ -232,7 +238,7 @@ export default function Wrapper({ children }) {
   // Auto start tour for first time users
   useEffect(() => {
     const hasSeenTour = localStorage.getItem("hasSeenTour");
-    if (!hasSeenTour && user?.user && pathname?.includes("/V4")) {
+    if (!hasSeenTour && user?.user && ERP_ROOT.test(pathname || "")) {
       const timer = setTimeout(() => {
         startTour();
       }, 1500);
@@ -249,7 +255,7 @@ export default function Wrapper({ children }) {
       return;
     }
     router.push(
-      `/${Params.auth}/V4/Search/${encodeURIComponent(page)}?search=${trimmedTerm}`,
+      `${base}/Search/${encodeURIComponent(page)}?search=${trimmedTerm}`,
     );
     setSearchTerm("");
   };
@@ -328,13 +334,17 @@ export default function Wrapper({ children }) {
         {/* Logo */}
         <div className="p-5 border-b sidebar-logo">
           <div className="flex items-center gap-3">
-            <Avatar className="h-8 w-8 shadow-sm">
-              <AvatarImage
-                src="/bade.jpg"
-                alt="Company Logo"
-                className="object-contain p-0.5"
-              />
-            </Avatar>
+            {/* 15–31 December: a Christmas hat on the logo, signed-in users only (ChristmasHat.js) */}
+            <div className="relative shrink-0">
+              <Avatar className="h-8 w-8 shadow-sm">
+                <AvatarImage
+                  src="/bade.jpg"
+                  alt="Company Logo"
+                  className="object-contain p-0.5"
+                />
+              </Avatar>
+              <ChristmasHat show={Boolean(user?.user)} />
+            </div>
             <div>
               <div className="font-semibold">Bade</div>
               <Badge
@@ -355,7 +365,7 @@ export default function Wrapper({ children }) {
 
           {navApps.map((item) => {
             const isActive =
-              pathname === appHref(Params.auth, item);
+              pathname === appHref(base, item);
 
             return (
               <Button
@@ -364,7 +374,7 @@ export default function Wrapper({ children }) {
                 variant={isActive ? "destructive" : "ghost"}
                 className="w-full justify-start cursor-pointer"
                 onClick={() =>
-                  router.push(appHref(Params.auth, item))
+                  router.push(appHref(base, item))
                 }
               >
                 {item.Name}
@@ -376,7 +386,7 @@ export default function Wrapper({ children }) {
             <Button
               variant="ghost"
               className="w-full justify-start cursor-pointer"
-              onClick={() => router.push(`/${Params.auth}/V4`)}
+              onClick={() => router.push(base)}
             >
               Business Overview
             </Button>
@@ -445,13 +455,16 @@ export default function Wrapper({ children }) {
                 <SheetContent side="left" className="w-72 p-0 gap-0 overflow-hidden">
                   <SheetHeader className="p-5 border-b">
                     <SheetTitle className="flex items-center gap-3">
-                      <Avatar className="h-8 w-8 shadow-sm">
-                        <AvatarImage
-                          src="/bade.jpg"
-                          alt="Company Logo"
-                          className="object-contain p-0.5"
-                        />
-                      </Avatar>
+                      <div className="relative shrink-0">
+                        <Avatar className="h-8 w-8 shadow-sm">
+                          <AvatarImage
+                            src="/bade.jpg"
+                            alt="Company Logo"
+                            className="object-contain p-0.5"
+                          />
+                        </Avatar>
+                        <ChristmasHat show={Boolean(user?.user)} />
+                      </div>
                       <div>
                         <div className="font-semibold">Bade</div>
                         <Badge
@@ -472,7 +485,7 @@ export default function Wrapper({ children }) {
                     {navApps.map((item) => {
                         const isActive =
                           pathname ===
-                          appHref(Params.auth, item);
+                          appHref(base, item);
                         return (
                           <Button
                             key={item._id || item.url}
@@ -481,7 +494,7 @@ export default function Wrapper({ children }) {
                             className="w-full justify-start cursor-pointer"
                             onClick={() =>
                               router.push(
-                                appHref(Params.auth, item),
+                                appHref(base, item),
                               )
                             }
                           >
@@ -494,7 +507,7 @@ export default function Wrapper({ children }) {
                       <Button
                         variant="ghost"
                         className="w-full justify-start cursor-pointer"
-                        onClick={() => router.push(`/${Params.auth}/V4`)}
+                        onClick={() => router.push(base)}
                       >
                         Business Overview
                       </Button>
@@ -688,7 +701,9 @@ export const LastUpdated = () => {
 
 export function UserProfile({ user, biz }) {
   const router = useRouter();
-  const Path = useParams();
+  const base = useErpBase();
+  const pathname = usePathname();
+  const { user: session } = useUser();
   const dispatch = useDispatch();
 
   const logout = async () => {
@@ -722,7 +737,7 @@ export function UserProfile({ user, biz }) {
 
             <div className="hidden md:flex flex-col items-start">
               <span className="text-xs text-muted-foreground">
-                {biz.subscriptionplan} Plan
+                {planLabel(biz)}{biz.subscriptionplan === "Niche" ? "" : " Plan"}
               </span>
               <span className="font-medium text-sm truncate max-w-[140px] block">
                 {user.firstName} {user.lastName}
@@ -744,20 +759,38 @@ export function UserProfile({ user, biz }) {
 
         <DropdownMenuSeparator />
 
+        {/* V5 (mobile first) while it is rolled out: only people who can use it (lib/erpV5Access.js) */}
+        {session?.canUseV5 && (
+          <DropdownMenuItem asChild>
+            <a href={switchHref(pathname, erpVersion(pathname) === "V5" ? "V4" : "V5")}>
+              <Smartphone className="mr-2 h-4 w-4" />
+              {erpVersion(pathname) === "V5" ? "Back to the current version" : "Try the new version (V5)"}
+            </a>
+          </DropdownMenuItem>
+        )}
+
         {/* one login, several businesses (lib/memberships.js): shown only with more than one */}
         <SwitchBusiness />
 
         {/* BADE staff: career applications and referral partners (lib/referrals.js) */}
         {user.isDev === true && (
-          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Bade-Referrals`)}>
+          <DropdownMenuItem onClick={() => router.push(`${base}/Bade-Referrals`)}>
             <Users className="mr-2 h-4 w-4" />
             Referral partners
           </DropdownMenuItem>
         )}
 
+        {/* BADE staff: businesses BADE collects online payments for (lib/payments/badeCollect.js) */}
+        {user.isDev === true && (
+          <DropdownMenuItem onClick={() => router.push(`${base}/Bade-Collects`)}>
+            <Landmark className="mr-2 h-4 w-4" />
+            BADE collects
+          </DropdownMenuItem>
+        )}
+
         {/* BADE staff: messages to users, in the app and by email (lib/announcements.js) */}
         {user.isDev === true && (
-          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Bade-Messages`)}>
+          <DropdownMenuItem onClick={() => router.push(`${base}/Bade-Messages`)}>
             <Megaphone className="mr-2 h-4 w-4" />
             Messages to users
           </DropdownMenuItem>
@@ -765,15 +798,55 @@ export function UserProfile({ user, biz }) {
 
         {/* BADE staff: server health (lib/health.js) */}
         {user.isDev === true && (
-          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Bade-Health`)}>
+          <DropdownMenuItem onClick={() => router.push(`${base}/Bade-Health`)}>
             <Activity className="mr-2 h-4 w-4" />
             Server health
           </DropdownMenuItem>
         )}
 
+        {/* online-store return requests (lib/store/returns.js): admins and staff who can return invoices */}
+        {(user.isAdmin === true || user.cancelInvoice === true) && session?.business?.features?.onlineStore === true && (
+          <DropdownMenuItem onClick={() => router.push(`${base}/Store-Returns`)}>
+            <RotateCcw className="mr-2 h-4 w-4" />
+            Return requests
+          </DropdownMenuItem>
+        )}
+
+        {/* online-store analytics (lib/store/analytics.js): admins, CFO, invoicers */}
+        {(user.isAdmin === true || user.isCFO === true || user.raiseInvoice === true) && session?.business?.features?.onlineStore === true && (
+          <DropdownMenuItem onClick={() => router.push(`${base}/Store-Analytics`)}>
+            <BarChart3 className="mr-2 h-4 w-4" />
+            Store analytics
+          </DropdownMenuItem>
+        )}
+
+        {/* online-store loyalty points report (lib/store/loyalty.js): admins, CFO, accountants */}
+        {(user.isAdmin === true || user.isCFO === true || user.isAccountant === true) && session?.business?.features?.onlineStore === true && (
+          <DropdownMenuItem onClick={() => router.push(`${base}/Loyalty-Points`)}>
+            <Gift className="mr-2 h-4 w-4" />
+            Loyalty points
+          </DropdownMenuItem>
+        )}
+
+        {/* the audit trail (backend lib/auditTrail.js): administrators */}
+        {user.isAdmin === true && (
+          <DropdownMenuItem onClick={() => router.push(`${base}/Audit-Trail`)}>
+            <ShieldCheck className="mr-2 h-4 w-4" />
+            Audit trail
+          </DropdownMenuItem>
+        )}
+
+        {/* online payments collected through BADE, and payouts to the bank (lib/payments/badeMoney.js) */}
+        {(user.isAdmin === true || user.isAccountant === true || user.isCFO === true) && (
+          <DropdownMenuItem onClick={() => router.push(`${base}/My-Money`)}>
+            <Wallet className="mr-2 h-4 w-4" />
+            My money
+          </DropdownMenuItem>
+        )}
+
         {/* business administrators: is BADE working? */}
         {user.isAdmin === true && (
-          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Service-Status`)}>
+          <DropdownMenuItem onClick={() => router.push(`${base}/Service-Status`)}>
             <Activity className="mr-2 h-4 w-4" />
             BADE service status
           </DropdownMenuItem>
@@ -783,14 +856,14 @@ export function UserProfile({ user, biz }) {
         <NewsEmailsToggle />
 
         {/* team tasks (lib/teamTasks.js): everyone's own; HR managers also the team's */}
-        <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Tasks`)}>
+        <DropdownMenuItem onClick={() => router.push(`${base}/Tasks`)}>
           <ClipboardList className="mr-2 h-4 w-4" />
           My tasks
         </DropdownMenuItem>
 
         {/* staff appraisals (the Human Resources app): everyone's own, the ones they review, HR's cycles */}
         {hasApp(biz, "hr") && (
-          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Appraisals`)}>
+          <DropdownMenuItem onClick={() => router.push(`${base}/Appraisals`)}>
             <ClipboardCheck className="mr-2 h-4 w-4" />
             Appraisals
           </DropdownMenuItem>
@@ -798,7 +871,7 @@ export function UserProfile({ user, biz }) {
 
         {/* recruitment (the Human Resources app): HR's jobs and pipeline; everyone's interviews to do */}
         {hasApp(biz, "hr") && (
-          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Recruitment`)}>
+          <DropdownMenuItem onClick={() => router.push(`${base}/Recruitment`)}>
             <Briefcase className="mr-2 h-4 w-4" />
             Recruitment
           </DropdownMenuItem>
@@ -806,7 +879,7 @@ export function UserProfile({ user, biz }) {
 
         {/* Events & Ticketing app: managers and door staff */}
         {hasApp(biz, "events") && (user.isAdmin || user.eventManager || user.eventCheckIn || user.isAccountant || user.isCFO) && (
-          <DropdownMenuItem onClick={() => router.push(`/${Path.auth}/V4/Events`)}>
+          <DropdownMenuItem onClick={() => router.push(`${base}/Events`)}>
             <Ticket className="mr-2 h-4 w-4" />
             Events
           </DropdownMenuItem>
@@ -814,7 +887,7 @@ export function UserProfile({ user, biz }) {
 
        {(user.isAdmin || user.isHRM) && (
         <DropdownMenuItem
-          onClick={() => router.push(`/${Path.auth}/V4/Settings`)}
+          onClick={() => router.push(`${base}/Settings`)}
         >
           <Settings className="mr-2 h-4 w-4" />
           Settings

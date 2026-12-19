@@ -347,7 +347,7 @@ export default function Page({ userInfo, baseUrl, StoresList }) {
                 {formData.Name ? formData.Name : "Asset"}{" "}
               </small>{" "}
               <br />
-            <Button type="submit" className="shadow-md">
+            <Button type="submit" className="shadow-md erp-save">
               Create New {formData.Name ? formData.Name : "Asset"}
             </Button>
             </>

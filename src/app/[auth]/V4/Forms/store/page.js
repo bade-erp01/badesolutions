@@ -249,7 +249,7 @@ export default function StoreForm({business, user}) {
           </div>
 
               <div className="mt-6 flex items-center justify-end gap-x-6">
-              <Button type="submit" variant='default'>
+              <Button type="submit" variant='default' className="erp-save">
                   Create new Store
               </Button>
               </div>

@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
+import StorefrontSettings from "./StorefrontSettings";
 
 const DEFAULT_PL = "Web Price 1";
 const selectCls =
@@ -46,7 +47,12 @@ function status(rule) {
   return { label: "Running", variant: "default" };
 }
 
-function describe(rule) {
+function describe(rule, catalog) {
+  if (rule.type === "free") {
+    const freeName = rule.freeProduct ? (catalog?.products || []).find((p) => p.id === String(rule.freeProduct))?.name || "a chosen product" : "";
+    const gift = `buy ${rule.buyQty}, get ${rule.getQty} ${freeName ? `of ${freeName} ` : ""}free`;
+    return [gift, rule.freeDelivery ? "free delivery" : ""].filter(Boolean).join(" + ") + (rule.minOrder > 0 ? ` on orders of ${naira(rule.minOrder)}+` : "");
+  }
   const off = rule.value > 0 ? (rule.type === "percent" ? `${rule.value}% off` : `${naira(rule.value)} off each piece`) : "";
   const parts = [off, rule.freeDelivery ? "free delivery" : ""].filter(Boolean).join(" + ");
   const conds = [
@@ -169,6 +175,11 @@ export default function OnlineStore({ isAdmin, business, stores: storeList }) {
         </p>
       )}
 
+      {/* the BADE Store: address, look, banners, pages, bank, social, search */}
+      <StorefrontSettings isAdmin={isAdmin} business={business} />
+
+      <AdCampaigns isAdmin={isAdmin} />
+
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
       <Card>
         <CardHeader>
@@ -272,7 +283,7 @@ export default function OnlineStore({ isAdmin, business, stores: storeList }) {
                       <TableRow key={r._id} className={busy === r._id ? "opacity-60" : ""}>
                         <TableCell>
                           <div className="font-medium">{r.name}</div>
-                          <div className="text-xs text-muted-foreground">{describe(r)}</div>
+                          <div className="text-xs text-muted-foreground">{describe(r, catalog)}</div>
                         </TableCell>
                         <TableCell className="text-sm">
                           {r.scope === "all" ? "Everything" : `${r.targets.length} ${r.scope === "categories" ? "categor" + (r.targets.length === 1 ? "y" : "ies") : r.scope.slice(0, -1) + (r.targets.length === 1 ? "" : "s")}`}
@@ -332,6 +343,8 @@ export default function OnlineStore({ isAdmin, business, stores: storeList }) {
         </CardContent>
       </Card>
 
+      <Developers isAdmin={isAdmin} />
+
       {editing && <RuleDialog rule={editing} catalog={catalog} onClose={() => setEditing(null)} onSaved={saved} />}
 
       <Dialog open={!!deleting} onOpenChange={(o) => !o && setDeleting(null)}>
@@ -356,6 +369,209 @@ export default function OnlineStore({ isAdmin, business, stores: storeList }) {
   );
 }
 
+function AdCampaigns({ isAdmin }) {
+  const [data, setData] = useState(null);
+  const [chosen, setChosen] = useState([]);
+  const [find, setFind] = useState("");
+  const [days, setDays] = useState(1);
+  const [busy, setBusy] = useState("");
+
+  const load = useCallback(async () => {
+    const r = await api.get("/api/v1/billing/ad-campaigns");
+    if (!r.ok) return ErrorMessage(r.data?.error || r.error || "Could not load ad campaigns.");
+    setData(r.data);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const products = data?.products || [];
+  const maxProducts = data?.maxProducts || 5;
+  const shown = products.filter((p) => p.name.toLowerCase().includes(find.trim().toLowerCase()));
+  const toggle = (id) => setChosen((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < maxProducts ? [...ids, id] : ids));
+
+  const submit = async () => {
+    setBusy("submit");
+    const r = await api.post("/api/v1/billing/ad-campaigns", { storeProductIds: chosen, days: Number(days) });
+    setBusy("");
+    if (!r.ok) return ErrorMessage(r.data?.error || r.error || "Could not submit the campaign.");
+    SuccessToast("Campaign sent to BADE for approval. Payment is requested only after approval.");
+    setChosen([]);
+    setFind("");
+    load();
+  };
+
+  const pay = async (campaign) => {
+    setBusy(`pay-${campaign.id}`);
+    const r = await api.post(`/api/v1/billing/ad-campaigns/${campaign.id}/pay`, {});
+    setBusy("");
+    if (!r.ok) return ErrorMessage(r.data?.error || r.error || "Could not start campaign payment.");
+    if (r.data?.url) window.location.assign(r.data.url);
+    else ErrorMessage("Payment checkout link was not returned.");
+  };
+
+  const label = (status) => ({ requested: "Waiting for BADE review", approved_unpaid: "Approved · payment due", paid: "Paid", active: "Running", rejected: "Not approved", ended: "Ended" })[status] || status;
+  const variant = (status) => status === "active" || status === "paid" ? "default" : status === "rejected" ? "destructive" : "secondary";
+  const total = Number(data?.dailyRate || 1000) * Number(days || 1);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Advertise in BADE stores</CardTitle>
+        <CardDescription>Choose up to {maxProducts} online products, shown together as one ad, and the campaign length. BADE reviews your request before payment. Approved campaigns cost {naira(data?.dailyRate || 1000)} per day in total, for up to {data?.maxDays || 7} days.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        {!isAdmin && <p className="text-sm text-muted-foreground">Only a business admin can submit ad campaigns.</p>}
+        {isAdmin && (
+          <div className="max-w-3xl space-y-3">
+            <fieldset className="space-y-2" disabled={busy !== ""}>
+              <legend className="text-sm font-medium">Products to advertise ({chosen.length} of {maxProducts})</legend>
+              {products.length > 8 && <Input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a product" aria-label="Find a product" />}
+              <div className="max-h-60 divide-y overflow-y-auto rounded-md border">
+                {data && products.length === 0 && <p className="p-3 text-sm text-muted-foreground">No products can be advertised yet. They need stock and an online selling price.</p>}
+                {products.length > 0 && shown.length === 0 && <p className="p-3 text-sm text-muted-foreground">No product matches.</p>}
+                {shown.map((p) => {
+                  const on = chosen.includes(p.id);
+                  const full = !on && chosen.length >= maxProducts;
+                  return (
+                    <label key={p.id} className={`flex items-center gap-3 px-3 py-2 text-sm ${full ? "opacity-50" : "cursor-pointer"}`}>
+                      <input type="checkbox" className="h-4 w-4" checked={on} disabled={full} onChange={() => toggle(p.id)} />
+                      <span className="min-w-0 truncate">{p.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="w-32 space-y-2">
+                <Label htmlFor="ad-campaign-days">Days</Label>
+                <Input id="ad-campaign-days" type="number" min="1" max={data?.maxDays || 7} step="1" value={days} disabled={busy !== ""} onChange={(e) => setDays(Math.min(data?.maxDays || 7, Math.max(1, Number(e.target.value) || 1)))} />
+              </div>
+              <Button type="button" disabled={!chosen.length || busy !== "" || !data} onClick={submit}>{busy === "submit" ? "Submitting…" : `Submit · ${naira(total)}`}</Button>
+            </div>
+          </div>
+        )}
+        <div className="divide-y border-t">
+          {(data?.requests || []).length === 0 && <p className="py-4 text-sm text-muted-foreground">No campaign requests yet.</p>}
+          {(data?.requests || []).map((campaign) => (
+            <div key={campaign.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0 text-sm">
+                <p className="font-medium">{campaign.productName} · {campaign.days} day{campaign.days === 1 ? "" : "s"}</p>
+                {campaign.products?.length > 1 && <p className="text-xs text-muted-foreground">{campaign.products.map((p) => p.name).join(", ")}</p>}
+                <p className="text-xs text-muted-foreground">Campaign total: {naira(campaign.amount)}{campaign.reviewNote ? ` · ${campaign.reviewNote}` : ""}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant={variant(campaign.status)}>{label(campaign.status)}</Badge>
+                {campaign.status === "approved_unpaid" && <Button size="sm" disabled={busy !== ""} onClick={() => pay(campaign)}>{busy === `pay-${campaign.id}` ? "Opening…" : `Pay ${naira(campaign.amount)}`}</Button>}
+              </div>
+            </div>
+          ))}
+        </div>
+        {(data?.campaigns || []).length > 0 && <p className="text-xs text-muted-foreground">Paid campaigns run only for the approved dates and appear on opted-in stores other than your own.</p>}
+      </CardContent>
+    </Card>
+  );
+}
+
+/* ---------- Developers: the Store API / @bade/store-sdk (backend controllers/storeDevelopers.js) ---------- */
+function Developers({ isAdmin }) {
+  const [d, setD] = useState(null);
+  const [adding, setAdding] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api.get("/api/StoreDevelopers").then((r) => setD(r.ok ? r.data : { error: r.data?.error || r.error }));
+  }, []);
+  if (!d) return null;
+  // hidden until BADE switches the developer API on (backend lib/store/developerAccess.js)
+  if (d.error || d.enabled === false) return null;
+
+  const copy = (text, what) => {
+    navigator.clipboard?.writeText(text).then(() => SuccessToast(`${what} copied`), () => {});
+  };
+  const save = async (origins) => {
+    setBusy(true);
+    const r = await api.put("/api/StoreDevelopers", { origins });
+    setBusy(false);
+    if (!r.ok) return ErrorMessage(r.data?.error || r.error);
+    setD(r.data);
+    setAdding("");
+    SuccessToast(r.data.message || "Saved");
+  };
+  const add = (e) => {
+    e.preventDefault();
+    const v = adding.trim();
+    if (!v) return;
+    save([...d.origins, v]);
+  };
+
+  const Row = ({ label, value, what }) => (
+    <div className="space-y-1">
+      <Label>{label}</Label>
+      <div className="flex gap-2">
+        <Input readOnly value={value} className="font-mono text-xs" onFocus={(e) => e.target.select()} />
+        <Button type="button" variant="outline" onClick={() => copy(value, what)}>Copy</Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Developers</CardTitle>
+        <CardDescription className="max-w-3xl">
+          Build your own online store or shopping app on your BADE data with the Store API and the{" "}
+          <span className="font-mono">@bade/store-sdk</span> package. Orders, customers, prices and stock stay in BADE.{" "}
+          <a href={d.docs || "/developers"} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Developer guide</a>
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Row label="Store ID" value={d.storeId} what="Store ID" />
+          <Row label="API address" value={d.apiBase} what="API address" />
+        </div>
+        <div className="space-y-1">
+          <Label>Install</Label>
+          <pre className="overflow-x-auto rounded-md border bg-muted/40 px-3 py-2 text-xs">{`npm install @bade/store-sdk
+
+import { createStore } from "@bade/store-sdk";
+const store = createStore({ storeId: "${d.storeId}" });`}</pre>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Web addresses allowed to use your store</Label>
+          <p className="text-xs text-muted-foreground max-w-3xl">
+            Browsers can only call your store from these addresses (https; http://localhost for testing). Your apps on phones and
+            servers don&apos;t need to be listed. Up to {d.maxOrigins}.
+          </p>
+          {d.origins.length === 0 ? (
+            <p className="text-sm text-muted-foreground">None yet.</p>
+          ) : (
+            <ul className="divide-y rounded-md border">
+              {d.origins.map((o) => (
+                <li key={o} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                  <span className="font-mono break-all">{o}</span>
+                  {isAdmin && (
+                    <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => save(d.origins.filter((x) => x !== o))}>
+                      Remove
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {isAdmin && d.origins.length < d.maxOrigins && (
+            <form onSubmit={add} className="flex max-w-xl gap-2">
+              <Input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="https://shop.example.com" />
+              <Button type="submit" disabled={busy || !adding.trim()}>Add</Button>
+            </form>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 /* ---------- add / edit a promotion ---------- */
 function RuleDialog({ rule, catalog, onClose, onSaved }) {
   const isNew = !rule._id;
@@ -374,14 +590,18 @@ function RuleDialog({ rule, catalog, onClose, onSaved }) {
     maxUses: rule.maxUses || "",
     maxUsesPerCustomer: rule.maxUsesPerCustomer || "",
     freeDelivery: rule.freeDelivery === true,
+    buyQty: rule.buyQty || "",
+    getQty: rule.getQty || "",
+    freeProduct: rule.freeProduct || "", // "" = the same product
   }));
   const [saving, setSaving] = useState(false);
+  const isFree = f.type === "free";
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e && e.target ? e.target.value : e }));
 
   const save = async (e) => {
     e.preventDefault();
     setSaving(true);
-    const body = { ...f, code: f.code.trim(), targets: f.scope === "all" ? [] : f.targets };
+    const body = { ...f, code: f.code.trim(), targets: f.scope === "all" ? [] : f.targets, ...(isFree ? { scope: "products", value: 0 } : {}) };
     const r = isNew ? await api.post("/api/StorePromotions", body) : await api.patch(`/api/StorePromotions/${rule._id}`, body);
     setSaving(false);
     if (!r.ok) return ErrorMessage(r.data?.error || r.error);
@@ -389,7 +609,8 @@ function RuleDialog({ rule, catalog, onClose, onSaved }) {
     onSaved(r.data.data, isNew);
   };
 
-  const options = f.scope === "all" ? [] : catalog ? catalog[f.scope] : null;
+  const scope = isFree ? "products" : f.scope;
+  const options = scope === "all" ? [] : catalog ? catalog[scope] : null;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -408,16 +629,52 @@ function RuleDialog({ rule, catalog, onClose, onSaved }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="pr-type">Discount</Label>
-              <select id="pr-type" className={selectCls} value={f.type} onChange={set("type")}>
+              <select
+                id="pr-type"
+                className={selectCls}
+                value={f.type}
+                onChange={(e) => setF((x) => ({ ...x, type: e.target.value, ...(e.target.value === "free" && x.scope !== "products" ? { scope: "products", targets: [] } : {}) }))}
+              >
                 <option value="percent">Percent off</option>
                 <option value="amount">Naira off each piece</option>
+                <option value="free">Free items (buy X, get Y free)</option>
               </select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="pr-value">{f.type === "percent" ? "Percent (%)" : "Naira (₦)"}</Label>
-              <Input id="pr-value" type="number" min="0" max={f.type === "percent" ? 100 : undefined} step="any" value={f.value} onChange={set("value")} placeholder={f.type === "percent" ? "10" : "500"} />
-            </div>
+            {!isFree && (
+              <div className="space-y-2">
+                <Label htmlFor="pr-value">{f.type === "percent" ? "Percent (%)" : "Naira (₦)"}</Label>
+                <Input id="pr-value" type="number" min="0" max={f.type === "percent" ? 100 : undefined} step="any" value={f.value} onChange={set("value")} placeholder={f.type === "percent" ? "10" : "500"} />
+              </div>
+            )}
           </div>
+          {isFree && (
+            <div className="space-y-3 rounded-md border p-3">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="pr-buy">Buy (pieces)</Label>
+                  <Input id="pr-buy" type="number" min="1" step="1" value={f.buyQty} onChange={set("buyQty")} placeholder="10" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pr-get">Get free (pieces)</Label>
+                  <Input id="pr-get" type="number" min="1" step="1" value={f.getQty} onChange={set("getQty")} placeholder="1" required />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="pr-freeprod">What is free</Label>
+                <select id="pr-freeprod" className={selectCls} value={f.freeProduct} onChange={set("freeProduct")}>
+                  <option value="">The same product</option>
+                  {(catalog?.products || []).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                It repeats: buy {Number(f.buyQty) > 0 ? Number(f.buyQty) * 2 : 20}, get {Number(f.getQty) > 0 ? Number(f.getQty) * 2 : 2} free. Free items are added to the order as FOC at ₦0, as far as stock goes, so what is given free needs an FOC product (Products → the product → Create FOC).
+              </p>
+            </div>
+          )}
           <label className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
             <span className="text-sm">
               <span className="font-medium">Free delivery</span>
@@ -428,15 +685,17 @@ function RuleDialog({ rule, catalog, onClose, onSaved }) {
 
           {/* what it applies to */}
           <div className="space-y-2">
-            <Label htmlFor="pr-scope">Applies to</Label>
-            <select id="pr-scope" className={selectCls} value={f.scope} onChange={(e) => setF((x) => ({ ...x, scope: e.target.value, targets: [] }))}>
-              {SCOPES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-            {f.scope !== "all" && <TargetPicker options={options} value={f.targets} onChange={(targets) => setF((x) => ({ ...x, targets }))} />}
+            <Label htmlFor="pr-scope">{isFree ? "Products to buy" : "Applies to"}</Label>
+            {!isFree && (
+              <select id="pr-scope" className={selectCls} value={f.scope} onChange={(e) => setF((x) => ({ ...x, scope: e.target.value, targets: [] }))}>
+                {SCOPES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            )}
+            {scope !== "all" && <TargetPicker options={options} value={f.targets} onChange={(targets) => setF((x) => ({ ...x, targets }))} />}
           </div>
 
           {/* when */}

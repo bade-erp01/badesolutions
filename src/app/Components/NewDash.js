@@ -9,7 +9,7 @@
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useErpBase } from "@/lib/useErpBase";
 import { useTheme } from "next-themes";
 import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, Banknote, Boxes, ClipboardList, CreditCard,
@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { pricelistSetter } from "../../../Functions/Functions";
 import SalesTeamMap from "@/app/Components/SalesTeamMap";
+import Fold from "@/components/erp/Fold";
 
 const PALETTE = {
   light: { s1: "#257de0", s2: "#f47230", ink2: "#666666", grid: "#e7e7e7", axis: "#c2c2c2", surface: "#ffffff", ink: "#191919" },
@@ -69,13 +70,13 @@ export function Delta({ change, goodWhenUp = true, prevLabel }) {
 
 export function Kpi({ title, icon: Icon, value, symbol, sub, children }) {
   return (
-    <Card>
-      <CardContent className="space-y-1.5 p-4">
+    <Card className="v5:max-md:py-0 v5:max-md:shadow-none">
+      <CardContent className="space-y-1.5 p-4 v5:max-md:space-y-1 v5:max-md:p-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">{title}</p>
           <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         </div>
-        <p className="text-2xl font-semibold" title={money(symbol, value)}>{money(symbol, value, { short: true })}</p>
+        <p className="text-2xl font-semibold v5:max-md:text-xl" title={money(symbol, value)}>{money(symbol, value, { short: true })}</p>
         {children}
         {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
       </CardContent>
@@ -126,7 +127,7 @@ function Skeleton() {
 
 // ── the dashboard ──
 export default function NewDash({ userData }) {
-  const { auth } = useParams();
+  const base = useErpBase();
   const { resolvedTheme } = useTheme();
   const c = PALETTE[resolvedTheme === "dark" ? "dark" : "light"];
   const symbol = userData?.business?.currency?.currency?.Symbol || "₦";
@@ -144,7 +145,7 @@ export default function NewDash({ userData }) {
   const { data, error, isLoading, isValidating, mutate } = useSWR(query, fetcher, { refreshInterval: 60000, revalidateOnFocus: true, keepPreviousData: true });
 
   const prevLabel = PREV[period];
-  const link = (path) => `/${auth}/V4/${path}`;
+  const link = (path) => `${base}/${path}`;
   const bucketLabel = (b) => (data?.range?.bucket === "month"
     ? new Date(`${b}-01T12:00:00Z`).toLocaleDateString("en-NG", { month: "short", year: "numeric" })
     : new Date(`${b}T12:00:00Z`).toLocaleDateString("en-NG", { day: "numeric", month: "short" }));
@@ -154,25 +155,26 @@ export default function NewDash({ userData }) {
   const axis = { stroke: c.axis, tick: { fill: c.ink2, fontSize: 11 }, tickLine: false };
 
   return (
-    <div className="space-y-6">
+    // V5 on phones: filters, then what needs attention, then the figures; the map last
+    <div className="space-y-6 v5:max-md:flex v5:max-md:flex-col v5:max-md:gap-4 v5:max-md:space-y-0">
       {/* filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg border p-0.5" role="group" aria-label="Period">
+      <div className="flex flex-wrap items-center gap-2 v5:max-md:-order-2">
+        <div className="inline-flex rounded-lg border p-0.5 v5:max-md:flex v5:max-md:w-full" role="group" aria-label="Period">
           {PERIODS.map((p) => (
             <button key={p.key} type="button" onClick={() => setPeriod(p.key)} aria-pressed={period === p.key}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${period === p.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition v5:max-md:min-h-11 v5:max-md:flex-1 v5:max-md:px-1 ${period === p.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>
               {p.label}
             </button>
           ))}
         </div>
         {period === "custom" && (
-          <div className="flex items-center gap-1 text-xs">
-            <input type="date" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom((x) => ({ ...x, from: e.target.value }))} className="rounded-md border bg-background px-2 py-1" aria-label="From" />
+          <div className="flex items-center gap-1 text-xs v5:max-md:w-full">
+            <input type="date" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom((x) => ({ ...x, from: e.target.value }))} className="rounded-md border bg-background px-2 py-1 v5:max-md:min-h-11 v5:max-md:min-w-0 v5:max-md:flex-1" aria-label="From" />
             <span className="text-muted-foreground">to</span>
-            <input type="date" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((x) => ({ ...x, to: e.target.value }))} className="rounded-md border bg-background px-2 py-1" aria-label="To" />
+            <input type="date" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((x) => ({ ...x, to: e.target.value }))} className="rounded-md border bg-background px-2 py-1 v5:max-md:min-h-11 v5:max-md:min-w-0 v5:max-md:flex-1" aria-label="To" />
           </div>
         )}
-        <select value={warehouse} onChange={(e) => setWarehouse(e.target.value)} className="rounded-md border bg-background px-2 py-1.5 text-xs" aria-label="Branch">
+        <select value={warehouse} onChange={(e) => setWarehouse(e.target.value)} className="rounded-md border bg-background px-2 py-1.5 text-xs v5:max-md:min-h-11 v5:max-md:min-w-0 v5:max-md:flex-1" aria-label="Branch">
           <option value="">All branches</option>
           {(data?.warehouses || []).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select>
@@ -193,7 +195,7 @@ export default function NewDash({ userData }) {
           {warehouse && <p className="text-xs text-muted-foreground">Branch filter: sales and invoices are for this branch; cash, expenses and debts are for the whole business.</p>}
 
           {/* KPIs: all for the same period, each against the previous one */}
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 v5:max-md:grid-cols-2 v5:max-md:gap-2">
             <Kpi title="Sales" icon={ReceiptText} value={data.kpis.sales.value} symbol={symbol} sub={`${data.kpis.sales.count} invoice(s)`}>
               <Delta change={data.kpis.sales.change} prevLabel={prevLabel} />
             </Kpi>
@@ -207,13 +209,13 @@ export default function NewDash({ userData }) {
           </section>
 
           {/* needs attention: things someone has to act on */}
-          <Card>
-            <CardHeader className="pb-3">
+          <Card className="v5:max-md:-order-1 v5:max-md:gap-2 v5:max-md:py-4">
+            <CardHeader className="pb-3 v5:max-md:px-4 v5:max-md:pb-0">
               <CardTitle className="flex items-center gap-2 text-base">
                 <AlertTriangle className="h-4 w-4 text-amber-600" aria-hidden="true" /> Needs attention
               </CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="v5:max-md:px-4">
               {attentionCount === 0 ? (
                 <p className="text-sm text-muted-foreground">Nothing waiting. Payments, approvals, stock and returns are all up to date.</p>
               ) : (
@@ -231,10 +233,11 @@ export default function NewDash({ userData }) {
 
           {/* where the sales reps are now: only for businesses with Sales Portal users (the card
               hides itself when there are none) */}
-          <SalesTeamMap className="" />
+          <SalesTeamMap className="v5:max-md:order-last" />
 
           {/* sales vs cash (one unit: money) + sales by price list */}
-          <section className="grid gap-4 lg:grid-cols-3">
+          <Fold title="Sales charts" summary="Sales and cash received, sales by price list">
+          <section className="grid gap-4 lg:grid-cols-3 v5:max-md:[&>[data-slot=card]]:gap-3 v5:max-md:[&>[data-slot=card]]:py-4 v5:max-md:[&_[data-slot=card-content]]:px-4 v5:max-md:[&_[data-slot=card-header]]:px-4">
             <Card className="lg:col-span-2">
               <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 pb-2">
                 <div>
@@ -303,18 +306,20 @@ export default function NewDash({ userData }) {
               </CardContent>
             </Card>
           </section>
+          </Fold>
 
           {/* lists */}
-          <section className="grid gap-4 lg:grid-cols-3">
+          <Fold title="Invoices, debtors and targets" summary="Latest invoices, top debtors, sales team targets">
+          <section className="grid gap-4 lg:grid-cols-3 v5:max-md:[&>[data-slot=card]]:gap-3 v5:max-md:[&>[data-slot=card]]:py-4 v5:max-md:[&_[data-slot=card-content]]:px-4 v5:max-md:[&_[data-slot=card-header]]:px-4">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-2 v5:max-md:px-4 v5:max-md:pb-0">
                 <CardTitle className="text-base">Latest invoices</CardTitle>
-                <Link href={link("Sales/Sales")} className="text-xs text-primary hover:underline">View all</Link>
+                <Link href={link("Sales/Sales")} className="text-xs text-primary hover:underline v5:max-md:inline-flex v5:max-md:min-h-11 v5:max-md:items-center v5:max-md:text-sm">View all</Link>
               </CardHeader>
-              <CardContent className="divide-y">
+              <CardContent className="divide-y v5:max-md:px-4">
                 {data.latestInvoices.length === 0 && <p className="py-2 text-sm text-muted-foreground">No invoices in this period.</p>}
                 {data.latestInvoices.map((i) => (
-                  <Link key={i.id} href={link(`Sales/Sales/${i.id}`)} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40">
+                  <Link key={i.id} href={link(`Sales/Sales/${i.id}`)} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40 v5:max-md:min-h-11 v5:max-md:py-2.5">
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{i.customer || "—"}</span>
                       <span className="block text-xs text-muted-foreground">{i.ref} · {i.by}</span>
@@ -329,14 +334,14 @@ export default function NewDash({ userData }) {
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-2 v5:max-md:px-4 v5:max-md:pb-0">
                 <CardTitle className="text-base">Top debtors</CardTitle>
                 <span className="text-xs text-muted-foreground">Now</span>
               </CardHeader>
-              <CardContent className="divide-y">
+              <CardContent className="divide-y v5:max-md:px-4">
                 {data.topDebtors.length === 0 && <p className="py-2 text-sm text-muted-foreground">No customer owes anything.</p>}
                 {data.topDebtors.map((d) => (
-                  <Link key={d.id} href={link(`crm/crm/${d.id}`)} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40">
+                  <Link key={d.id} href={link(`crm/crm/${d.id}`)} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40 v5:max-md:min-h-11 v5:max-md:py-2.5">
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{d.name}</span>
                       <span className="block text-xs text-muted-foreground">{d.lastPaid ? `Last paid ${d.lastPaid}` : "No payment recorded"}</span>
@@ -371,6 +376,7 @@ export default function NewDash({ userData }) {
               </CardContent>
             </Card>
           </section>
+          </Fold>
         </>
       )}
       {isLoading && data && <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Updating…</p>}

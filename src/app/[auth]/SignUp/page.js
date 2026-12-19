@@ -41,10 +41,10 @@ export default function SignUpPage() {
   const router = useRouter();
   const plan = params.get("plan");
 
+  // Basic and Standard are no longer sold to new businesses: sign-up is by niche now
+  // (/get-started, backend lib/niches.js). Old links land there.
   useEffect(() => {
-    if (plan !== "Basic" && plan !== "Standard") {
-      router.replace("/");
-    }
+    router.replace("/get-started");
   }, [plan, router]);
 
 

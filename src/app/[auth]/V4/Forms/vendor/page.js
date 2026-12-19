@@ -11,6 +11,21 @@ import {
 } from "../../../../../../Functions/Functions";
 import { useState } from "react";
 import Image from "next/image";
+import Swal from "sweetalert2";
+
+// the same supplier entered twice in this business (backend lib/vendors/duplicates.js): ask first
+async function sameSupplierOk(r) {
+  if (r.status !== 409 || r.data?.code !== "VENDOR_EXISTS") return false;
+  const { isConfirmed } = await Swal.fire({
+    icon: "warning",
+    title: "Same supplier?",
+    text: `${r.data.error} Save it anyway?`,
+    showCancelButton: true,
+    confirmButtonText: "Save anyway",
+    cancelButtonText: "Cancel",
+  });
+  return isConfirmed;
+}
 
 export default function SingleVendorpage({
   userInfo,
@@ -35,7 +50,11 @@ export default function SingleVendorpage({
     try {
       e.preventDefault();
       plsWait("Onboarding new supplier please wait...");
-      const r = await api.post("/api/Vendor/New", formData);
+      let r = await api.post("/api/Vendor/New", formData);
+      if (await sameSupplierOk(r)) {
+        plsWait("Onboarding new supplier please wait...");
+        r = await api.post("/api/Vendor/New", { ...formData, confirmDuplicate: true });
+      } else if (r.data?.code === "VENDOR_EXISTS") return Swal.close();
       if (!r.ok) throw new Error(r.error);
       const { data } = r;
 
@@ -312,7 +331,7 @@ export default function SingleVendorpage({
           {user.user.createVendor && (
             <button
               type="submit"
-              className="rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-md hover:bg-blue-500 focus-visible:outline-indigo-600 transition"
+              className="rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-md hover:bg-blue-500 focus-visible:outline-indigo-600 transition erp-save"
             >
               Create New Vendor
             </button>

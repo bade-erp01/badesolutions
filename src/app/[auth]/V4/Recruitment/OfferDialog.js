@@ -54,7 +54,7 @@ export default function OfferDialog({ applicationId, candidate, job, offer, onCl
         <div className="grid gap-4 sm:grid-cols-2">
           <F label="Job title"><Input value={f.jobTitle} onChange={set("jobTitle")} maxLength={120} /></F>
           <F label="Department"><Input value={f.department} onChange={set("department")} maxLength={120} /></F>
-          <F label="Salary (₦ per month, gross) *">
+          <F label="Net salary (₦ per month, before pension) *">
             <Input type="number" min={0} value={f.salary} onChange={set("salary")} />
             {job && (job.salaryMin != null || job.salaryMax != null) && <span className={`text-xs ${above ? "text-amber-700" : "text-muted-foreground"}`}>Job range: {[naira(job.salaryMin), naira(job.salaryMax)].filter(Boolean).join(" – ")}{above ? " · above the range: an administrator or the CFO approves" : ""}</span>}
           </F>

@@ -5,11 +5,12 @@ export default function robots() {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/auth/SignUp"],
+        allow: ["/", "/get-started"],
         disallow: [
           "/api/",
           "/ingest/", // PostHog proxy
           "/auth/",
+          "/*/V5",
           "/*/V4", // the ERP (needs a login; pages also send X-Robots-Tag: noindex)
           "/SalesPortal/",
           "/Order/",

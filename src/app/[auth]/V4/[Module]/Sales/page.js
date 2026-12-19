@@ -30,6 +30,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useUser } from "@/components/UserProvider";
+import { useErpBase } from "@/lib/useErpBase";
 
 export default function InvoiceLandingPage() {
   const [searchRef, setSearchRef] = useState("");
@@ -49,6 +50,7 @@ export default function InvoiceLandingPage() {
   const { user } = useUser();
   const userData = user;
   const params = useParams();
+  const base = useErpBase();
   const itemsPerPage = 20;
 
   const fetchBills = useCallback(
@@ -176,7 +178,7 @@ export default function InvoiceLandingPage() {
   return (
     <Suspense fallback={<SuspenenseFallBack pagedata={"Sales List"} />}>
       <Card className="w-full border bg-card text-card-foreground shadow-sm">
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 v5:max-md:gap-1 v5:max-md:px-4">
           <CardTitle className="text-lg sm:text-xl">Sales Management</CardTitle>
           <Badge variant="secondary" className="text-xs w-fit">
             {hasLoadedMore.current
@@ -187,7 +189,7 @@ export default function InvoiceLandingPage() {
 
         <Separator />
 
-        <CardContent className="p-3 sm:p-6">
+        <CardContent className="p-3 sm:p-6 v5:max-md:p-2">
           {isLoading && billList.length === 0 ? (
             <SuspenenseFallBack pagedata={"Sales List"} />
           ) : billList.length > 0 ? (
@@ -217,8 +219,8 @@ export default function InvoiceLandingPage() {
                     {billList.map((bill) => {
                       const url =
                         bill.billStatus?.toLowerCase() === "draft"
-                          ? `/${params.auth}/V4/${params.Module}/${params.Module}/Draft/${bill._id}`
-                          : `/${params.auth}/V4/${params.Module}/${params.Module}/${bill._id}`;
+                          ? `${base}/${params.Module}/${params.Module}/Draft/${bill._id}`
+                          : `${base}/${params.Module}/${params.Module}/${bill._id}`;
 
                       return (
                         <TableRow key={bill._id}>
@@ -270,29 +272,29 @@ export default function InvoiceLandingPage() {
               </div>
 
               {/* ========== MOBILE CARD LAYOUT ========== */}
-              <div className="md:hidden space-y-4">
+              <div className="md:hidden space-y-4 v5:space-y-2">
                 {billList.map((bill) => {
                   const url =
                     bill.billStatus?.toLowerCase() === "draft"
-                      ? `/${params.auth}/V4/${params.Module}/${params.Module}/Draft/${bill._id}`
-                      : `/${params.auth}/V4/${params.Module}/${params.Module}/${bill._id}`;
+                      ? `${base}/${params.Module}/${params.Module}/Draft/${bill._id}`
+                      : `${base}/${params.Module}/${params.Module}/${bill._id}`;
 
                   return (
                     <Card
                       key={bill._id}
-                      className="overflow-hidden border bg-card text-card-foreground shadow-sm dark:border-border"
+                      className="overflow-hidden border bg-card text-card-foreground shadow-sm dark:border-border v5:relative v5:gap-0 v5:py-0 v5:has-[a:active]:bg-muted"
                     >
-                      <CardContent className="p-4 space-y-3">
+                      <CardContent className="p-4 space-y-3 v5:space-y-1.5">
                         <div className="flex items-start justify-between gap-2">
                           <Link
                             href={url}
-                            className="text-indigo-600 hover:underline font-semibold text-sm dark:text-indigo-400"
+                            className="text-indigo-600 hover:underline font-semibold text-sm dark:text-indigo-400 v5:after:absolute v5:after:inset-0"
                           >
                             {bill?.billReferenceNo && bill?.invoicelocation
                               ? `${bill.billReferenceNo}/${bill.invoicelocation}`
                               : "View Draft"}
                           </Link>
-                          <div className="flex flex-col items-end gap-1">
+                          <div className="flex flex-col items-end gap-1 v5:flex-row v5:items-center">
                             <span className={getStatusBadge(bill.billStatus)}>
                               {bill.billStatus}
                             </span>
@@ -300,16 +302,22 @@ export default function InvoiceLandingPage() {
                           </div>
                         </div>
 
-                        <div className="space-y-1">
-                          <p className="font-medium text-sm break-words">{bill.customerName}</p>
-                          <p className="text-xs text-muted-foreground">
+                        <div className="space-y-1 v5:flex v5:items-baseline v5:justify-between v5:gap-3 v5:space-y-0">
+                          <p className="font-medium text-sm break-words v5:min-w-0">{bill.customerName}</p>
+                          <p className="text-xs text-muted-foreground v5:hidden">
                             {bill.startDate}
                           </p>
+                          {/* V5: the value beside the customer, the rest on one line */}
+                          <p className="hidden shrink-0 font-bold tabular-nums v5:block">₦{bill.grandTotal ? bill.grandTotal.toLocaleString() : "0.00"}</p>
                         </div>
+                        <p className="hidden truncate text-xs text-muted-foreground v5:block">
+                          {[bill.startDate, bill.whId?.WHName, `${bill.orders?.length || 0} SKU`].filter(Boolean).join(" · ")}
+                          {bill.memoId ? " · attachment" : ""}
+                        </p>
 
-                        <Separator />
+                        <Separator className="v5:hidden" />
 
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm [&>*]:min-w-0">
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm [&>*]:min-w-0 v5:hidden">
                           <div>
                             <p className="text-xs text-muted-foreground">Store</p>
                             <p className="font-medium truncate">
@@ -350,7 +358,7 @@ export default function InvoiceLandingPage() {
                         </div>
 
                         {bill.memoId && (
-                          <div className="flex items-center gap-1 text-xs text-muted-foreground pt-1">
+                          <div className="flex items-center gap-1 text-xs text-muted-foreground pt-1 v5:hidden">
                             <Paperclip className="h-3.5 w-3.5" />
                             <span>Has attachment</span>
                           </div>

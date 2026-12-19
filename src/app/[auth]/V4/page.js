@@ -5,6 +5,7 @@ import HrmDashboard from "@/app/Components/HrmDashboard";
 import { useUser } from "@/components/UserProvider";
 import moment from "moment";
 import SubscriptionReminder from "@/app/Components/SubscritionReminder";
+import AddBankNotice from "@/app/Components/AddBankNotice";
 import BirthdayGreetings from "@/app/Components/BithdayToast";
 import { useState, useEffect } from "react";
 import { Cloud, Sun, CloudRain, Snowflake } from "lucide-react";
@@ -30,8 +31,11 @@ export default function Dashboard() {
     "pi", // Nigerian Pidgin English
   ];
 
-  const getRandomLanguage = () =>
-    languages[Math.floor(Math.random() * languages.length)];
+  // picked once the page is open: the server and the browser would pick different ones
+  const [language, setLanguage] = useState("en");
+  useEffect(() => {
+    setLanguage(languages[Math.floor(Math.random() * languages.length)]);
+  }, []);
 
   // Weather Fetch Function
   const fetchWeather = async (lat, lon) => {
@@ -111,7 +115,7 @@ export default function Dashboard() {
     );
   }, []);
 
-  const getLocalizedGreeting = (name = "Guest", lang = getRandomLanguage()) => {
+  const getLocalizedGreeting = (name = "Guest", lang = "en") => {
     const hour = moment().hour();
     const timeOfDay =
       hour >= 5 && hour < 12
@@ -181,17 +185,17 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-6 sm:space-y-8 v5:max-md:space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight v5:max-md:sr-only">
             Business Overview
           </h1>
           <Badge
             variant="ghost"
-            className="text-muted-foreground mt-1 text-sm whitespace-normal h-auto text-left"
+            className="text-muted-foreground mt-1 text-sm whitespace-normal h-auto text-left v5:max-md:mt-0 v5:max-md:px-0 v5:max-md:text-base v5:max-md:font-semibold v5:max-md:text-foreground"
           >
-            {getLocalizedGreeting(user?.user?.firstName)}
+            {getLocalizedGreeting(user?.user?.firstName, language)}
           </Badge>
         </div>
 
@@ -220,6 +224,7 @@ export default function Dashboard() {
         }}
       />
       <SubscriptionReminder Business={user?.business} />
+      <AddBankNotice user={user?.user} business={user?.business} />
       <BirthdayGreetings Business={user?.business} user={user?.user} />
 
       {/* Dashboards */}

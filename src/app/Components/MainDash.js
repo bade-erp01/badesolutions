@@ -38,9 +38,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useParams } from "next/navigation";
+import { useErpBase } from "@/lib/useErpBase";
 import {Separator} from "@/components/ui/separator";
 import SalesTeamMap from "@/app/Components/SalesTeamMap";
+import Fold from "@/components/erp/Fold";
 
 export default function MainDash({ userData }) {
   const [loading, setLoading] = useState(true);
@@ -52,7 +53,7 @@ export default function MainDash({ userData }) {
   const itemsPerPage = 5;
   const [status, setStatus] = useState("Active"); // UI status indicator
   const MySwal = withReactContent(Swal);
-  const Params = useParams();
+  const base = useErpBase();
   const truncate = (str, length = 20) =>
     str && str.length > length ? str.substring(0, length) + "..." : str;
   const INACTIVITY_LIMIT = 5 * 60 * 1000; // 5 minutes
@@ -404,6 +405,7 @@ export default function MainDash({ userData }) {
               hides itself when there are none); users with the C-level dashboard */}
           <SalesTeamMap />
 
+          <Fold title="Charts, today's sales and quick stats" summary="Sales and payment trends, invoices, stats">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Recent Activity / feed */}
             <section className="lg:col-span-2 min-w-0">
@@ -455,7 +457,7 @@ export default function MainDash({ userData }) {
                             </TableCell>
                             <TableCell className="font-semibold">
                               <Link
-                                href={`/${Params.auth}/V4/Sales/Sales/${invoice._id}`}
+                                href={`${base}/Sales/Sales/${invoice._id}`}
                                 className="text-indigo-600 hover:underline"
                               >
                                 {invoice.billReferenceNo}/
@@ -753,6 +755,7 @@ export default function MainDash({ userData }) {
               )}
             </div>
           )}
+          </Fold>
 
           {/* produt promo */}
           {tenantData.promotions?.length > 0 && (

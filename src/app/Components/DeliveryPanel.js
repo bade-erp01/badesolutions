@@ -34,11 +34,11 @@ const noSubscribe = () => () => {};
 const when = (d) => (d ? moment(d).format("D MMM YYYY, h:mm a") : null);
 
 export default function DeliveryPanel({ billId, billStatus, canAssign: canAssignRole }) {
-  // works on any confirmed sale, but only where the Delivery app is installed (on its own or in
-  // the Merchant app); the backend refuses assigning otherwise (lib/portals/staffRoutes.js)
+  // works on any confirmed sale, but only where the Delivery app is installed; the backend
+  // refuses assigning otherwise (lib/portals/staffRoutes.js)
   // UserProvider holds the session view ({ user, business }) as `user`
   const locked = useUser()?.user?.business?.lockedApps || [];
-  const appOn = !locked.includes("delivery") || !locked.includes("merchant-biller");
+  const appOn = !locked.includes("delivery");
   const canAssign = canAssignRole && appOn;
   const [delivery, setDelivery] = useState(null);
   const [error, setError] = useState("");
@@ -215,7 +215,7 @@ function AssignDialog({ billId, reassign, onClose, onDone }) {
         {agents === null ? (
           <p className="text-sm text-muted-foreground">Loading delivery people…</p>
         ) : agents.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No delivery people yet. An admin can add them under Merchant biller → Delivery people.</p>
+          <p className="text-sm text-muted-foreground">No delivery people yet. An admin can add them in the Delivery app → Delivery people.</p>
         ) : (
           <select className="h-10 w-full rounded-md border bg-background px-3 text-sm" value={agentId} onChange={(e) => setAgentId(e.target.value)}>
             <option value="">Choose a delivery person</option>

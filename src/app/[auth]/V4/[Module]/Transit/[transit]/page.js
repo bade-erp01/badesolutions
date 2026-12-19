@@ -298,7 +298,7 @@ export default function TransitPage({
           i + 1,
           `${ord.item?.productName}`,
           ord.item?.ACDcode || ord.item?.ADCcode || "N/A",
-          ord.VendorPrice?.toLocaleString(undefined, {
+          Number(ord.buyingPrice ?? ord.VendorPrice ?? 0).toLocaleString(undefined, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           }) || 0,

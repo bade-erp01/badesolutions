@@ -1,7 +1,7 @@
 "use client";
 
 // Delivery app: every invoice that has a delivery (GET /api/deliveries), the customer map, and,
-// for admins, the delivery people (same screen as Merchant biller → Delivery people). Deliveries are assigned
+// for admins, the delivery people (DeliveryPeople.js). Deliveries are assigned
 // from each invoice's Delivery panel. Refreshes live on "delivery:changed".
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -11,7 +11,7 @@ import api from "@/lib/api";
 import { useOptionalWebSocket } from "@/app/Components/WebSocketProvider";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import DeliveryPeople from "../merchant-biller/DeliveryPeople";
+import DeliveryPeople from "./DeliveryPeople";
 import CustomerMap from "./CustomerMap";
 import SalesTeamMap from "@/app/Components/SalesTeamMap";
 import { ErrorMessage } from "../../../../../../Functions/Mics";

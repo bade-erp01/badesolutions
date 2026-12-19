@@ -14,6 +14,7 @@ import { Toaster } from "sonner";
 import PaymentReturnNotice from "@/app/Components/PaymentReturnNotice";
 import AppInstalledGuard from "@/app/Components/AppInstalledGuard";
 import { isSubscriptionExpired as subscriptionExpired } from "@/lib/subscription";
+import { canUseV5 } from "@/lib/erpV5Access";
 
 export const metadata = {
   title: "Business Automated Dynamic Enterprise [B.A.D.E]",
@@ -113,7 +114,7 @@ export default async function layout({ children }) {
           <PaymentReturnNotice />
         </Suspense>
         <ThemeProvider nonce={nonce}>
-          <UserProvider user={userData}>
+          <UserProvider user={{ ...userData, canUseV5: canUseV5(userData) }}>
             <Wrapper>
               {/* apps this business hasn't installed don't open (e.g. after switching business) */}
               <AppInstalledGuard lockedApps={businessInfo.lockedApps || []} businessName={businessInfo.companyName} modules={businessInfo.modules || []}>

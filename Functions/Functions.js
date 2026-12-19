@@ -11,6 +11,7 @@ import { saveAs } from "file-saver";
 import QRCode from "qrcode";
 import { escapeHtml } from "../src/lib/security/escapeHtml";
 import api from "../src/lib/api";
+import { sheetName, fileName } from "@/lib/excelName";
 
 const EXPRESS_PRIVATE_URL = "https://api.badesolutions.com.ng"
 // const EXPRESS_PRIVATE_URL = "http://localhost:3000" 
@@ -191,14 +192,14 @@ const downloadExcel = (data, page) => {
     const workBook = XLSX.utils.book_new();
     const workSheetData = [workSheetColumnsNames, ...formattedData];
     const workSheet = XLSX.utils.aoa_to_sheet(workSheetData);
-    XLSX.utils.book_append_sheet(workBook, workSheet, page);
+    XLSX.utils.book_append_sheet(workBook, workSheet, sheetName(page));
 
     // Generate Excel file as a Blob
     const excelBuffer = XLSX.write(workBook, { bookType: "xlsx", type: "array" });
     const fileBlob = new Blob([excelBuffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 
     // Trigger download
-    saveAs(fileBlob, `${page}.xlsx`);
+    saveAs(fileBlob, `${fileName(page)}.xlsx`);
 
     // Show success toast
     Swal.fire({

@@ -19,6 +19,8 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import api from "@/lib/api";
 import CustomerCancelBanner from "./CustomerCancelBanner";
+import ReturnRequestsBanner from "./ReturnRequestsBanner";
+import LoyaltyBanner from "./LoyaltyBanner";
 import { hasActiveAddOn } from "@/lib/addons";
 import moment from "moment";
 import { useRouter, useParams } from "next/navigation";
@@ -1908,6 +1910,8 @@ const generatePdf = async (business, customer, bill) => {
 
         {/* an online-store customer cancelled this order or asked to (decline here; approve = cancel as usual) */}
         <CustomerCancelBanner bill={Singlebill} onChange={setSinglebill} />
+        <ReturnRequestsBanner bill={Singlebill} />
+        <LoyaltyBanner bill={Singlebill} />
 
         {/* ========== COMPANY + CUSTOMER INFO ========== */}
         <div className="flex flex-col lg:flex-row justify-between gap-8 border-t border-b border-border py-6 sm:py-8 mb-6">
@@ -2525,14 +2529,14 @@ const generatePdf = async (business, customer, bill) => {
                 <span className="text-muted-foreground">Tax Rate:</span>
                 <strong>
                   {userInfo.business.currency.currency.Symbol}
-                  {Singlebill.taxRate.toFixed(2)}
+                  {(Number(Singlebill.taxRate) || 0).toFixed(2)}
                 </strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Shipping Fee:</span>
                 <strong>
                   {userInfo.business.currency.currency.Symbol}
-                  {Singlebill.shippingFee.toFixed(2)}
+                  {(Number(Singlebill.shippingFee) || 0).toFixed(2)}
                 </strong>
               </div>
               <div className="flex justify-between text-base sm:text-lg font-bold mt-4 border-t border-border pt-3">

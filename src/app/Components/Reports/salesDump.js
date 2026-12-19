@@ -51,10 +51,11 @@ const SalesDumpModal = ({ business, Employees, activeUser }) => {
     return priceMap[normalizedKey] || null;
   };
 
-  const getProductName = (id, products = []) => {
+  // a product removed for good keeps the name it was sold under
+  const getProductName = (id, products = [], soldAs) => {
     try {
       const prod = products.find((p) => p._id === id);
-      return prod?.Name || "N/A";
+      return prod?.Name || soldAs || "N/A";
     } catch {
       return "N/A";
     }
@@ -109,7 +110,7 @@ const SalesDumpModal = ({ business, Employees, activeUser }) => {
         Region: sale.customer?.Region,
         State: sale.customer?.state,
         merchandiser: sale.customer?.merchandiser,
-        product: getProductName(order.item._id, products),
+        product: getProductName(order.item._id, products, order.item.Name),
         "Sys-Code": order.item.ACDcode || order.item.ADCcode,
         Trace: order.returnId,
         Batch: order.BatchId,

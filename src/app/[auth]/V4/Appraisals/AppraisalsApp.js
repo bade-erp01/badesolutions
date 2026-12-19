@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Briefcase, ClipboardCheck, Loader2 } from "lucide-react";
+import { Briefcase, ClipboardCheck, Loader2, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import api from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -95,7 +95,11 @@ export default function AppraisalsApp() {
         </p>
       </div>
       {/* Recruitment is part of the Human Resources app (/V4/Recruitment) */}
-      <Button asChild variant="outline"><Link href={pathname.replace(/\/Appraisals.*$/, "/Recruitment")}><Briefcase className="h-4 w-4" />Recruitment</Link></Button>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline"><Link href={pathname.replace(/\/Appraisals.*$/, "/Recruitment")}><Briefcase className="h-4 w-4" />Recruitment</Link></Button>
+        {/* Payroll is part of the Human Resources app too (/V4/Payroll), for HR managers and admins */}
+        {data.hr && <Button asChild variant="outline"><Link href={pathname.replace(/\/Appraisals.*$/, "/Payroll")}><Wallet className="h-4 w-4" />Payroll</Link></Button>}
+      </div>
       </div>
 
       <Tabs defaultValue={tabParam === "leave" ? "leave" : tabParam === "cycles" && data.hr ? "cycles" : data.hrQueue.length ? "hr" : data.toReview.some((r) => r.stage === "manager") ? "review" : "mine"}>

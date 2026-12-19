@@ -1,7 +1,11 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* the merchant and delivery portals' own colours (src/app/merchant, src/app/delivery) */
+@import "../portals/portal-theme.css";
 
 @custom-variant dark (&:is(.dark *));
+/* only inside the V5 ERP (components/erp/V5Scope.jsx): `v5:max-md:p-3` is V5 on a phone. V4 is untouched. */
+@custom-variant v5 (&:is([data-erp="5"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -175,5 +179,53 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* Landing page logo wall (LandingPage.js TrustedBusinessesSection): two copies of the logos
+   scroll left; stands still for people who prefer less motion, and pauses on hover */
+@keyframes bade-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.bade-marquee {
+  animation: bade-marquee 40s linear infinite;
+}
+.bade-marquee:hover {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bade-marquee { animation: none; flex-wrap: wrap; justify-content: center; width: auto; }
+  .bade-marquee-copy { display: none; }
+}
+
+/* V5 on phones: iOS zooms the page when a field's text is under 16px */
+@media (max-width: 767px) {
+  [data-erp="5"] :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  /* a form's save button (class erp-save) stays in reach above the tab bar */
+  [data-erp="5"] .erp-save {
+    position: fixed;
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    z-index: 30;
+    width: auto;
+    min-height: 3rem;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  }
+  /* room for it at the end of the page */
+  [data-erp="5"] .view:has(.erp-save) {
+    padding-bottom: 10rem;
+  }
+  /* entry animations move pages with a transform, which would pin the button to the page instead of the screen */
+  [data-erp="5"] .animate__animated {
+    animation: none !important;
+    transform: none !important;
+  }
+  /* and big enough to tap */
+  [data-erp="5"] :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, [role="combobox"]) {
+    min-height: 44px;
   }
 }

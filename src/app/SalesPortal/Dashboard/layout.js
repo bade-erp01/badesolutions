@@ -18,7 +18,7 @@ export default async function Layout() {
   const baseUrl = process.env.EXPRESS_PRIVATE_URL
 
   // Redirect if either user OR business is missing
-  if (!userData?.user || !userData?.business || userData.user.status !== "active" || !userData.user.isSalesRep) {
+  if (!userData?.user || !userData?.business || userData.user.status !== "active" || !(userData.user.isSalesRep || userData.user.isAdmin || userData.user.isDev)) { // reps, and admins and BADE staff (backend lib/fieldSales.js portalRole)
     redirect(userData?.reason === "elsewhere" ? "/SalesPortal/Login?reason=elsewhere" : "/SalesPortal/Login");
   }
 

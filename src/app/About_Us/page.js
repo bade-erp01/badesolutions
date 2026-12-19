@@ -1,4 +1,7 @@
 // components/AboutUs.tsx
+
+// Photos in public/about, from Unsplash (Unsplash License, free to use): team-meeting
+// AekHsx1SxXQ, collaboration bD3DiLuuOPM, trust-handshake vWchRczcQwM, team-at-work kwzWjTnDPLk.
 import {
   Globe,
   Rocket,
@@ -65,26 +68,13 @@ export default function AboutUs() {
                 designers, and business strategists passionate about solving
                 complex challenges with simple, effective solutions.
               </p>
-              <div className="mt-8 flex items-center gap-3">
-                <div className="flex -space-x-3">
-                  {[1, 2, 3].map((i) => (
-                    <div
-                      key={i}
-                      className="h-10 w-10 rounded-full border-2 border-white bg-indigo-100"
-                    />
-                  ))}
-                </div>
-                <span className="text-sm font-medium text-slate-500">
-                  Engineers · Designers · Strategists
-                </span>
-              </div>
             </div>
 
             {/* Large image */}
             <div className="relative min-h-[260px] sm:min-h-[320px] overflow-hidden rounded-3xl md:col-span-7 md:row-span-2">
               <Image
-                src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80"
-                alt="BADE team collaboration"
+                src="/about/team-meeting.jpg"
+                alt="A business team in a meeting"
                 fill
                 className="object-cover"
                 sizes="(max-width: 768px) 100vw, 60vw"
@@ -202,13 +192,13 @@ export default function AboutUs() {
                 title: "Collaboration",
                 desc: "Partnering with clients to co-create solutions that truly fit.",
                 image:
-                  "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?auto=format&fit=crop&w=600&q=80",
+                  "/about/collaboration.jpg",
               },
               {
                 title: "Trust",
                 desc: "Building long-term relationships based on transparency and accountability.",
                 image:
-                  "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=600&q=80",
+                  "/about/trust-handshake.jpg",
               },
             ].map((value, index) => (
               <div
@@ -285,7 +275,7 @@ export default function AboutUs() {
             {/* Side image */}
             <div className="relative hidden aspect-[4/3] overflow-hidden rounded-2xl lg:block">
               <Image
-                src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80"
+                src="/about/team-at-work.jpg"
                 alt="Strategic partnership"
                 fill
                 className="object-cover"

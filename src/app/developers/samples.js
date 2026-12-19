@@ -49,7 +49,7 @@ const store = createStore({
     document.body.dataset.signedIn = String(signedIn);
   },
   // baseUrl: "https://api.badesolutions.com.ng/v1/store",   (default)
-  // accountsUrl: "https://accounts.badesolutions.com.ng",   (default)
+  // accountsUrl: "https://accounts.badestores.com.ng",   (default)
   // fetch: customFetch,                                       (default: the global fetch)
 });
 

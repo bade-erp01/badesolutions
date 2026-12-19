@@ -21,28 +21,15 @@ import { Badge } from "@/components/ui/badge";
 export default function WhyBADE() {
   const router = useRouter();
 
-  const testimonials = [
-    {
-      text: "B.A.D.E transformed how we manage inventory and sales. What used to take hours now takes minutes.",
-      name: "Chinedu Okafor",
-      role: "Operations Manager",
-      img: "/person.png",
-      metric: "+38% efficiency",
-    },
-    {
-      text: "The automation alone paid for itself in the first month. Reporting is now instant and accurate.",
-      name: "Aisha Bello",
-      role: "Finance Lead",
-      img: "/person.png",
-      metric: "4x faster reporting",
-    },
-    {
-      text: "We scaled from one store to three without operational chaos. That’s the real value.",
-      name: "Tunde Adebayo",
-      role: "Business Owner",
-      img: "/person.png",
-      metric: "3x scale growth",
-    },
+  // Businesses running on BADE now (active accounts, Dec 2026), with their own logos
+  // (public/clients). No quotes or figures: add real ones here only when a client gives them.
+  const clients = [
+    { name: "All Channels Distributors Nig Ltd", logo: "/clients/acd.jpg" },
+    { name: "World Distributor and Marketing", logo: "/clients/world-distributor.jpg" },
+    { name: "Okinsa Ideal Trading Company", logo: "/clients/okinsa.jpg" },
+    { name: "AMACO Resources Ltd", logo: "/clients/amaco.jpg" },
+    { name: "TOJEC Global Venture", logo: "/clients/tojec.jpg" },
+    { name: "Launaps Nig Ltd", logo: "/clients/launaps.jpg" },
   ];
 
   return (
@@ -212,10 +199,10 @@ export default function WhyBADE() {
             className="text-center mb-10 sm:mb-14 px-4"
           >
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
-              What our clients say
+              Our clients
             </h2>
             <p className="text-zinc-500 mt-3 text-sm">
-              Real businesses. Measurable outcomes.
+              Real businesses running on B.A.D.E every day.
             </p>
           </motion.div>
 
@@ -228,31 +215,18 @@ export default function WhyBADE() {
               ease: "linear",
             }}
           >
-            {[...testimonials, ...testimonials].map((t, i) => (
+            {[...clients, ...clients].map((c, i) => (
               <div
                 key={i}
-                className="shrink-0 min-w-[260px] sm:min-w-[300px] md:min-w-[360px] bg-white border border-zinc-200 rounded-2xl p-6 shadow-sm"
+                aria-hidden={i >= clients.length ? "true" : undefined}
+                className="flex shrink-0 min-w-[220px] sm:min-w-[260px] items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm"
               >
-                <p className="text-sm text-zinc-600 leading-relaxed">
-                  “{t.text}”
-                </p>
-
-                <div className="mt-4 text-xs font-semibold text-green-600">
-                  {t.metric}
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-100 bg-white">
+                  <Image src={c.logo} alt={i < clients.length ? `${c.name} logo` : ""} width={64} height={64} className="h-14 w-14 object-contain" />
                 </div>
-
-                <div className="mt-6 flex items-center gap-3">
-                  <Image
-                    src={t.img}
-                    alt={t.name}
-                    width={40}
-                    height={40}
-                    className="rounded-full"
-                  />
-                  <div>
-                    <p className="text-sm font-medium">{t.name}</p>
-                    <p className="text-xs text-zinc-500">{t.role}</p>
-                  </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold leading-snug">{c.name}</p>
+                  <p className="mt-1 text-xs font-medium text-green-600">Runs on B.A.D.E</p>
                 </div>
               </div>
             ))}

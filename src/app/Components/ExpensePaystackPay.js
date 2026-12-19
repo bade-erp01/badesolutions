@@ -17,6 +17,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { SuccessToast } from "../../../Functions/Mics";
+import FundPaystack from "./FundPaystack";
 
 const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -52,7 +53,9 @@ export default function ExpensePaystackPay({ expenseId, expenseStatus, user }) {
 
   if (!canPay || expenseStatus !== "Approved" || !info) return null;
   const p = info.payout;
-  const canStart = info.ready && (!p || p.canRetry);
+  // the business's own Paystack balance must cover it first (backend lib/payroll/funding.js)
+  const short = Boolean(info.funding && !info.funding.enough && info.funding.balance !== null);
+  const canStart = info.ready && (!p || p.canRetry) && !short;
 
   const start = async () => {
     setError("");
@@ -121,6 +124,10 @@ export default function ExpensePaystackPay({ expenseId, expenseStatus, user }) {
           </Button>
         )}
       </div>
+
+      {info.ready && (!p || p.canRetry) && info.funding && (
+        <FundPaystack funding={info.funding} paystackBank={info.paystackBank} canRecord={canPay} checking={busy === "check"} onCheck={async () => { setBusy("check"); await load(); setBusy(""); }} />
+      )}
 
       {p && (
         <div className="rounded-md bg-muted/40 p-3 text-sm space-y-1.5">

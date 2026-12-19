@@ -41,8 +41,8 @@ export default function PaystackPayLinkNotice({ business, user, auth, bill }) {
       <div className="flex-1 text-sm">
         <p className="font-semibold">New: collect invoice payments on BADE</p>
         <p className="mt-0.5">
-          Connect your Paystack account and send customers a payment link from any invoice, by email (with the invoice
-          attached as a PDF), SMS or WhatsApp. The money goes straight to your Paystack account, and each payment waits
+          Switch on online payments and send customers a payment link from any invoice, by email (with the invoice
+          attached as a PDF), SMS or WhatsApp. The money is paid into your bank account, and each payment waits
           for your accountant to confirm it before it is posted.
         </p>
         {user?.isAdmin ? (
@@ -50,10 +50,10 @@ export default function PaystackPayLinkNotice({ business, user, auth, bill }) {
             href={`/${auth}/V4/Settings?tab=payments`}
             className="mt-2 inline-flex items-center rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
           >
-            Set up Paystack
+            Set up online payments
           </Link>
         ) : (
-          <p className="mt-1 text-xs opacity-80">Ask an administrator to connect Paystack in Settings → Online payments.</p>
+          <p className="mt-1 text-xs opacity-80">Ask an administrator to switch it on in Settings → Online payments.</p>
         )}
       </div>
       <button onClick={hide} title="Hide" aria-label="Hide this notice" className="rounded p-1 hover:bg-emerald-100 dark:hover:bg-emerald-900/40">

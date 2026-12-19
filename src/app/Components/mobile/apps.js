@@ -13,7 +13,6 @@ import {
   Package,
   Receipt,
   Repeat,
-  ShoppingCart,
   Sparkles,
   Store,
   Truck,
@@ -30,7 +29,6 @@ const APPS = {
   accounting: { short: "Accounts", icon: Calculator },
   asset: { short: "Assets", icon: Briefcase },
   delivery: { short: "Delivery", icon: Truck },
-  "merchant-biller": { short: "Merchant", icon: ShoppingCart },
   contract: { short: "Contracts", icon: FileSignature },
   subscription: { short: "Subscriptions", icon: Repeat },
   purchase: { short: "Purchases", icon: ClipboardList },
@@ -41,7 +39,7 @@ const APPS = {
 };
 
 // bottom tabs: Home, then the first three of these the user has, then More
-const TAB_ORDER = ["store", "crm", "product", "payment", "expense", "accounting", "delivery", "merchant-biller"];
+const TAB_ORDER = ["store", "crm", "product", "payment", "expense", "accounting", "delivery"];
 
 export const appMeta = (app) => {
   const m = APPS[String(app?.url || "").toLowerCase()];
@@ -62,17 +60,17 @@ const PAGE_OF = { hr: "Appraisals", events: "Events" }; // Events & Ticketing (u
 /** Has the business installed this app (its modules list)? */
 export const hasApp = (business, url) => (business?.modules || []).some((m) => String(m?.url || "").toLowerCase() === String(url).toLowerCase());
 
-/** Where an app's tile goes. */
-export const appHref = (auth, app) => {
+/** Where an app's tile goes. `base`: "/<business>/V4" or "/V5" (useErpBase). */
+export const appHref = (base, app) => {
   const url = String(app?.url || "");
-  if (PAGE_OF[url.toLowerCase()]) return `/${auth}/V4/${PAGE_OF[url.toLowerCase()]}`;
-  return SINGLE_SEGMENT.has(url.toLowerCase()) ? `/${auth}/V4/${url}` : `/${auth}/V4/${url}/${url}`;
+  if (PAGE_OF[url.toLowerCase()]) return `${base}/${PAGE_OF[url.toLowerCase()]}`;
+  return SINGLE_SEGMENT.has(url.toLowerCase()) ? `${base}/${url}` : `${base}/${url}/${url}`;
 };
 
 /** Is `pathname` inside this app? (/<business>/V4/<url>/...) */
-export const inApp = (pathname, auth, app) => {
+export const inApp = (pathname, base, app) => {
   const page = PAGE_OF[String(app?.url || "").toLowerCase()];
-  const base = `/${String(auth || "").toLowerCase()}/v4/${String(page || app?.url || "").toLowerCase()}`;
+  const home = `${String(base || "")}/${String(page || app?.url || "")}`.toLowerCase();
   const p = String(pathname || "").toLowerCase();
-  return p.startsWith(`${base}/`) || ((page || SINGLE_SEGMENT.has(String(app?.url || "").toLowerCase())) && p === base);
+  return p.startsWith(`${home}/`) || ((page || SINGLE_SEGMENT.has(String(app?.url || "").toLowerCase())) && p === home);
 };

@@ -59,6 +59,8 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          // V5 on phones: a sheet from the bottom, full width
+          "v5:max-md:inset-x-0! v5:max-md:top-auto! v5:max-md:bottom-0! v5:max-md:w-full! v5:max-md:max-w-none! v5:max-md:max-h-[92dvh]! v5:max-md:translate-x-0! v5:max-md:translate-y-0! v5:max-md:rounded-b-none! v5:max-md:rounded-t-2xl! v5:max-md:p-4 v5:max-md:pb-[calc(1rem+env(safe-area-inset-bottom,0px))]",
           className
         )}
         {...props}>

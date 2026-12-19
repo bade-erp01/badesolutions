@@ -17,6 +17,7 @@ import { useEffect } from "react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { PackageX } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { erpVersion } from "@/lib/erpPath";
 
 // the same slug as the login page and the backend (lib/payments/billing.js slugOf)
 export const slugOf = (name) => String(name || "").toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
@@ -29,15 +30,15 @@ const decode = (s) => {
   }
 };
 
-// pages right under /V4 that belong to one app-store app
-const PAGE_APPS = { appraisals: "hr", recruitment: "hr", assistant: "assistant", events: "events" };
+// pages right under /V4 (or /V5) that belong to one app-store app
+const PAGE_APPS = { appraisals: "hr", recruitment: "hr", payroll: "hr", assistant: "assistant", events: "events" };
 // sold in the app store: locked when not installed, even if the catalogue couldn't be read
 const ALWAYS_STORE_APPS = ["hr"];
 
 /** The app-store app a path belongs to ("" for core pages). */
 export function appOfPath(pathname) {
-  const parts = String(pathname || "").split("/"); // ["", slug, "V4", a, b, ...]
-  if (norm(parts[2]) !== "v4") return "";
+  const parts = String(pathname || "").split("/"); // ["", slug, "V4" or "V5", a, b, ...]
+  if (!["v4", "v5"].includes(norm(parts[2]))) return "";
   const page = norm(parts[3]);
   if (PAGE_APPS[page]) return PAGE_APPS[page];
   return norm(parts[4]);
@@ -76,7 +77,7 @@ export default function AppInstalledGuard({ lockedApps = [], businessName = "", 
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button asChild variant="outline">
-            <Link href={`/${own || auth}/V4`}>Back to dashboard</Link>
+            <Link href={`/${own || auth}/${erpVersion(pathname)}`}>Back to dashboard</Link>
           </Button>
           <Button asChild>
             <Link href={`/${own || auth}/Apps`}>App store</Link>

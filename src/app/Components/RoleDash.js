@@ -11,7 +11,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useErpBase } from "@/lib/useErpBase";
 import { AlertTriangle, Banknote, Boxes, CheckCircle2, ClipboardList, CreditCard, Landmark, PackageCheck, ReceiptText, RefreshCw, Target, Wallet, XCircle } from "lucide-react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -47,12 +47,12 @@ function Section({ title, description, children }) {
 
 function ListCard({ title, action, empty, items, children }) {
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
+    <Card className="v5:max-md:gap-2 v5:max-md:py-4">
+      <CardHeader className="flex flex-row items-center justify-between pb-2 v5:max-md:px-4 v5:max-md:pb-0">
         <CardTitle className="text-base">{title}</CardTitle>
         {action}
       </CardHeader>
-      <CardContent className="divide-y">
+      <CardContent className="divide-y v5:max-md:px-4">
         {!items?.length ? <p className="py-2 text-sm text-muted-foreground">{empty}</p> : children}
       </CardContent>
     </Card>
@@ -60,23 +60,23 @@ function ListCard({ title, action, empty, items, children }) {
 }
 
 export default function RoleDash({ userData }) {
-  const { auth } = useParams();
+  const base = useErpBase();
   const symbol = userData?.business?.currency?.currency?.Symbol || "₦";
   const [period, setPeriod] = useState("today");
   const { data, error, isValidating, mutate } = useSWR(`/api/dashboard/me?period=${period}`, fetcher, { refreshInterval: 60000, revalidateOnFocus: true, keepPreviousData: true });
-  const link = (path) => `/${auth}/V4/${path}`;
+  const link = (path) => `${base}/${path}`;
   const prevLabel = PREV[period];
   const s = data?.sales;
   const a = data?.accounts;
   const st = data?.stores;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 v5:max-md:flex v5:max-md:flex-col v5:max-md:gap-6 v5:max-md:space-y-0">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg border p-0.5" role="group" aria-label="Period">
+        <div className="inline-flex rounded-lg border p-0.5 v5:max-md:flex v5:max-md:w-full" role="group" aria-label="Period">
           {PERIODS.map((p) => (
             <button key={p.key} type="button" onClick={() => setPeriod(p.key)} aria-pressed={period === p.key}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${period === p.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition v5:max-md:min-h-11 v5:max-md:flex-1 v5:max-md:px-1 ${period === p.key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>
               {p.label}
             </button>
           ))}
@@ -90,7 +90,11 @@ export default function RoleDash({ userData }) {
       </div>
 
       {/* administrators: where the sales reps are now (only for businesses with Sales Portal users) */}
-      {userData?.user?.isAdmin === true && <SalesTeamMap className="" />}
+      {/* a niche business without CRM (HR only, for example) has no sales team to map */}
+      {userData?.user?.isAdmin === true &&
+        (userData?.business?.subscriptionplan !== "Niche" || (userData?.business?.modules || []).some((m) => String(m?.url).toLowerCase() === "crm")) && (
+          <SalesTeamMap className="v5:max-md:order-last" />
+        )}
 
       {error && !data && <p className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">{error.message}</p>}
       {!data && !error && (
@@ -104,16 +108,16 @@ export default function RoleDash({ userData }) {
           {/* sales */}
           {s && (
             <Section title="My sales" description="Invoices where you are the sales person.">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 v5:max-md:grid-cols-2 v5:max-md:gap-2">
                 <Kpi title="My sales" icon={ReceiptText} value={s.sales.value} symbol={symbol} sub={`${s.sales.count} invoice(s)`}>
                   <Delta change={s.sales.change} prevLabel={prevLabel} />
                 </Kpi>
-                <Card>
-                  <CardContent className="space-y-2 p-4">
+                <Card className="v5:max-md:py-0 v5:max-md:shadow-none">
+                  <CardContent className="space-y-2 p-4 v5:max-md:p-3">
                     <div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">My target</p><Target className="h-4 w-4 text-muted-foreground" aria-hidden="true" /></div>
                     {s.target ? (
                       <>
-                        <p className="text-2xl font-semibold">{s.target.percentage.toFixed(0)}%</p>
+                        <p className="text-2xl font-semibold v5:max-md:text-xl">{s.target.percentage.toFixed(0)}%</p>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={Math.round(Math.min(s.target.percentage, 100))} aria-valuemin={0} aria-valuemax={100}>
                           <div className="h-full rounded-full bg-[#257de0] dark:bg-[#338ced]" style={{ width: `${Math.min(Math.max(s.target.percentage, 0), 100)}%` }} />
                         </div>
@@ -123,19 +127,19 @@ export default function RoleDash({ userData }) {
                   </CardContent>
                 </Card>
                 <Kpi title="My customers owe" icon={CreditCard} value={s.customersOwing.total} symbol={symbol} sub={`${s.customersOwing.count} customer(s) · now`} />
-                <Card>
-                  <CardContent className="space-y-1.5 p-4">
+                <Card className="v5:max-md:py-0 v5:max-md:shadow-none">
+                  <CardContent className="space-y-1.5 p-4 v5:max-md:p-3">
                     <div className="flex items-center justify-between"><p className="text-sm text-muted-foreground">Waiting</p><ClipboardList className="h-4 w-4 text-muted-foreground" aria-hidden="true" /></div>
-                    <p className="text-2xl font-semibold">{s.waiting.drafts + s.waiting.requisitions}</p>
+                    <p className="text-2xl font-semibold v5:max-md:text-xl">{s.waiting.drafts + s.waiting.requisitions}</p>
                     <p className="text-xs text-muted-foreground">{s.waiting.drafts} draft(s), {s.waiting.requisitions} requisition(s)</p>
-                    {s.waiting.drafts > 0 && <Link href={link("Sales/Sales/Draft")} className="text-xs text-primary hover:underline">Open drafts</Link>}
+                    {s.waiting.drafts > 0 && <Link href={link("Sales/Sales/Draft")} className="text-xs text-primary hover:underline v5:max-md:inline-flex v5:max-md:min-h-11 v5:max-md:items-center v5:max-md:text-sm">Open drafts</Link>}
                   </CardContent>
                 </Card>
               </div>
               <div className="grid gap-4 lg:grid-cols-2">
-                <ListCard title="My latest invoices" items={s.latestInvoices} empty="No invoices in this period." action={<Link href={link("Sales/Sales")} className="text-xs text-primary hover:underline">View all</Link>}>
+                <ListCard title="My latest invoices" items={s.latestInvoices} empty="No invoices in this period." action={<Link href={link("Sales/Sales")} className="text-xs text-primary hover:underline v5:max-md:inline-flex v5:max-md:min-h-11 v5:max-md:items-center v5:max-md:text-sm">View all</Link>}>
                   {s.latestInvoices.map((i) => (
-                    <Link key={i.id} href={link(`Sales/Sales/${i.id}`)} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40">
+                    <Link key={i.id} href={link(`Sales/Sales/${i.id}`)} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40 v5:max-md:min-h-11 v5:max-md:py-2.5">
                       <span className="min-w-0"><span className="block truncate font-medium">{i.customer || "—"}</span><span className="block text-xs text-muted-foreground">{i.ref} · {i.date}</span></span>
                       <span className="shrink-0 text-right"><span className="block font-medium tabular-nums">{money(symbol, i.total)}</span><Badge variant="secondary" className="text-[10px]">{i.paid >= i.total && i.total > 0 ? "Paid" : i.status}</Badge></span>
                     </Link>
@@ -143,7 +147,7 @@ export default function RoleDash({ userData }) {
                 </ListCard>
                 <ListCard title="My customers who owe" items={s.customersOwing.top} empty="None of your customers owes anything.">
                   {s.customersOwing.top.map((c) => (
-                    <Link key={c.id} href={link(`crm/crm/${c.id}`)} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40">
+                    <Link key={c.id} href={link(`crm/crm/${c.id}`)} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40 v5:max-md:min-h-11 v5:max-md:py-2.5">
                       <span className="min-w-0"><span className="block truncate font-medium">{c.name}</span><span className="block text-xs text-muted-foreground">{c.lastPaid ? `Last paid ${c.lastPaid}` : "No payment recorded"}</span></span>
                       <span className="shrink-0 font-medium tabular-nums">{money(symbol, c.owes)}</span>
                     </Link>
@@ -156,7 +160,7 @@ export default function RoleDash({ userData }) {
           {/* accounts */}
           {a && (
             <Section title="Accounts" description="Money in, and what is waiting for you.">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 v5:max-md:grid-cols-2 v5:max-md:gap-2">
                 <Kpi title="Cash received" icon={Banknote} value={a.cash.value} symbol={symbol} sub="Posted customer payments"><Delta change={a.cash.change} prevLabel={prevLabel} /></Kpi>
                 <Kpi title="Payments to confirm" icon={AlertTriangle} value={a.paymentsToConfirm.amount} symbol={symbol} sub={`${a.paymentsToConfirm.count} payment(s)${a.paymentsToConfirm.online ? `, ${a.paymentsToConfirm.online} paid online` : ""}`} />
                 {a.expensesToApprove
@@ -165,9 +169,9 @@ export default function RoleDash({ userData }) {
                 <Kpi title="In the bank" icon={Landmark} value={a.banks.reduce((t, b) => t + b.balance, 0)} symbol={symbol} sub={`${a.banks.length} account(s)`} />
               </div>
               <div className="grid gap-4 lg:grid-cols-2">
-                <ListCard title="Payments to confirm (oldest first)" items={a.paymentsToConfirm.oldest} empty="Nothing to confirm." action={<Link href={link("payment/payment")} className="text-xs text-primary hover:underline">All payments</Link>}>
+                <ListCard title="Payments to confirm (oldest first)" items={a.paymentsToConfirm.oldest} empty="Nothing to confirm." action={<Link href={link("payment/payment")} className="text-xs text-primary hover:underline v5:max-md:inline-flex v5:max-md:min-h-11 v5:max-md:items-center v5:max-md:text-sm">All payments</Link>}>
                   {a.paymentsToConfirm.oldest.map((p) => (
-                    <Link key={p.id} href={link(`payment/payment/${p.id}?Module=payment`)} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40">
+                    <Link key={p.id} href={link(`payment/payment/${p.id}?Module=payment`)} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40 v5:max-md:min-h-11 v5:max-md:py-2.5">
                       <span className="min-w-0"><span className="block truncate font-medium">{p.customer || "—"}</span><span className="block text-xs text-muted-foreground">{p.date} · {p.online ? "Paid online (Paystack)" : p.ref}</span></span>
                       <span className="shrink-0 font-medium tabular-nums">{money(symbol, p.amount)}</span>
                     </Link>
@@ -188,11 +192,11 @@ export default function RoleDash({ userData }) {
           {/* stores */}
           {st && (
             <Section title="Stores" description="Stock that needs reordering, from the hourly stock check.">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 v5:max-md:grid-cols-2 v5:max-md:gap-2">
                 <Kpi title="Low on stock" icon={Boxes} value={st.lowStock.count} symbol="" sub={`${st.lowStock.out} out, ${st.lowStock.critical} critical`} />
                 <Kpi title="Goods received" icon={PackageCheck} value={st.goodsReceived.value} symbol={symbol} sub={`${st.goodsReceived.count} purchase order(s) in this period`} />
               </div>
-              <ListCard title="Lowest stock" items={st.lowStock.items} empty="Nothing is running low." action={<Link href={link("store/store")} className="text-xs text-primary hover:underline">Stores</Link>}>
+              <ListCard title="Lowest stock" items={st.lowStock.items} empty="Nothing is running low." action={<Link href={link("store/store")} className="text-xs text-primary hover:underline v5:max-md:inline-flex v5:max-md:min-h-11 v5:max-md:items-center v5:max-md:text-sm">Stores</Link>}>
                 {st.lowStock.items.map((i) => {
                   const lv = LEVEL[i.level] || LEVEL.low;
                   return (
@@ -208,9 +212,9 @@ export default function RoleDash({ userData }) {
 
           {/* everyone: my tasks */}
           <Section title="My tasks">
-            <ListCard title="Open tasks" items={data.tasks} empty="No open tasks." action={<Link href={link("Tasks")} className="text-xs text-primary hover:underline">All my tasks</Link>}>
+            <ListCard title="Open tasks" items={data.tasks} empty="No open tasks." action={<Link href={link("Tasks")} className="text-xs text-primary hover:underline v5:max-md:inline-flex v5:max-md:min-h-11 v5:max-md:items-center v5:max-md:text-sm">All my tasks</Link>}>
               {data.tasks.map((t) => (
-                <Link key={t.id || t._id} href={link("Tasks")} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40">
+                <Link key={t.id || t._id} href={link("Tasks")} className="flex items-center justify-between gap-2 py-2 text-sm hover:bg-muted/40 v5:max-md:min-h-11 v5:max-md:py-2.5">
                   <span className="min-w-0"><span className="block truncate font-medium">{t.title}</span>{t.dueDate && <span className="block text-xs text-muted-foreground">Due {t.dueDate}</span>}</span>
                   {t.overdue ? <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-red-700 dark:text-red-400"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />Overdue</span>
                     : <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />{t.status === "in_progress" ? "In progress" : "Open"}</span>}
@@ -219,7 +223,7 @@ export default function RoleDash({ userData }) {
             </ListCard>
           </Section>
 
-          {data.roles.length === 0 && (
+          {data.roles.length === 0 && !userData?.user?.isAdmin && (
             <p className="text-sm text-muted-foreground">Your administrator decides what else you see here: sales, accounts or stores figures come with those permissions.</p>
           )}
         </>

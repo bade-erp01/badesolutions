@@ -290,7 +290,7 @@ export default function Page({
         {/* Submit Button */}
         <div className="flex justify-end mt-10">
           {userData.expenseUser && (
-            <Button type="submit" disabled={loading} className="w-full sm:w-auto">
+            <Button type="submit" disabled={loading} className="w-full sm:w-auto erp-save">
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {loading ? "Submitting..." : "Submit Expense for Approval"}
             </Button>

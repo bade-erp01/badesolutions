@@ -61,7 +61,7 @@ const TEXT_FIELDS = [
   "StartDate", "EndDate", "pfa", "workEmail", "Target_Start", "Deadline",
 ];
 const NUMBER_FIELDS = [
-  "LeaveDaysCount", "Salary", "Medical", "Transport", "Welfare", "penDeduction",
+  "LeaveDaysCount", "netSalary",
   "Sales_Target", "ExpenseLimit",
 ];
 const DATE_FIELDS = ["DOB", "StartDate", "EndDate", "Target_Start", "Deadline"];
@@ -1162,106 +1162,25 @@ export default function SingleEmployeeView({
 
                     <div className="sm:col-span-2">
                       <label
-                        htmlFor="Salary"
+                        htmlFor="netSalary"
                         className="block text-sm/6 font-medium "
                       >
-                        Basic Salary
+                        Net Salary (monthly)
                       </label>
                       <div className="mt-2">
                         <input
-                          id="Salary"
-                          name="Salary"
-                          value={formData.Salary}
+                          id="netSalary"
+                          name="netSalary"
+                          value={formData.netSalary ?? ""}
                           onChange={handleChange}
                           type="number"
+                          min="0"
                           step="any"
-                          autoComplete="Salary"
+                          autoComplete="off"
                           className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
                         />
                       </div>
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <label
-                        htmlFor="Medical"
-                        className="block text-sm/6 font-medium "
-                      >
-                        Medical
-                      </label>
-                      <div className="mt-2">
-                        <input
-                          id="Medical"
-                          name="Medical"
-                          value={formData.Medical}
-                          onChange={handleChange}
-                          type="number"
-                          autoComplete="Medical"
-                          className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <label
-                        htmlFor="Transport"
-                        className="block text-sm/6 font-medium "
-                      >
-                        Transport
-                      </label>
-                      <div className="mt-2">
-                        <input
-                          id="Transport"
-                          name="Transport"
-                          value={formData.Transport}
-                          onChange={handleChange}
-                          type="number"
-                          autoComplete="Transport"
-                          step="any"
-                          className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <label
-                        htmlFor="Welfare"
-                        className="block text-sm/6 font-medium "
-                      >
-                        Welfare
-                      </label>
-                      <div className="mt-2">
-                        <input
-                          id="Welfare"
-                          name="Welfare"
-                          value={formData.Welfare}
-                          onChange={handleChange}
-                          type="number"
-                          step="any"
-                          autoComplete="Welfare"
-                          className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <label
-                        htmlFor="penDeduction"
-                        className="block text-sm/6 font-medium "
-                      >
-                        Pension Deduction
-                      </label>
-                      <div className="mt-2">
-                        <input
-                          id="penDeduction"
-                          name="penDeduction"
-                          type="number"
-                          step="any"
-                          value={formData.penDeduction}
-                          onChange={handleChange}
-                          autoComplete="penDeduction"
-                          className="block w-full rounded-md  px-3 py-1.5 text-base  outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:text-sm/6"
-                        />
-                      </div>
+                      <p className="mt-1 text-xs text-gray-500">Each payroll splits this (e.g. Basic, Housing) and takes the pension out of it.</p>
                     </div>
 
                     <div className="sm:col-span-2">

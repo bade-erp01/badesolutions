@@ -1,4 +1,5 @@
 "use client";
+import Fold from "@/components/erp/Fold";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import Swal from "sweetalert2";
@@ -23,6 +24,7 @@ import CreateFocButton from "@/app/Components/CreatefocButton";
 import DeleteButton from "@/app/Components/DeleteProduct";
 import AutoreplenishReminder, { canSetMonitor } from "@/app/Components/AutoreplenishReminder";
 import ExcelDownloadBtn from "@/app/Components/ExcelDownloadBtn";
+import StoreReviewsPanel from "@/app/Components/StoreReviewsPanel";
 import Image from "next/image";
 import SuspenenseFallBack from "@/app/Components/SuspenenseFallBack";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -76,7 +78,6 @@ export default function SingleProductpage({
   const router = useRouter();
   const [isOpen4, setisOpen4] = useState(false);
   const [isOpen3, setIsOpen3] = useState(false);
-  const [isOpen2, setIsOpen2] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const link = `/${navigation.auth}/V4/product/product/${Backdata.CopyID}`;
   const [BuyingPrice, setBuyingPrice] = useState({
@@ -230,6 +231,8 @@ export default function SingleProductpage({
         Subcategory: formData.Subcategory,
         Nafdac: formData.Nafdac,
         LeadTime: formData.LeadTime,
+        // online-store returns (backend lib/store/returns.js): on unless switched off
+        returnable: formData.returnable !== false,
       };
       const r = await api.patch(
         `/api/Products/${Backdata._id}/edit`,
@@ -314,13 +317,19 @@ export default function SingleProductpage({
           </div>
 
           {/* Sales Insight */}
-          <ProductChart
-            productId={Backdata._id}
-            productName={Backdata.Name}
-            umo={Backdata.UMO}
-            business={businessInfo}
-            user={userInfo}
-          />
+          <Fold title="Sales insight" summary="Total sales and the monthly trend">
+            <ProductChart
+              productId={Backdata._id}
+              productName={Backdata.Name}
+              umo={Backdata.UMO}
+              business={businessInfo}
+              user={userInfo}
+            />
+          </Fold>
+          {/* reviews: shoppers in the online store and the sales reps (components StoreReviewsPanel.js) */}
+          <Fold title="Reviews and ratings" summary="From shoppers in your store and from your sales reps">
+            <StoreReviewsPanel productId={Backdata._id} canHide={Boolean(user?.isAdmin || user?.editProduct)} repReviews={formData.comments} />
+          </Fold>
           <div className="border rounded-lg overflow-hidden">
             <span
               onClick={() => setIsOpen3(!isOpen3)}
@@ -545,6 +554,23 @@ export default function SingleProductpage({
                       </div>
                     </div>
 
+                    <div className="sm:col-span-2 lg:col-span-3">
+                      <label htmlFor="returnable" className="flex items-start gap-2 text-sm">
+                        <input
+                          id="returnable"
+                          name="returnable"
+                          type="checkbox"
+                          checked={formData.returnable !== false}
+                          onChange={handleChange}
+                          className="mt-0.5 h-4 w-4 accent-primary"
+                        />
+                        <span>
+                          <span className="font-medium">Can be returned</span>
+                          <span className="block text-xs text-muted-foreground">Online-store shoppers may ask to return it after delivery. Turn off for food, hygiene items and the like.</span>
+                        </span>
+                      </label>
+                    </div>
+
                     <div>
                       <label htmlFor="LeadTime" className={infoLabelCls}>Lead Time</label>
                       <div className="mt-2">
@@ -680,101 +706,6 @@ export default function SingleProductpage({
                   Biz={businessInfo}
                   user={userInfo}
                 />
-              </div>
-            </div>
-            <br />
-            <div className="border rounded-lg overflow-hidden">
-              <span
-                onClick={() => setIsOpen2(!isOpen2)}
-                className="w-full px-4 py-3 flex justify-between items-center text-left  font-medium transition"
-              >
-                <h2 className="text-base/7 font-semibold ">
-                  Reviews / Ratings
-                </h2>
-                <svg
-                  className={`w-5 h-5 transform transition-transform duration-300 ${
-                    isOpen2 ? "rotate-180" : ""
-                  }`}
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
-              </span>
-              <div
-                className={`px-4 py-3  transition-all duration-300 ${
-                  isOpen2 ? "block" : "hidden"
-                }`}
-              >
-                <div className="mt-10 max-h-96 overflow-y-auto space-y-4">
-                  {formData.comments?.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {formData.comments.map((comment, index) => (
-                        <div
-                          key={index}
-                          className="border border-gray-200 dark:border-gray-700 rounded-lg p-3 sm:p-4 md:p-6 
-                   shadow-sm hover:shadow-md transition-shadow duration-200 
-                   bg-white dark:bg-gray-800"
-                        >
-                          <div className="flex items-center justify-between mb-2 flex-wrap">
-                            <div className="flex items-center space-x-3">
-                              {/* Avatar/initials */}
-                              <div
-                                className="h-8 w-8 sm:h-10 sm:w-10 rounded-full bg-gray-100 dark:bg-gray-700 
-                            flex items-center justify-center font-semibold 
-                            text-sm sm:text-base text-gray-800 dark:text-gray-200"
-                              >
-                                {comment.comment?.charAt(0) || "U"}
-                              </div>
-                              <div>
-                                {comment.createdAt && (
-                                  <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                                    {new Date(
-                                      comment.createdAt,
-                                    ).toLocaleDateString()}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex items-center mt-2 sm:mt-0">
-                              {Array.from({ length: 5 }).map((_, i) => (
-                                <svg
-                                  key={i}
-                                  className={`h-4 w-4 sm:h-5 sm:w-5 ${
-                                    i < comment.rating
-                                      ? "text-yellow-400"
-                                      : "text-gray-300 dark:text-gray-600"
-                                  }`}
-                                  fill="currentColor"
-                                  viewBox="0 0 20 20"
-                                >
-                                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.95a1 1 0 00.95.69h4.15c.969 0 1.371 1.24.588 1.81l-3.36 2.44a1 1 0 00-.364 1.118l1.286 3.95c.3.921-.755 1.688-1.54 1.118l-3.36-2.44a1 1 0 00-1.176 0l-3.36 2.44c-.785.57-1.84-.197-1.54-1.118l1.286-3.95a1 1 0 00-.364-1.118l-3.36-2.44c-.783-.57-.38-1.81.588-1.81h4.15a1 1 0 00.95-.69l1.286-3.95z" />
-                                </svg>
-                              ))}
-                            </div>
-                          </div>
-                          <p className="text-sm sm:text-base text-gray-700 dark:text-gray-300 whitespace-pre-line leading-relaxed">
-                            {comment.comment || `Comment ${index + 1}`}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div
-                      className="text-sm sm:text-base text-gray-500 dark:text-gray-400 text-center py-6 
-                  border border-dashed border-gray-300 dark:border-gray-600 rounded-lg 
-                  bg-white dark:bg-gray-800"
-                    >
-                      No reviews available for this product.
-                    </div>
-                  )}
-                </div>
               </div>
             </div>
             {/* alt images  */}

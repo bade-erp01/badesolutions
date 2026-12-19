@@ -49,7 +49,7 @@ export default function DashboardVersion({ userData }) {
         <div className="inline-flex rounded-lg border p-0.5" role="group" aria-label="Dashboard version">
           {[["classic", "Classic"], ["new", "New"]].map(([v, label]) => (
             <button key={v} type="button" onClick={() => choose(v)} aria-pressed={version === v}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${version === v ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition v5:max-md:min-h-11 ${version === v ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}>
               {v === "new" && <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
               {label}
               {v === "new" && <span className="rounded bg-emerald-600 px-1 text-[10px] font-semibold uppercase text-white">Beta</span>}
@@ -57,7 +57,7 @@ export default function DashboardVersion({ userData }) {
           ))}
         </div>
         {version === "classic" && (
-          <button type="button" onClick={() => choose("new")} className="text-xs text-primary hover:underline">
+          <button type="button" onClick={() => choose("new")} className="text-left text-xs text-primary hover:underline v5:max-md:min-h-11">
             Try the new dashboard: one period for every figure, what needs attention, and faster loading
           </button>
         )}

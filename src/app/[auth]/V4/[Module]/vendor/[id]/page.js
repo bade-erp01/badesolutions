@@ -9,6 +9,21 @@ import { useEffect, useState } from "react";
 import Plotly from "plotly.js-dist-min";
 import { Dencrypt } from "../../../../../../../Functions/Functions";
 import Image from "next/image";
+import Swal from "sweetalert2";
+
+// the same supplier entered twice in this business (backend lib/vendors/duplicates.js): ask first
+async function sameSupplierOk(r) {
+  if (r.status !== 409 || r.data?.code !== "VENDOR_EXISTS") return false;
+  const { isConfirmed } = await Swal.fire({
+    icon: "warning",
+    title: "Same supplier?",
+    text: `${r.data.error} Save it anyway?`,
+    showCancelButton: true,
+    confirmButtonText: "Save anyway",
+    cancelButtonText: "Cancel",
+  });
+  return isConfirmed;
+}
 
 // Shadcn UI Components
 import {
@@ -114,10 +129,11 @@ export default function SingleVendorpage({
     e.preventDefault();
     try {
       plsWait("Updating...");
-      const response = await api.patch(
-        `/api/vendor/update/${Backdata._id}`,
-        formData
-      );
+      let response = await api.patch(`/api/vendor/update/${Backdata._id}`, formData);
+      if (await sameSupplierOk(response)) {
+        plsWait("Updating...");
+        response = await api.patch(`/api/vendor/update/${Backdata._id}`, { ...formData, confirmDuplicate: true });
+      } else if (response.data?.code === "VENDOR_EXISTS") return Swal.close();
       if (!response.ok) throw new Error(response.error);
 
       if (response.data?.message) {
@@ -458,12 +474,12 @@ export default function SingleVendorpage({
               <div>
                 <Label htmlFor="isMerchant">Merchant</Label>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Merchants can be billed from the Merchant biller app.
+                  A merchant gets a login to the merchant portal: the stock and sales of its products here, and purchase orders with you.
                 </p>
                 {/* the backend refuses (403) without it; the message says where to subscribe */}
                 {!formData.isMerchant && (
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Needs the Merchant app (Merchant biller + merchant portal + delivery), from the app store.
+                    Needs the Merchant portal (₦2,000 per merchant a month), from the app store.
                   </p>
                 )}
               </div>
@@ -536,7 +552,7 @@ export default function SingleVendorpage({
               <div>
                 <Label htmlFor="block_vendor">Blocked</Label>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  A blocked vendor can&apos;t get purchase orders or payments, and can&apos;t be billed in the Merchant biller.
+                  A blocked vendor can&apos;t get purchase orders or payments.
                 </p>
               </div>
               <Switch

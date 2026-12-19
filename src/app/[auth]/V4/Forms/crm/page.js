@@ -311,7 +311,7 @@ export default function NewCustomerForm({
                     type="submit"
                     disabled={loading}
                     size="lg"
-                    className="w-full sm:w-auto sm:min-w-[220px]"
+                    className="w-full sm:w-auto sm:min-w-[220px] erp-save"
                   >
                     {loading ? (
                       <>

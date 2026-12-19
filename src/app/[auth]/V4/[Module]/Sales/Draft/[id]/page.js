@@ -417,13 +417,6 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
             <h3 className="text-lg font-bold text-foreground">
               {Singlebill.customerName?.toUpperCase()}
             </h3>
-            {Singlebill.merchantName && (
-              <p>
-                <span className="inline-flex items-center rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-800">
-                  Merchant: {Singlebill.merchantName}
-                </span>
-              </p>
-            )}
             <p className="text-muted-foreground">
               {Singlebill.customer?.billingAddress?.slice(0, 40) || "N/A"}
             </p>

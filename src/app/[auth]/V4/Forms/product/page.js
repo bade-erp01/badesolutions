@@ -161,7 +161,7 @@ export default function ProductForm({
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="BuyingPrice">Vendor Price</Label>
+                    <Label htmlFor="BuyingPrice">Buying price (per carton)</Label>
                     <Input
                       id="BuyingPrice"
                       name="BuyingPrice"
@@ -309,7 +309,7 @@ export default function ProductForm({
               {/* Submit Button with Loading */}
               <div className="flex justify-end pt-6 border-t">
                 {user.createProduct && (
-                  <Button type="submit" size="lg" disabled={isLoading} className="w-full sm:w-auto">
+                  <Button type="submit" size="lg" disabled={isLoading} className="w-full sm:w-auto erp-save">
                     {isLoading ? (
                       <>
                         <Loader2 className="mr-2 h-5 w-5 animate-spin" />

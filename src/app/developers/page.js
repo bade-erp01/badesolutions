@@ -64,7 +64,7 @@ const OPTIONS = [
   ["storage", '"local" | "memory" | adapter', "local in a browser, memory elsewhere", "Where the customer's session is kept between page loads."],
   ["onSessionChange", "(signedIn) => void", "none", "Called on sign-in, sign-out and when a session ends."],
   ["baseUrl", "string", S.API_BASE, "The Store API address (change only for testing)."],
-  ["accountsUrl", "string", "https://accounts.badesolutions.com.ng", "BADE's sign-in and bot-check address."],
+  ["accountsUrl", "string", "https://accounts.badestores.com.ng", "BADE's sign-in and bot-check address."],
   ["fetch", "typeof fetch", "the global fetch", "Your own fetch (tests, proxies, old runtimes)."],
 ];
 
@@ -264,7 +264,7 @@ export default function DevelopersPage() {
                 </p>
                 <p>
                   Don&apos;t want to build anything? Every business with the Online store app already gets a ready-made BADE Store at{" "}
-                  <C>yourname.badesolutions.com.ng</C> or on its own domain.
+                  <C>yourname.badestores.com.ng</C> or on its own domain.
                 </p>
               </Section>
 
@@ -434,7 +434,7 @@ export default function DevelopersPage() {
                 <CodeBlock code={S.GUEST_FULL} title="The whole flow" />
                 <CodeBlock code={S.GUEST_ORDER} title="Afterwards" />
                 <p>
-                  The bot-check frame is <C>{"https://accounts.badesolutions.com.ng/connect/check?origin=…&store=…"}</C> (about 300×70). It
+                  The bot-check frame is <C>{"https://accounts.badestores.com.ng/connect/check?origin=…&store=…"}</C> (about 300×70). It
                   only hands its token to the store&apos;s own addresses. <C>guest.mountCaptcha</C> creates it for you, and{" "}
                   <C>guest.captchaUrl()</C> with <C>guest.onCaptcha()</C> let you place it yourself.
                 </p>

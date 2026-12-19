@@ -9,7 +9,7 @@
 //   POST /api/payroll-payouts/payroll/:id/pay        { bankAccount } (admins / CFO)
 //   POST /api/payroll-payouts/payroll/:id/refresh
 //   POST /api/payroll-payouts/payroll/:id/retry/:employeeId
-// The Paystack account is the one under Settings → Online payments.
+// The Paystack account is the business's own, connected by BADE staff (V4/Bade-Collects).
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorMessage, SuccessToast } from "../../../../../../../../../Functions/Mics";
+import FundPaystack from "@/app/Components/FundPaystack";
 
 const naira = (v) => `₦${(Number(v) || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const STATUS = {
@@ -187,7 +188,7 @@ export default function PaystackPayouts({ payrollId, user, onPaid }) {
               </Button>
             )}
             {pendingPayroll && canPay && (
-              <Button size="sm" className="gap-2" onClick={openPay} disabled={Boolean(busy) || !s.connected || notReady.length > 0 || !toPay.length}>
+              <Button size="sm" className="gap-2" onClick={openPay} disabled={Boolean(busy) || !s.connected || notReady.length > 0 || !toPay.length || (data.funding && !data.funding.enough && data.funding.balance !== null)}>
                 <Send className="h-4 w-4" /> Pay {naira(data.total)} through Paystack
               </Button>
             )}
@@ -196,11 +197,7 @@ export default function PaystackPayouts({ payrollId, user, onPaid }) {
         <CardDescription>
           {!s.connected ? (
             <>
-              Connect your Paystack account under{" "}
-              <Link className="underline" href={`/${auth}/V4/Settings?tab=payments`}>
-                Settings → Online payments
-              </Link>{" "}
-              first. Switch off transfer OTP in Paystack (Preferences → Transfers) so salaries can be sent from BADE.
+              This needs your own Paystack account. Contact BADE support and we&apos;ll connect it for you. Switch off transfer OTP in Paystack (Preferences → Transfers) so salaries can be sent from BADE.
             </>
           ) : payout ? (
             `${payout.counts.success} paid · ${payout.counts.pending} in progress · ${payout.counts.failed} failed. Failed transfers go back into your Paystack bank account in the books; fix the account and retry.`
@@ -211,7 +208,11 @@ export default function PaystackPayouts({ payrollId, user, onPaid }) {
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        {/* the business's own Paystack balance must cover it first (backend lib/payroll/funding.js) */}
+        {pendingPayroll && canPay && data.funding && (
+          <FundPaystack funding={data.funding} paystackBank={data.funding.paystackBank} canRecord={canAccounts} checking={busy === "check"} onCheck={() => run("check", load)} />
+        )}
         <div className="divide-y rounded-md border">
           {toPay.map((e) => {
             const st = e.payout ? STATUS[e.payout.status] || [e.payout.status, "secondary"] : null;
