@@ -53,7 +53,6 @@ import {
 } from "@/components/ui/table";
 
 import api from "@/lib/api";
-import RunDay from "@/app/Components/Reports/RunDay";
 
 import { Badge } from "@/components/ui/badge";
 import moment from "moment";
@@ -293,6 +292,7 @@ export default function Page({ baseUrl, userData, data }) {
         totals,
         year: reportYear,
         monthIndex: Number(monthIndex),
+        range: selectedMonth.meta?.range,
         business: userData.business,
         currencySymbol: currency,
       });
@@ -304,7 +304,7 @@ export default function Page({ baseUrl, userData, data }) {
   }
 
   const periodLabel = selectedMonth
-    ? `${months[Number(monthIndex)]} ${reportYear}`
+    ? `${months[Number(monthIndex)]} ${reportYear}${datesOf(selectedMonth)}`
     : null;
 
   return (
@@ -426,12 +426,7 @@ export default function Page({ baseUrl, userData, data }) {
                 </div>
               )}
 
-              {(userData?.user?.isAdmin || userData?.user?.isCFO) && (
-                <>
-                  <RunDay />
-                  <IncomeTaxRate />
-                </>
-              )}
+              {(userData?.user?.isAdmin || userData?.user?.isCFO) && <IncomeTaxRate />}
 
               <Table>
                 <TableHeader>
@@ -580,6 +575,12 @@ export default function Page({ baseUrl, userData, data }) {
         </main>
       </div>
   );
+}
+
+/** " (2 Jan – 1 Feb 2027)": the days the statement covers (older snapshots don't say). */
+function datesOf(snapshot) {
+  const r = snapshot?.meta?.range;
+  return r?.firstDay ? ` (${moment(r.firstDay).format("D MMM")} – ${moment(r.lastDay).format("D MMM YYYY")})` : "";
 }
 
 /** Sales net of VAT (older snapshots without the split show their revenue). */

@@ -20,7 +20,6 @@ import { cn } from "@/lib/utils";
 import { ErrorMessage, plsWait, SuccessToast } from "../../../../../../../../Functions/Mics";
 import moment from "moment";
 import Notch from "@/app/Components/Notch";
-import RunDay from "@/app/Components/Reports/RunDay";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
@@ -109,7 +108,6 @@ export default function BalanceSheet({ data }) {
             )}
           </CardHeader>
           <CardContent className="space-y-8">
-            <RunDay />
             {current ? (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
@@ -157,7 +155,7 @@ export default function BalanceSheet({ data }) {
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <p className="text-center text-xs text-muted-foreground">No month-end balance sheet yet for {year}. One is saved each time the month end runs.</p>
+                <p className="text-center text-xs text-muted-foreground">No month-end balance sheet yet for {year}. One is saved on the 2nd of every month.</p>
               )}
             </div>
           </CardContent>
@@ -265,7 +263,7 @@ export function BalanceSheetExport({ monthly, current }) {
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Balance sheet");
     const buf = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
-    saveAs(new Blob([buf], { type: "application/octet-stream" }), `BalanceSheet_${value === "now" ? moment().format("YYYY-MM-DD") : moment(entry.asOf).format("YYYY-MM")}.xlsx`);
+    saveAs(new Blob([buf], { type: "application/octet-stream" }), `BalanceSheet_${value === "now" ? moment().format("YYYY-MM-DD") : `${entry.period}-${String(entry.generatedAt).padStart(2, "0")}`}.xlsx`);
   };
 
   return (
@@ -285,7 +283,7 @@ export function BalanceSheetExport({ monthly, current }) {
           {current && <SelectItem value="now">Now</SelectItem>}
           {monthly.map((s) => (
             <SelectItem key={s.generatedAt} value={String(s.generatedAt)}>
-              End of {moment(Number(s.generatedAt), "M").format("MMMM")}
+              {moment(Number(s.generatedAt), "M").format("MMMM")} (as at {moment(s.asOf).format("D MMM YYYY")})
             </SelectItem>
           ))}
         </SelectContent>

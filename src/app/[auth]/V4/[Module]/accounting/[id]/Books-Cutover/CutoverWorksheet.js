@@ -144,7 +144,7 @@ export default function CutoverWorksheet({ user }) {
             <li>Enter each bank account&apos;s balance from its bank statement at the end of {sheet.asAt} (cash accounts: the cash count). Use a minus sign for an overdrawn account; 0 for an account that is closed.</li>
             <li>Correct any other figure that is wrong (stock from the count, supplier balances, VAT). Add a note to explain a change. Then save.</li>
             <li>The CFO checks the figures and the Opening Balance Equity below, and approves. Any change after that needs approving again.</li>
-            <li>After the {sheet.asAt.slice(0, 7)} month-end close (at 01:15 on the day set on the Income Statement page), an administrator or the CFO posts it.</li>
+            <li>After the {sheet.asAt.slice(0, 7)} month-end close (on the 2nd at 01:15), an administrator or the CFO posts it.</li>
           </ol>
         </div>
       )}

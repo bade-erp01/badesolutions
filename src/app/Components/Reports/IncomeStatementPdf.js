@@ -77,6 +77,7 @@ function loadImage(src, timeoutMs = 4000) {
  * @param {object} args.totals   snapshot.totals from /api/Generate/profitandLoss
  * @param {number} args.year
  * @param {number} args.monthIndex 0-11
+ * @param {object} [args.range]     the days covered { firstDay, lastDay } (statement meta.range)
  * @param {object} args.business userData.business
  * @param {string} args.currencySymbol
  */
@@ -84,6 +85,7 @@ export async function downloadIncomeStatement({
   totals = {},
   year,
   monthIndex,
+  range,
   business = {},
   currencySymbol = "",
 }) {
@@ -121,7 +123,13 @@ export async function downloadIncomeStatement({
   doc.setFont("helvetica", "bold").setFontSize(13).setTextColor(17, 24, 39);
   doc.text("Income Statement", margin, 42);
   doc.setFont("helvetica", "normal").setFontSize(10).setTextColor(75, 85, 99);
-  doc.text(`For the month ended ${period.clone().endOf("month").format("D MMMM YYYY")}`, margin, 48);
+  doc.text(
+    range?.firstDay
+      ? `For the period ${moment(range.firstDay).format("D MMMM YYYY")} to ${moment(range.lastDay).format("D MMMM YYYY")}`
+      : `For the month ended ${period.clone().endOf("month").format("D MMMM YYYY")}`,
+    margin,
+    48
+  );
 
   // Body
   const t = totals;

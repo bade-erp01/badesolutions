@@ -2,7 +2,8 @@
 
 // Trial balance (backend lib/accounting/trialBalance.js). "Month by month": choose a start and an end
 // month; debits and credits are added up over the period, balances are carried forward. "As at a date":
-// each account's balance on one day. Revenue and expenses start again every January.
+// each account's balance on one day. Months run from the 2nd to the 1st; revenue and
+// expenses start again every accounting year.
 
 import { useEffect, useState } from "react";
 import moment from "moment";
