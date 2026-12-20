@@ -1,6 +1,6 @@
 "use client";
 
-// Manufacturing (paid add-on, needs Inventory costing): bills of materials, production orders
+// Manufacturing (paid add-on, includes inventory costing as "Stock valuation"): bills of materials, production orders
 // (release → issue components → receive finished goods → close), traceability and work in progress.
 // Backend: /api/manufacturing/* (controllers/manufacturing.js).
 // Roles: bills of materials = admin or "edit product"; orders = admin or warehouse manager;
@@ -12,6 +12,7 @@ import { AlertTriangle, CheckCircle2, Factory, GitBranch, Loader2, Lock, Package
 
 import BackButton from "@/app/Components/BackBotton";
 import Notch from "@/app/Components/Notch";
+import InventoryCosting from "@/app/Components/InventoryCosting";
 import api from "@/lib/api";
 import { useUser } from "@/components/UserProvider";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,8 @@ export default function Manufacturing() {
   const canRun = me.isAdmin === true || me.wareHouseManager === true;
   const canClose = me.isAdmin === true || me.isAccountant === true || me.isCFO === true;
 
+  const canSeeCosts = canClose || me.wareHouseManager === true; // who the backend shows costs to (controllers/inventoryCosting.js)
+
   const [tab, setTab] = useState("orders");
   const [closed, setClosed] = useState("");
   const [error, setError] = useState("");
@@ -76,7 +79,7 @@ export default function Manufacturing() {
   const storeName = useMemo(() => new Map(stores.map((s) => [String(s._id), s.WHName || "Unnamed store"])), [stores]);
   const activeBoms = useMemo(() => boms.filter((b) => b.status === "active"), [boms]);
 
-  // 403 with an add-on message: the business doesn't have Manufacturing (or Inventory costing)
+  // 403 with an add-on message: the business doesn't have Manufacturing
   const fail = (r) => {
     if (r.status === 403 && /add-on/i.test(r.error || "")) setClosed(r.error);
     else setError(r.error);
@@ -128,6 +131,10 @@ export default function Manufacturing() {
   }, []);
   useEffect(() => {
     if (tab === "wip" && !closed) loadWip();
+    // costing may have been switched on under Stock valuation
+    if (tab !== "valuation" && !closed && !loading && costingMode && !["shadow", "live"].includes(costingMode)) {
+      api.get("/api/inventory-costing/status").then((c) => c.ok && setCostingMode(c.data?.data?.mode || "off"));
+    }
   }, [tab]);
 
   const post = async (name, path, body, { method = "post", idem = false } = {}) => {
@@ -245,8 +252,14 @@ export default function Manufacturing() {
             <CardContent className="pt-6 text-sm flex items-start gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
               <span>
-                Inventory costing is not switched on yet. You can prepare bills of materials now, but production orders need it (an admin or the
-                CFO switches it on under Accounting → Inventory Costing).
+                Stock valuation is not switched on yet. You can prepare bills of materials now, but production orders need it: an admin or the CFO
+                switches it on under{" "}
+                {canSeeCosts ? (
+                  <button type="button" className="font-medium underline" onClick={() => setTab("valuation")}>Stock valuation</button>
+                ) : (
+                  "Stock valuation"
+                )}
+                .
               </span>
             </CardContent>
           </Card>
@@ -259,12 +272,16 @@ export default function Manufacturing() {
                 ["orders", "Production orders"],
                 ["boms", "Bills of materials"],
                 ["wip", "Work in progress"],
+                ...(canSeeCosts ? [["valuation", "Stock valuation"]] : []),
               ].map(([k, label]) => (
                 <Button key={k} size="sm" variant={tab === k ? "default" : "outline"} onClick={() => setTab(k)}>
                   {label}
                 </Button>
               ))}
             </div>
+
+            {/* ── stock valuation (inventory costing) ── */}
+            {tab === "valuation" && canSeeCosts && <InventoryCosting embedded />}
 
             {/* ── production orders ─────────────────────────────────────────────────────── */}
             {tab === "orders" && (
