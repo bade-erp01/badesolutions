@@ -230,6 +230,7 @@ export default function SingleProductpage({
         Vendor: formData.Vendor,
         Subcategory: formData.Subcategory,
         Nafdac: formData.Nafdac,
+        weightKg: formData.weightKg ?? "",
         LeadTime: formData.LeadTime,
         // online-store returns (backend lib/store/returns.js): on unless switched off
         returnable: formData.returnable !== false,
@@ -549,6 +550,25 @@ export default function SingleProductpage({
                           type="text"
                           onChange={handleChange}
                           autoComplete="Nafdac"
+                          className={infoInputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="weightKg" className={infoLabelCls}>Weight of one {formData.UMO || "carton"} (kg)</label>
+                      <div className="mt-2">
+                        <input
+                          value={formData.weightKg ?? ""}
+                          id="weightKg"
+                          name="weightKg"
+                          type="number"
+                          min="0"
+                          max="1000"
+                          step="0.01"
+                          placeholder="For delivery prices"
+                          onChange={handleChange}
+                          autoComplete="off"
                           className={infoInputCls}
                         />
                       </div>

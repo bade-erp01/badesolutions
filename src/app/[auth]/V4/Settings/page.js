@@ -38,6 +38,7 @@ import AddOnsBilling from "@/app/Components/AddOnsBilling";
 import { useUser } from "@/components/UserProvider";
 import { safeUrl } from "@/lib/security/safeUrl";
 import DeliveryFees from "./DeliveryFees";
+import CourierDelivery from "./CourierDelivery";
 import CancellationReasons from "./CancellationReasons";
 import StoreReturns from "./StoreReturns";
 import StoreLoyalty from "./StoreLoyalty";
@@ -82,7 +83,7 @@ export default function SettingsPage({
   // page finder) opens that tab, also when the page is already open
   const tabParam = useSearchParams().get("tab");
   useEffect(() => {
-    if (tabParam && ["general", "users", "notifications", "delivery", "cancellations", "returns", "loyalty", "pricelists", "email", "nrs", "birthdays", "payments", "store", "departments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
+    if (tabParam && ["general", "users", "notifications", "delivery", "couriers", "cancellations", "returns", "loyalty", "pricelists", "email", "nrs", "birthdays", "payments", "store", "departments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
   }, [tabParam]);
   const [users] = useState(
     userList?.data?.filter((user) => user.isDev !== true) || [],
@@ -93,6 +94,9 @@ export default function SettingsPage({
   const has = (k) => (businessInfo?.features ? businessInfo.features[k] === true : true);
   // a business that signed up by niche (backend lib/niches.js) sees only the settings of its apps
   const { sells, sellsGoods, hasNicheApp } = nicheApps(userData?.business);
+
+  // only when the backend says so: it is still being built (COURIER_DELIVERY)
+  const hasCouriers = businessInfo?.features?.courierDelivery === true;
 
   // Sections, grouped (?tab ids unchanged: links and the Ctrl+K page finder use them)
   const groups = [
@@ -117,6 +121,7 @@ export default function SettingsPage({
         { id: "pricelists", label: "Price lists", show: isAdmin && sellsGoods },
         { id: "store", label: "Online store", show: isAdmin && has("onlineStore") },
         { id: "delivery", label: "Delivery fees", show: isAdmin && sellsGoods },
+        { id: "couriers", label: "Courier delivery", show: isAdmin && hasCouriers },
         { id: "cancellations", label: "Cancellation reasons", show: isAdmin && sellsGoods },
         { id: "returns", label: "Store returns", show: isAdmin && has("onlineStore") },
         { id: "loyalty", label: "Loyalty", show: isAdmin && has("onlineStore") },
@@ -226,6 +231,7 @@ export default function SettingsPage({
           </div>
         )}
         {activeTab === "delivery" && isAdmin && <DeliveryFees isAdmin={userData?.user?.isAdmin === true} />}
+        {activeTab === "couriers" && isAdmin && hasCouriers && <CourierDelivery />}
         {activeTab === "cancellations" && isAdmin && <CancellationReasons isAdmin={isAdmin} />}
         {activeTab === "returns" && isAdmin && has("onlineStore") && <StoreReturns isAdmin={isAdmin} />}
         {activeTab === "loyalty" && isAdmin && has("onlineStore") && <StoreLoyalty isAdmin={isAdmin} />}

@@ -20,6 +20,7 @@ import autoTable from "jspdf-autotable";
 import api from "@/lib/api";
 import CustomerCancelBanner from "./CustomerCancelBanner";
 import ReturnRequestsBanner from "./ReturnRequestsBanner";
+import CourierPanel from "./CourierPanel";
 import LoyaltyBanner from "./LoyaltyBanner";
 import { hasActiveAddOn } from "@/lib/addons";
 import moment from "moment";
@@ -2198,6 +2199,13 @@ const generatePdf = async (business, customer, bill) => {
             </button>
           )}
         </div>
+
+        {/* ========== COURIER (online store orders, Terminal Africa) ========== */}
+        <CourierPanel
+          bill={Singlebill}
+          enabled={userInfo.business?.features?.courierDelivery === true}
+          canBook={Boolean(userInfo.user.raiseInvoice || userInfo.user.isAdmin)}
+        />
 
         {/* ========== DELIVERY (assign, status, proof) ========== */}
         <DeliveryPanel

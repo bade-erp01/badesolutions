@@ -51,6 +51,7 @@ export default function ProductForm({
     BuyingPrice: 0,
     Manufacture_code: "",
     Nafdac: "",
+    weightKg: "",
   });
 
   const [isLoading, setIsLoading] = useState(false);
@@ -101,6 +102,7 @@ export default function ProductForm({
           BuyingPrice: 0,
           Manufacture_code: "",
           Nafdac: "",
+          weightKg: "",
         });
 
         router.push(`/${Path.auth}/V4/product/product/${data.data}`);
@@ -257,6 +259,22 @@ export default function ProductForm({
                       placeholder="NAFDAC registration number"
                       value={formData.Nafdac}
                       onChange={handleChange}
+                      disabled={isLoading}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="weightKg">Weight of one carton (kg)</Label>
+                    <Input
+                      id="weightKg"
+                      name="weightKg"
+                      type="number"
+                      min="0"
+                      max="1000"
+                      step="0.01"
+                      placeholder="For delivery prices, e.g. 2.5"
+                      value={formData.weightKg}
+                      onChange={(e) => handleSelectChange("weightKg", e.target.value)}
                       disabled={isLoading}
                     />
                   </div>
