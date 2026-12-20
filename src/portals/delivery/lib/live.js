@@ -11,7 +11,7 @@
 
 import { useEffect, useRef } from "react";
 import { io } from "socket.io-client";
-import { API_URL, PORTAL } from "@/portals/delivery/lib/api";
+import api, { API_URL, PORTAL } from "@/portals/delivery/lib/api";
 
 let socket = null;
 
@@ -25,10 +25,19 @@ function connection() {
     reconnectionDelay: 2000,
     reconnectionDelayMax: 30000,
   });
-  // the server refused the login (session ended, account suspended…): Socket.IO doesn't
-  // retry that by itself, so try again a little later; the page's own requests send the
-  // user to /login if the session is really gone
-  socket.on("connect_error", () => {
+  // A refused connection. No network: Socket.IO keeps trying by itself. Refused by the server
+  // (session ended, account suspended, business closed): ask who is signed in. A session that
+  // has ended sends the page to the sign-in page (lib/api.js), and any other refusal stops the
+  // retries; otherwise try again a little later.
+  socket.on("connect_error", async (err) => {
+    const network = !err || err.type === "TransportError" || /xhr poll error|websocket error|timeout/i.test(String(err.message || ""));
+    if (!network) {
+      const me = await api.get("/me").catch(() => null);
+      if (me && !me.ok && me.status >= 400 && me.status < 500) {
+        socket.disconnect(); // 401: lib/api.js is already taking the user to the sign-in page
+        return;
+      }
+    }
     setTimeout(() => socket && !socket.connected && socket.connect(), 30000);
   });
   return socket;
