@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   plsWait,
   SuccessToast,
   ErrorMessage,
 } from "../../../../../../Functions/Mics";
+import { pricelistSetter } from "../../../../../../Functions/Functions";
 import api from "@/lib/api";
 import { useRouter, useParams } from "next/navigation";
 // shadcn/ui components
@@ -56,6 +57,25 @@ export default function ProductForm({
 
   const [isLoading, setIsLoading] = useState(false);
 
+  // Selling prices, one per price list of the business: { [price list _id]: price }. Only for users
+  // who may change prices on the product page (editProduct); the server drops them from anyone else.
+  const canSetPrices = user?.editProduct === true;
+  const [priceLists, setPriceLists] = useState([]);
+  const [prices, setPrices] = useState({});
+
+  useEffect(() => {
+    if (!canSetPrices) return;
+    let stop = false;
+    api.get("/api/priceLists").then((r) => {
+      if (stop || !r.ok) return;
+      const lists = Array.isArray(r.data?.data) ? r.data.data : [];
+      setPriceLists(lists.filter((p) => p && p._id && p.Name));
+    });
+    return () => {
+      stop = true;
+    };
+  }, [canSetPrices]);
+
   const handleChange = (e) => {
     const { name, value, type } = e.target;
     setFormData((prev) => ({
@@ -79,7 +99,16 @@ export default function ProductForm({
     try {
       plsWait("Creating Product...");
 
-      const r = await api.post("/api/Product/Create-new", formData);
+      const sentPrices = {};
+      for (const p of priceLists) {
+        const value = prices[p._id];
+        if (value !== undefined && value !== "") sentPrices[p._id] = Number(value);
+      }
+
+      const r = await api.post("/api/Product/Create-new", {
+        ...formData,
+        ...(canSetPrices ? { prices: sentPrices } : {}),
+      });
       if (!r.ok) throw new Error(r.error);
       const { data } = r;
 
@@ -104,13 +133,14 @@ export default function ProductForm({
           Nafdac: "",
           weightKg: "",
         });
+        setPrices({});
 
         router.push(`/${Path.auth}/V4/product/product/${data.data}`);
       } else {
         throw new Error(data.error || "Unexpected error occurred.");
       }
     } catch (error) {
-      ErrorMessage("Failed to create product.");
+      ErrorMessage(error?.message || "Failed to create product.");
     } finally {
       setIsLoading(false);
     }
@@ -309,6 +339,44 @@ export default function ProductForm({
 
                 </div>
               </div>
+
+              {/* Selling prices, one box per price list */}
+              {canSetPrices && priceLists.length > 0 && (
+                <div>
+                  <h3 className="text-lg font-semibold mb-2 pb-2 border-b">
+                    Selling prices
+                  </h3>
+                  <p className="text-sm text-muted-foreground mb-6">
+                    Price per carton on each price list. Leave a box empty to
+                    set that price later on the product page.
+                  </p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    {priceLists.map((p) => (
+                      <div className="space-y-2" key={p._id}>
+                        <Label htmlFor={`price-${p._id}`}>
+                          {pricelistSetter(p.Name, business || {}) || p.Name}
+                        </Label>
+                        <Input
+                          id={`price-${p._id}`}
+                          type="number"
+                          min="0"
+                          step="any"
+                          placeholder="0.00"
+                          value={prices[p._id] ?? ""}
+                          onChange={(e) =>
+                            setPrices((prev) => ({
+                              ...prev,
+                              [p._id]: e.target.value,
+                            }))
+                          }
+                          disabled={isLoading}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Description */}
               <div>
