@@ -11,10 +11,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Building2, Camera, CheckCircle2, Circle, Globe, Loader2, Mail, MapPin, Package, Phone } from "lucide-react";
+import { Building2, Camera, CheckCircle2, Circle, Globe, Loader2, Mail, MapPin, Package, Phone, PlayCircle } from "lucide-react";
 
 import api from "@/lib/api";
 import Footer1 from "@/app/Components/Footer1";
+
+// how-to videos for new businesses (the signup emails link here too: backend lib/onboarding/emailTemplates.js)
+const YOUTUBE_URL = "https://www.youtube.com/@BadeERP";
+function WatchHowItWorks({ className = "" }) {
+  return (
+    <a
+      href={YOUTUBE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`inline-flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium hover:bg-muted ${className}`}
+    >
+      <PlayCircle className="h-4 w-4 text-red-600" />
+      See how BADE works on YouTube
+    </a>
+  );
+}
 import SetupBank from "./SetupBank";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -243,6 +259,7 @@ export default function BusinessSetup() {
         <Button asChild>
           <Link href="/Login">Go to login</Link>
         </Button>
+        <WatchHowItWorks />
       </Centered>
     );
   }
@@ -255,6 +272,7 @@ export default function BusinessSetup() {
           <p className="mt-2 text-muted-foreground">
             Complete the required fields and save, then activate your {planName} ({naira(payNow)}{saved.addOns && Object.keys(addOns).length ? " with your extra apps" : ""}).
           </p>
+          <WatchHowItWorks className="mt-4" />
           <div className="mt-6 space-y-3">
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium">Setup Progress</span>
