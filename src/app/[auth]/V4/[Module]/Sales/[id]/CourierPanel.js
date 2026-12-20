@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 import moment from "moment";
 import { Loader2, Truck } from "lucide-react";
 import api from "@/lib/api";
+import { useOptionalWebSocket } from "@/app/Components/WebSocketProvider";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,7 @@ const STATUS = {
   cancelled: ["Cancelled", "outline"],
   failed: ["Not booked", "destructive"],
 };
+const noSubscribe = () => () => {};
 const Spin = () => <Loader2 className="mr-1 h-4 w-4 animate-spin" />;
 
 export default function CourierPanel({ bill, canBook, enabled }) {
@@ -44,6 +46,15 @@ export default function CourierPanel({ bill, canBook, enabled }) {
   useEffect(() => {
     if (show) load();
   }, [show, load, bill.billStatus]);
+
+  // live: the courier has news of this order
+  const subscribe = useOptionalWebSocket()?.subscribe ?? noSubscribe;
+  useEffect(() => subscribe("delivery:changed", (e) => show && e?.id === String(bill._id) && load()), [subscribe, show, bill._id, load]);
+  // opened from the Delivery app's list (…#courier)
+  const ready = Boolean(data);
+  useEffect(() => {
+    if (ready && window.location.hash === "#courier") document.getElementById("courier")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [ready]);
 
   if (!show || !data || (!data.available && !data.shipment)) return null;
   const s = data.shipment;
