@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorMessage, SuccessToast } from "../../../../../../Functions/Mics";
 
-const DELIVERY_APP_URL = process.env.NEXT_PUBLIC_DELIVERY_PORTAL_URL || "https://delivery.badesolutions.com.ng";
+const DELIVERY_APP_URL = "https://badesolutions.com.ng/delivery"; // part of this site since 2026-12-15 (src/app/delivery)
 
 export default function DeliveryPeople() {
   const [people, setPeople] = useState(null);
@@ -170,7 +170,7 @@ export default function DeliveryPeople() {
             <Button
               variant="outline"
               onClick={() => {
-                const text = `Your ${DELIVERY_APP_URL.replace(/^https?:\/\//, "")} sign-in: phone ${password.phone}, temporary password ${password.temporaryPassword}`;
+                const text = `Your BADE delivery app sign-in: ${DELIVERY_APP_URL} (phone ${password.phone}, temporary password ${password.temporaryPassword})`;
                 navigator.clipboard?.writeText(text).then(() => SuccessToast("Copied"), () => ErrorMessage("Couldn't copy"));
               }}
             >
