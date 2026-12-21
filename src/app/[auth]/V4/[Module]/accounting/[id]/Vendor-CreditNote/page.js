@@ -7,6 +7,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import VendorCreditnoteTable from "@/app/Components/VendorCreditNoteTable";
 import VendorCreditNoteModal from "@/app/Components/Accounting/VendorCreditNote";
+import NotesReport from "@/app/Components/Reports/NotesReport";
 
 export const metadata = {
   title: "Business Automated Dynamic Enterprise [B.A.D.E]",
@@ -77,18 +78,12 @@ export default async function page({ params }) {
             baseUrl={baseUrl}
             userData={userData}
           />
+          {(userData.user.isAdmin || userData.user.isCFO || userData.user.isAccountant) && <NotesReport kind="vendor-credit" business={userData.business} />}
         </Notch>
 
         {/* Main Content */}
         <main className="flex-1">
-          {VendorCrNs.VendorMemos.length > 0 ? (
-            <VendorCreditnoteTable
-              data={VendorCrNs}
-              vendorsList={vendorsList}
-            />
-          ) : (
-            <p className="">No data to display</p>
-          )}
+          <VendorCreditnoteTable data={VendorCrNs.VendorMemos || []} vendorsList={vendorsList || []} />
         </main>
       </div>
     );

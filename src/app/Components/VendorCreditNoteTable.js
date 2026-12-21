@@ -1,148 +1,118 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from "next/link"
-import {useParams} from "next/navigation"
-import {Encrypt} from "../../../Functions/Mics"
+// Vendor credit notes and vendor debit notes (one table for both pages, Path.id says which).
+import { useMemo, useState } from 'react';
+import Link from "next/link";
+import moment from "moment";
+import { useParams } from "next/navigation";
+import { Search } from "lucide-react";
+import { Encrypt } from "../../../Functions/Mics";
 
-export default function VendorCreditnoteTable({ data,vendorsList }) {
-  const [creditNotes, setCreditNotes] = useState(data?.VendorMemos || data);
-  const [filteredNotes, setFilteredNotes] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const notesPerPage = 10;
-  const Path = useParams()
+const STATUS_STYLE = {
+  Closed: "bg-emerald-100 text-emerald-800",
+  Open: "bg-amber-100 text-amber-800",
+  Reversed: "bg-red-100 text-red-800",
+};
+const money = (n) => (Number(n) || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// "YYYY-MM-DD" (new notes) or "M/D/YYYY" (older ones)
+const showDate = (d) => {
+  const m = moment(String(d || ""), ["YYYY-MM-DD", "M/D/YYYY"], true);
+  return m.isValid() ? m.format("D MMM YYYY") : String(d || "");
+};
 
-  const link = (id)=>{
-    try{
-      if(Path.id === "Vendor-DebitNote"){
-        return `/${Path.auth}/${Path.Tenant}/${Path.module}/${Path.module}/Vendor-DebitNote/Vendor-DebitNote/${Encrypt(id)}`
-      }else{
-        return `/${Path.auth}/${Path.Tenant}/${Path.module}/${Path.module}/Vendor-CreditNote/Vendor-CreditNote/${Encrypt(id)}`
-      }
-    }catch(err){
+export default function VendorCreditnoteTable({ data, vendorsList }) {
+  const Path = useParams();
+  const isDebit = Path.id === "Vendor-DebitNote";
+  const notes = useMemo(() => (Array.isArray(data) ? data : data?.VendorMemos || data?.VendorDebitNotes || []), [data]);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const perPage = 15;
 
-    }
-  }
+  const vendorName = (id) => (vendorsList || []).find((v) => String(v._id) === String(id))?.Name || "—";
+  // the same shape as the customer notes: /<auth>/V4/<Module>/<Module>/<page>/<page>/<id>
+  const link = (id) => {
+    const section = isDebit ? "Vendor-DebitNote" : "Vendor-CreditNote";
+    return `/${Path.auth}/V4/${Path.Module}/${Path.Module}/${section}/${section}/${Encrypt(id)}`;
+  };
 
-  const findVendor = (id)=>{
-    try{
-      const vendorName = vendorsList.find(vendor =>{
-        return vendor._id === id
-      })
-
-      return vendorName.Name || "N/A"
-    }catch(err){
-      return "N/A"
-    }
-  }
-
-  useEffect(() => {
-    setFilteredNotes(creditNotes);
-  }, [creditNotes]);
-
-  const totalPages = Math.ceil(filteredNotes.length / notesPerPage);
-  const startIndex = (currentPage - 1) * notesPerPage;
-  const endIndex = startIndex + notesPerPage;
-
-  
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? notes.filter((n) => [n.CreditId, n.DebitId, vendorName(n.VendorId), n.reference, n.raisedBy, n.status].some((v) => String(v || "").toLowerCase().includes(q)))
+    : notes;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  const current = Math.min(page, totalPages);
+  const shown = filtered.slice((current - 1) * perPage, current * perPage);
+  const label = isDebit ? "vendor debit notes" : "vendor credit notes";
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 py-3 bg-gray-300">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-black mb-2">{Path.id}</h1>
-        <p className="text-gray-600">Manage and track your {Path.id} issued.</p>
-      </div>
-
-
-      {/* Table */}
-      <div className="bg-gray-800 rounded-lg shadow-xl overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm text-left">
-            <thead className="text-xs uppercase bg-gray-900 text-gray-300">
-              <tr>
-                <th className="px-6 py-4 font-medium">Ref #</th>
-                <th className="px-6 py-4 font-medium">Vendor</th>
-                <th className="px-6 py-4 font-medium">Accountant</th>
-                <th className="px-6 py-4 font-medium">Amount</th>
-                <th className="px-6 py-4 font-medium">Date</th>
-                <th className="px-6 py-4 font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-700 text-xs">
-              {filteredNotes.length === 0 ? (
-                <tr>
-                  <td colSpan="6" className="px-6 py-8 text-center text-gray-400">
-                    <div className="flex flex-col items-center">
-                      <svg className="w-12 h-12 mb-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <p className="text-lg">No {Path.id} found</p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                filteredNotes.slice(startIndex, endIndex).map((note, index) => (
-                  <tr key={index} className="hover:bg-gray-700/50 transition-colors duration-200 text-xs">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <Link href={link(note?._id)} className='text-blue-300'>
-                      {note?.CreditId || note?.DebitId}
-                      </Link>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">{findVendor(note.VendorId)}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">{note.raisedBy}</td>
-                    <td className="px-6 py-4 whitespace-nowrap font-medium">
-                      {Number(note.Total).toLocaleString()}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {new Date(note.Date).toLocaleDateString('en-US', {
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric'
-                      })}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                        note.status === 'Closed' ? 'bg-green-500/20 text-green-400' :
-                        note.status === 'Open' ? 'bg-yellow-500/20 text-yellow-400' :
-                        'bg-red-500/20 text-red-400'
-                      }`}>
-                        {note.status.charAt(0).toUpperCase() + note.status.slice(1)}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+    <div className="w-full space-y-4 p-3 sm:p-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{isDebit ? "Vendor Debit Notes" : "Vendor Credit Notes"}</h1>
+          <p className="text-sm text-muted-foreground">
+            {isDebit ? "Extra charges from vendors: we owe them more once a note is closed." : "Credits from vendors (returns, allowances): we owe them less once a note is closed."}
+          </p>
         </div>
+        <label className="relative">
+          <Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <input
+            aria-label={`Search ${label}`}
+            className="h-9 w-64 rounded-md border bg-background pl-8 pr-2 text-sm"
+            placeholder="Search number, vendor, reason…"
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+          />
+        </label>
       </div>
 
-      {/* Pagination */}
-      {filteredNotes.length > 0 && (
-        <div className="flex justify-between items-center gap-2 mt-6 bg-gray-800 px-3 sm:px-6 py-4 rounded-lg">
-          <button
-            className="px-4 py-2 bg-gray-700 rounded-md text-gray-300 hover:bg-gray-600 
-                     disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-            disabled={currentPage === 1}
-          >
-            ← Previous
-          </button>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-400">
-              Page <span className="font-medium text-white">{currentPage}</span> of{' '}
-              <span className="font-medium text-white">{totalPages}</span>
-            </span>
-          </div>
-          <button
-            className="px-4 py-2 bg-gray-700 rounded-md text-gray-300 hover:bg-gray-600 
-                     disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
-            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-            disabled={currentPage === totalPages}
-          >
-            Next →
-          </button>
+      <div className="overflow-x-auto rounded-md border bg-card">
+        <table className="w-full min-w-[760px] text-sm">
+          <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
+            <tr>
+              <th className="px-4 py-3">Number</th>
+              <th className="px-4 py-3">Date</th>
+              <th className="px-4 py-3">Vendor</th>
+              <th className="px-4 py-3">Reason</th>
+              <th className="px-4 py-3 text-right">Amount</th>
+              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Raised by</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {shown.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-4 py-10 text-center text-muted-foreground">
+                  {notes.length ? "No notes match your search." : `No ${label} yet. Create one from the menu (bottom right).`}
+                </td>
+              </tr>
+            ) : (
+              shown.map((note) => (
+                <tr key={note._id} className="hover:bg-muted/40">
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <Link href={link(note._id)} className="font-medium text-blue-600 hover:underline">
+                      {note.CreditId || note.DebitId}
+                    </Link>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">{showDate(note.Date)}</td>
+                  <td className="px-4 py-3">{vendorName(note.VendorId)}</td>
+                  <td className="max-w-xs truncate px-4 py-3" title={note.reference}>{note.reference}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{money(note.Total)}</td>
+                  <td className="px-4 py-3">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLE[note.status] || "bg-muted"}`}>{note.status}</span>
+                  </td>
+                  <td className="px-4 py-3">{note.raisedBy}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {filtered.length > perPage && (
+        <div className="flex items-center justify-between gap-2 text-sm">
+          <button className="rounded-md border px-3 py-1.5 disabled:opacity-50" onClick={() => setPage(current - 1)} disabled={current === 1}>← Previous</button>
+          <span className="text-muted-foreground">Page {current} of {totalPages} · {filtered.length} notes</span>
+          <button className="rounded-md border px-3 py-1.5 disabled:opacity-50" onClick={() => setPage(current + 1)} disabled={current === totalPages}>Next →</button>
         </div>
       )}
     </div>

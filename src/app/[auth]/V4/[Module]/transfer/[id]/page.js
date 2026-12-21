@@ -6,7 +6,7 @@ import Image from "next/image";
 import moment from "moment";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/api";
 import {
@@ -56,6 +56,8 @@ export default function TransferPage({
   products,
   Whouse,
 }) {
+  // the product's page: /<business>/V4/product/product/<id> (the old /<company>/<user>/… address no longer exists)
+  const routeParams = useParams();
   const [Singlebill, setsingleBill] = useState(bill);
   const [cust] = useState(customer);
   const [productList] = useState(products);
@@ -618,7 +620,7 @@ export default function TransferPage({
                   <TableRow key={line._id}>
                     <TableCell className="font-medium text-primary max-w-[180px]">
                       <Link
-                        href={`/${Business.companyName}/${user._id}/product/product/${line.item._id}`}
+                        href={`/${routeParams.auth}/V4/product/product/${line.item?._id}`}
                         className="hover:underline line-clamp-2"
                       >
                         {line.item?.Name}
@@ -719,7 +721,7 @@ export default function TransferPage({
                     />
                     <div className="min-w-0 flex-1">
                       <Link
-                        href={`/${Business.companyName}/${user._id}/product/product/${line.item._id}`}
+                        href={`/${routeParams.auth}/V4/product/product/${line.item?._id}`}
                         className="font-medium text-primary hover:underline text-sm line-clamp-2"
                       >
                         {line.item?.Name}

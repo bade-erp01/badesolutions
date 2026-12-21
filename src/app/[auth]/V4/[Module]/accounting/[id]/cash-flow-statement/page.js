@@ -97,7 +97,7 @@ export default function CashFlowStatement() {
   const options = data?.available || [];
   const ok = data && !data.checks.length;
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-2 sm:p-4">
+    <div className="w-full space-y-4 p-2 sm:p-4">
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl">Cash Flow Statement</CardTitle>
@@ -148,7 +148,8 @@ export default function CashFlowStatement() {
             </div>
           </div>
 
-          <Card>
+          <div className="grid w-full items-start gap-4 lg:grid-cols-5">
+          <Card className="lg:col-span-3">
             <CardContent className="space-y-5 pt-6">
               <Section title="Operating activities" section={data.operating} totalLabel="Net cash from operating activities" />
               <Section title="Investing activities" section={data.investing} totalLabel="Net cash from investing activities" />
@@ -166,6 +167,7 @@ export default function CashFlowStatement() {
             </CardContent>
           </Card>
 
+          <div className="space-y-4 lg:col-span-2">
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">From net profit to operating cash</CardTitle>
@@ -202,6 +204,8 @@ export default function CashFlowStatement() {
               {data.notes.map((n) => <li key={n}>{n}</li>)}
             </ul>
           )}
+          </div>
+          </div>
         </>
       )}
     </div>

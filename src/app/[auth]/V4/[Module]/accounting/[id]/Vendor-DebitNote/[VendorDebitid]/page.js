@@ -23,7 +23,7 @@ export default function Page({ data,userData,baseurl }) {
       const request = response.data
       SuccessToast(request.message)
       if(action === "Delete"){
-        Router.push(`/${Params.auth}/${Params.Tenant}/${Params.module}/${Params.module}/Vendor-DebitNote/Vendor-DebitNote`)
+        Router.push(`/${Params.auth}/V4/${Params.Module}/${Params.Module}/Vendor-DebitNote/Vendor-DebitNote`)
       }else{
         Router.refresh();
       }

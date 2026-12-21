@@ -5,6 +5,7 @@ import { serverApi } from "@/lib/serverApi";
 import { notFound } from 'next/navigation';
 import VendorCreditnoteTable from "@/app/Components/VendorCreditNoteTable"
 import VendorDebitNoteModal from "@/app/Components/Accounting/VendorDebitNote"
+import NotesReport from "@/app/Components/Reports/NotesReport";
 
 export const metadata = {
   title: "Business Automated Dynamic Enterprise [B.A.D.E]",
@@ -88,15 +89,12 @@ export default async function page({ params }) {
             <BackButton />
             <hr className="border-gray-100 mb-4" />
             <VendorDebitNoteModal customersList={vendorsList} baseUrl={baseUrl} userData={userData}/>
+            {(userData.user.isAdmin || userData.user.isCFO || userData.user.isAccountant) && <NotesReport kind="vendor-debit" business={userData.business} />}
           </Notch>
 
           {/* Main Content */}
           <main className="flex-1">
-            {VendorDrNs.VendorDebitNotes.length > 0 ? (
-                <VendorCreditnoteTable data={VendorDrNs.VendorDebitNotes} vendorsList={vendorsList}/>
-            ) : (
-              <p className="">No {moduleList.id} data to display</p>
-            )}
+            <VendorCreditnoteTable data={VendorDrNs.VendorDebitNotes || []} vendorsList={vendorsList || []} />
           </main>
         </div>
     );

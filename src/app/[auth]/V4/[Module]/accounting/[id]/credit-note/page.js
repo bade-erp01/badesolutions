@@ -6,6 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import CreditNoteModal from "@/app/Components/Accounting/CreditNoteModal";
 import CreditnoteTable from "@/app/Components/CreditnoteTable";
+import NotesReport from "@/app/Components/Reports/NotesReport";
 
 export const metadata = {
   title: "Business Automated Dynamic Enterprise [B.A.D.E]",
@@ -90,6 +91,7 @@ export default async function AccountingPage({ children, params }) {
               BankAccounts={data.bankAccounts}
             />
           )}
+          {(userData.user.isAdmin || userData.user.isCFO || userData.user.isAccountant) && <NotesReport kind="customer-credit" business={userData.business} />}
         </Notch>
 
         {/* Main Content */}

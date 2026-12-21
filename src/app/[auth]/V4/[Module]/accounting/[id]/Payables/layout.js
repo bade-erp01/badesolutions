@@ -7,6 +7,7 @@ import Link from "next/link";
 import { CreditCardIcon, BanknotesIcon } from "@heroicons/react/24/outline";
 import PayableRegister from "@/app/Components/Reports/PayableRegister";
 import { notFound } from "next/navigation";
+import { appHref } from "@/app/Components/mobile/apps";
 import SharePdfMinimal from "@/app/Components/ShareViaBluthoot";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -91,7 +92,7 @@ export default async function AccountingPage({ children, params }) {
               {(userData.user.creditOfficer || userData.user.isAccountant) && (
                 <>
                   <Link
-                    href={`/${userData.business.companyName.replace(/\s+/g, "")}/${userData.user._id}/${moduleList.module}/${moduleList.module}/Vendor-CreditNote/Vendor-CreditNote`}
+                    href={`/${moduleList.auth}/V4/${moduleList.Module}/${moduleList.Module}/Vendor-CreditNote/Vendor-CreditNote`}
                     title={"Credit Notes"}
                     className="flex items-center gap-3 p-3 rounded-md hover:transition"
                   >
@@ -100,7 +101,7 @@ export default async function AccountingPage({ children, params }) {
                   </Link>
 
                   <Link
-                    href={`/${userData.business.companyName.replace(/\s+/g, "")}/${userData.user._id}/${moduleList.module}/${moduleList.module}/Vendor-DebitNote/Vendor-DebitNote`}
+                    href={`/${moduleList.auth}/V4/${moduleList.Module}/${moduleList.Module}/Vendor-DebitNote/Vendor-DebitNote`}
                     title={"Debit Notes"}
                     className="flex items-center gap-3 p-3 rounded-md hover:transition"
                   >
@@ -112,11 +113,7 @@ export default async function AccountingPage({ children, params }) {
 
               {StoreFinder && (
                 <Link
-                  href={`/${userData.business.companyName}/${userData.user._id}/${StoreFinder.url
-                    .toLowerCase()
-                    .replace(/\s+/g, "")}/${StoreFinder.url
-                    .toLowerCase()
-                    .replace(/\s+/g, "")}`}
+                  href={appHref(`/${moduleList.auth}/V4`, StoreFinder)}
                   title={StoreFinder.Description || StoreFinder.description}
                   className="flex items-center gap-3 p-3 rounded-md hover:transition"
                 >

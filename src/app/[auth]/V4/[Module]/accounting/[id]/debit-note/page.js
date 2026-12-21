@@ -5,6 +5,7 @@ import { serverApi } from "@/lib/serverApi";
 import { notFound } from "next/navigation";
 import DebitNoteModal from "@/app/Components/Accounting/DebitNoteModal";
 import DebitnoteTable from "@/app/Components/debiNoteTable";
+import NotesReport from "@/app/Components/Reports/NotesReport";
 
 export const metadata = {
   title: "Business Automated Dynamic Enterprise [B.A.D.E]",
@@ -81,6 +82,7 @@ export default async function AccountingPage({ children, params }) {
               userData={userData}
             />
           )}
+          {(userData.user.isAdmin || userData.user.isCFO || userData.user.isAccountant) && <NotesReport kind="customer-debit" business={userData.business} />}
         </Notch>
 
         {/* Main Content */}

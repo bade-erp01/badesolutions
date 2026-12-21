@@ -52,7 +52,7 @@ export default function VendorDebitNoteModal({ customersList, baseUrl, userData 
     if (r.ok) {
       SuccessToast("Debit note has been created successfully. Awaiting Approval");
       Router.push(
-        `/${Path.auth}/${Path.Tenant}/${Path.module}/${Path.module}/Vendor-DebitNote/Vendor-DebitNote/${response.data}`
+        `/${Path.auth}/V4/${Path.Module}/${Path.Module}/Vendor-DebitNote/Vendor-DebitNote/${response.data}`
       );
       setOpen(false);
     } else {

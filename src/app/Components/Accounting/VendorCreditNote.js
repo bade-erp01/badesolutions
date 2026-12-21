@@ -128,7 +128,7 @@ const VendorCreditNoteModal = ({
                         buttonsStyling: false,
                     });
                     Router.push(
-                        `/${Path.auth}/${Path.Tenant}/${Path.module}/${Path.module}/Vendor-CreditNote/Vendor-CreditNote/${response.data}`
+                        `/${Path.auth}/V4/${Path.Module}/${Path.Module}/Vendor-CreditNote/Vendor-CreditNote/${response.data}`
                     );
                 } else {
                     ErrorMessage(response.error || r.error);

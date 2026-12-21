@@ -54,6 +54,13 @@ function getDistance(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+// an invoice in the ERP: /<business>/V4/Sales/Sales/<id> (drafts: …/Draft/<id>); the business part is
+// the company name as the sign-in page makes it (the old /<company>/<user>/bill/bill/<id> no longer exists)
+function invoiceHref(inv, companyName) {
+  const slug = String(companyName || "").toLowerCase().trim().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+  return String(inv.billStatus || "").toLowerCase() === "draft" ? `/${slug}/V4/Sales/Sales/Draft/${inv._id}` : `/${slug}/V4/Sales/Sales/${inv._id}`;
+}
+
 export default function DashboardLayout({ userData }) {
   // random language each visit; picked in the browser so the server render matches
   const [hello, setHello] = useState("");
@@ -319,7 +326,7 @@ function TodaysSales({ invoices, userData, currency, onRefresh, refreshing }) {
             {sorted.slice(0, shown).map((inv, i) => (
               <li key={inv._id || i}>
                 <Link
-                  href={`/${userData.business.companyName}/${userData.user._id}/bill/bill/${inv._id}`}
+                  href={invoiceHref(inv, userData.business.companyName)}
                   className="flex items-center gap-3 px-4 py-3 hover:bg-sp-bg"
                 >
                   <div className="min-w-0 flex-1">
