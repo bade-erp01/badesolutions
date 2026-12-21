@@ -9,6 +9,7 @@ import {
 import { pricelistSetter } from "../../../../../../Functions/Functions";
 import api from "@/lib/api";
 import { useRouter, useParams } from "next/navigation";
+import Link from "next/link";
 // shadcn/ui components
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
@@ -56,6 +57,9 @@ export default function ProductForm({
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [vendorMissing, setVendorMissing] = useState(false);
+  // blocked vendors can't take new products (the server refuses them too)
+  const vendors = (Array.isArray(VendorList) ? VendorList : []).filter((v) => v && v._id && v.block_vendor !== true);
 
   // Selling prices, one per price list of the business: { [price list _id]: price }. Only for users
   // who may change prices on the product page (editProduct); the server drops them from anyone else.
@@ -94,6 +98,12 @@ export default function ProductForm({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Every product needs a vendor; the dropdown's "required" isn't enforced by the browser.
+    if (!formData.Vendor) {
+      setVendorMissing(true);
+      ErrorMessage("Choose a vendor for this product.");
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -237,23 +247,45 @@ export default function ProductForm({
                     <Label htmlFor="Vendor">Vendor</Label>
                     <Select
                       value={formData.Vendor}
-                      onValueChange={(value) =>
-                        handleSelectChange("Vendor", value)
-                      }
+                      onValueChange={(value) => {
+                        setVendorMissing(false);
+                        handleSelectChange("Vendor", value);
+                      }}
                       disabled={isLoading}
                       required
                     >
-                      <SelectTrigger className="w-full">
+                      <SelectTrigger
+                        id="Vendor"
+                        className="w-full"
+                        aria-invalid={vendorMissing || undefined}
+                      >
                         <SelectValue placeholder="Select Vendor..." />
                       </SelectTrigger>
                       <SelectContent>
-                        {VendorList.map((vendor) => (
+                        {vendors.map((vendor) => (
                           <SelectItem key={vendor._id} value={vendor._id}>
                             {vendor.Name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    {vendors.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">
+                        You have no vendors yet.{" "}
+                        <Link
+                          href={`/${Path.auth}/V4/Forms/vendor`}
+                          className="underline font-medium"
+                        >
+                          Add a vendor first
+                        </Link>
+                      </p>
+                    ) : (
+                      vendorMissing && (
+                        <p className="text-sm text-destructive">
+                          Choose a vendor for this product.
+                        </p>
+                      )
+                    )}
                   </div>
 
                   <div className="space-y-2">
