@@ -1,7 +1,5 @@
 
 import CryptoJS from 'crypto-js';
-import Swal from "sweetalert2/dist/sweetalert2.js";
-import "sweetalert2/src/sweetalert2.scss";
 import "animate.css";
 import { ErrorMessage, SuccessToast, plsWait } from "./Mics";
 import jwt from "jsonwebtoken";
@@ -9,7 +7,7 @@ import axios from "axios";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import QRCode from "qrcode";
-import { escapeHtml } from "../src/lib/security/escapeHtml";
+import { askFor, notice, wait, toastSuccess, toastInfo } from "../src/lib/feedback";
 import api from "../src/lib/api";
 import { sheetName, fileName } from "@/lib/excelName";
 
@@ -21,25 +19,14 @@ const IV = '1234567890123456'; // 16 chars
 
 
 async function termsAndConditions(payload) {
-  const { value: accept } = await Swal.fire({
+  const agreed = await askFor({
     title: "Terms and Conditions",
-    html: `
-      <p> By signing up, you agree to our Terms and conditions for ${escapeHtml(payload.plan)} plan.</p>
-    `,
-    input: "checkbox",
-    inputValue: 0,
-    inputPlaceholder: "I agree with the terms and conditions",
-    confirmButtonText: `Continue&nbsp;<i class="fa fa-arrow-right"></i>`,
-    showClass: {
-      popup: "animate__animated animate__fadeInUp animate__faster",
-    },
-    hideClass: {
-      popup: "animate__animated animate__fadeOutDown animate__faster",
-    },
-    inputValidator: (result) => {
-      return !result && "You need to agree with T&C";
-    },
+    text: `By signing up, you agree to our Terms and conditions for ${payload.plan} plan.`,
+    fields: [{ name: "accept", type: "checkbox", label: "I agree with the terms and conditions" }],
+    confirmText: "Continue",
+    validate: (v) => (v.accept ? undefined : "You need to agree with T&C"),
   });
+  const accept = agreed?.accept;
 
   if (accept) {
     plsWait(`You've agreed with T&C for ${payload.plan} plan.`);
@@ -55,11 +42,12 @@ async function termsAndConditions(payload) {
       if (data.data) {
         return data
       }
-      // Handle success
+      // an answer without the sign-up details: say so (this also takes the "please wait" screen down)
+      ErrorMessage(data.error || "We could not complete your sign-up. Please try again.");
     } catch (error) {
-      if (error.response && error.response.data && error.response.data.error) {
-        ErrorMessage(error.response.data.error); // Call your error handler with message
-      }
+      // always a message, also when the server gave no reason or could not be reached:
+      // otherwise the "please wait" screen stays up for good
+      ErrorMessage(error.response?.data?.error || "We could not complete your sign-up. Please try again.");
     }
   }
 }
@@ -202,15 +190,7 @@ const downloadExcel = (data, page) => {
     saveAs(fileBlob, `${fileName(page)}.xlsx`);
 
     // Show success toast
-    Swal.fire({
-      toast: true,
-      position: "top-end",
-      icon: "info",
-      title: "Download Completed",
-      showConfirmButton: false,
-      timer: 3000,
-      timerProgressBar: true,
-    });
+    toastInfo("Download Completed", { duration: 3000 });
   } catch (error) {
     ErrorMessage(error.message || "Error generating report")
   }
@@ -320,98 +300,45 @@ const totalInWords = (amount, currency) => {
 
 
 async function postPayment(customerId, user, config) {
-  const { value: formValues } = await Swal.fire({
+  const entered = await askFor({
     title: 'Register Down Payment',
-    html: `
-      <style>
-        .swal2-input, .swal2-select {
-          padding: .75rem 1rem;
-          border: 1px solid #D1D5DB;
-          border-radius: .375rem;
-          font-size: 1rem;
-          box-shadow: none;
-          transition: border-color .2s, box-shadow .2s;
-          width: 60%;
-          margin-top: .5rem;
-        }
-        .swal2-input:focus, .swal2-select:focus {
-          border-color: #3B82F6;
-          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
-          outline: none;
-        }
-      </style>
-
-      <div className="w-full p-1 justify-center overflow-hidden">
-        <input
-          id="swal-amount"
-          type="number"
-          min="1"
-          class="swal2-input"
-          placeholder="Amount (₦)"
-        />
-        <input
-          id="swal-date"
-          type="date"
-          class="swal2-input"
-          placeholder="Payment Date"
-        />
-        <input
-          id="swal-ref"
-          type="text"
-          class="swal2-input"
-          placeholder="Reference"
-        />
-        <select id="swal-method" class="swal2-select">
-          <option value="" disabled selected>Select Payment Method</option>
-          <option value="Cash">Cash</option>
-          <option value="Transfer">Transfer</option>
-        </select>
-      </div>
-    `,
-    focusConfirm: false,
-    showCancelButton: true,
-    confirmButtonText: 'Submit',
-    preConfirm: () => {
-      const amount = document.getElementById('swal-amount').value;
-      const date = document.getElementById('swal-date').value;
-      const refInput = document.getElementById('swal-ref');
-      let reference = refInput.value;
-      const type = document.getElementById('swal-method').value;
-
+    fields: [
+      { name: 'amount', type: 'number', min: 1, label: 'Amount (₦)', placeholder: 'Amount (₦)' },
+      { name: 'date', type: 'date', label: 'Payment Date' },
+      { name: 'reference', type: 'text', label: 'Reference', placeholder: 'Reference' },
+      {
+        name: 'type',
+        type: 'select',
+        label: 'Payment Method',
+        placeholder: 'Select Payment Method',
+        options: [
+          { value: 'Cash', label: 'Cash' },
+          { value: 'Transfer', label: 'Transfer' },
+        ],
+      },
+    ],
+    confirmText: 'Submit',
+    validate: ({ amount, date, reference, type }) => {
       if (!amount || !date || !type) {
-        Swal.showValidationMessage('Amount, Date, and Payment Method are required');
-        return false;
+        return 'Amount, Date, and Payment Method are required';
       }
-
-      // Auto-generate reference if type is Cash and reference is empty
-      if (type === 'Cash' && !reference) {
-        const timestamp = Date.now();
-        reference = `Cash-${timestamp}`;
-        refInput.value = reference; // Update the input field visually
+      // a Cash payment without a reference gets one made for it (below)
+      if (type !== 'Cash' && !reference) {
+        return 'Reference is required';
       }
-
-      if (!reference) {
-        Swal.showValidationMessage('Reference is required');
-        return false;
-      }
-
-      return { amount, date, reference, type };
+      return undefined;
     },
-    showClass: {
-      popup: 'animate__animated animate__fadeInUp animate__faster'
-    },
-    hideClass: {
-      popup: 'animate__animated animate__fadeOutDown animate__faster'
-    }
   });
 
-  if (!formValues) return; // User cancelled
+  if (!entered) return; // User cancelled
 
-  Swal.fire({
-    title: 'Registering payment Entry …',
-    allowOutsideClick: false,
-    didOpen: () => Swal.showLoading()
-  });
+  // Auto-generate reference if type is Cash and reference is empty
+  const formValues = {
+    ...entered,
+    reference: entered.reference || `Cash-${Date.now()}`,
+  };
+
+  wait('Registering payment Entry …');
 
   try {
     // Only non-auth headers (e.g. an idempotency key) are passed on; the session cookie authenticates.
@@ -439,91 +366,40 @@ async function postPayment(customerId, user, config) {
       throw new Error(data.error || response.error || 'Payment failed');
     }
 
-    Swal.fire({
+    notice({
       icon: 'success',
       title: 'Payment Registered and pending approval',
-      html: `
-        <p><strong>Amount:</strong> ₦${escapeHtml(formValues.amount)}</p>
-        <p><strong>Date:</strong> ${escapeHtml(formValues.date)}</p>
-        <p><strong>Reference:</strong> ${escapeHtml(formValues.reference)}</p>
-        <p><strong>Method:</strong> ${escapeHtml(formValues.type)}</p>
-      `,
-      confirmButtonText: 'OK'
+      text: `Amount: ₦${formValues.amount}\nDate: ${formValues.date}\nReference: ${formValues.reference}\nMethod: ${formValues.type}`,
+      closeText: 'OK'
     });
 
     window.location.href = `/auth/V4/payment/payment/${data.data}?Module=payment`;
   } catch (err) {
-    Swal.fire({
+    notice({
       icon: 'error',
       title: 'Error',
       text: err.message || 'Something went wrong. Please try again.',
-      confirmButtonText: 'Close'
+      closeText: 'Close'
     });
   }
 }
 
 
 async function GenerateSummary(customerId) {
-  const { value: formValues } = await Swal.fire({
+  const formValues = await askFor({
     title: 'Generate Statement',
-    html: `
-      <style>
-        .swal2-input {
-          padding: .75rem 1rem;
-          width: 50%;
-          border: 1px solid #D1D5DB;
-          border-radius: .375rem;
-          font-size: 1rem;
-          box-shadow: none;
-          margin-bottom: .75rem;
-          transition: border-color .2s, box-shadow .2s;
-        }
-        .swal2-input:focus {
-          border-color: #3B82F6;
-          box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
-          outline: none;
-        }
-      </style>
-
-      <input
-        id="report-start"
-        type="date"
-        class="swal2-input"
-        placeholder="Start Date"
-      />
-      <input
-        id="report-end"
-        type="date"
-        class="swal2-input"
-        placeholder="End Date"
-      />
-    `,
-    focusConfirm: false,
-    showCancelButton: true,
-    confirmButtonText: 'Generate',
-    preConfirm: () => {
-      const startDate = document.getElementById('report-start').value;
-      const endDate = document.getElementById('report-end').value;
-      if (!startDate || !endDate) {
-        Swal.showValidationMessage('Please select both dates');
-      }
-      return { startDate, endDate };
-    },
-    showClass: {
-      popup: 'animate__animated animate__fadeInUp animate__faster'
-    },
-    hideClass: {
-      popup: 'animate__animated animate__fadeOutDown animate__faster'
-    }
+    fields: [
+      { name: 'startDate', type: 'date', label: 'Start Date' },
+      { name: 'endDate', type: 'date', label: 'End Date' },
+    ],
+    confirmText: 'Generate',
+    validate: ({ startDate, endDate }) =>
+      !startDate || !endDate ? 'Please select both dates' : undefined,
   });
 
   if (!formValues) return;
 
-  Swal.fire({
-    title: 'Fetching report…',
-    allowOutsideClick: false,
-    didOpen: () => Swal.showLoading()
-  });
+  wait('Fetching report…');
 
   try {
     const start =  formValues.startDate
@@ -538,11 +414,7 @@ async function GenerateSummary(customerId) {
       throw new Error(data.error || 'Unable to generate report');
     }
 
-    Swal.fire({
-      icon: 'success',
-      title: 'Report Ready',
-      confirmButtonText: 'Close'
-    });
+    toastSuccess('Report Ready');
 
      downloadExcel(downloadeData,`${start}-${end} Report`)
 

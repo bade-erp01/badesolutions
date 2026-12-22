@@ -1,5 +1,5 @@
 "use client";
-import Swal from "sweetalert2";
+import { confirm, askFor, notice } from "@/lib/feedback";
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import {
@@ -37,7 +37,6 @@ import {Badge} from "@/components/ui/badge";
 import { KeyRound } from "lucide-react";
 import { RefreshCcw } from "lucide-react";
 import { AlertCircle } from "lucide-react";
-import { escapeHtml } from "@/lib/security/escapeHtml";
 import BuyLicencesButton from "@/app/Components/BuyLicencesButton";
 
 const formatNumberShort = (num) => {
@@ -125,17 +124,13 @@ export default function SingleEmployeeView({
   // DeactivateUser/ activate user account
   const DeactivateUser = async (id) => {
     try {
-      const { isConfirmed } = await Swal.fire({
+      const isConfirmed = await confirm({
         title: "Proceed with Action?",
         text: "If user is currently active, they will be logged out and their access will be removed.",
         icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#EF4444",
-        cancelButtonColor: "#6B7280",
-        confirmButtonText: "Yes, update it!",
-        cancelButtonText: "Cancel",
-        reverseButtons: true,
-        focusCancel: true,
+        confirmText: "Yes, update it!",
+        cancelText: "Cancel",
+        danger: true,
       });
 
       if (!isConfirmed) {
@@ -158,16 +153,14 @@ export default function SingleEmployeeView({
   };
 
   const DeleteAttachment = async (id, model, attachmentId) => {
-    Swal.fire({
+    confirm({
       title: "Are you sure?",
       text: "You won't be able to revert this!",
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!",
-    }).then(async (result) => {
-      if (result.isConfirmed) {
+      confirmText: "Yes, delete it!",
+      danger: true,
+    }).then(async (ok) => {
+      if (ok) {
         plsWait("Deleting...⌛");
 
         const request = await api.del(
@@ -176,10 +169,11 @@ export default function SingleEmployeeView({
 
         const response = request.data || {};
         if (response.message) {
-          Swal.fire({
+          notice({
             title: "Deleted!",
             text: "Your file has been deleted.",
             icon: "success",
+            closeText: "OK",
           });
           location.reload();
         } else {
@@ -193,14 +187,11 @@ export default function SingleEmployeeView({
   // picked: the file chosen in the Profile Image input (no second file dialog)
   const uploadFiles = async (id, module, picked) => {
     try {
-      const file = picked || (await Swal.fire({
+      const file = picked || (await askFor({
         title: "Select File",
-        input: "file",
-        inputAttributes: {
-          accept: "image/*",
-          "aria-label": "Upload your File",
-        },
-      })).value;
+        fields: [{ name: "files", label: "Upload your File", type: "file", accept: "image/*" }],
+        confirmText: "OK",
+      }))?.files?.[0];
       if (file) {
         plsWait("Uploading...⌛");
         const reader = new FileReader();
@@ -238,14 +229,16 @@ export default function SingleEmployeeView({
             const response = request.data || {};
             if (!request.ok) return ErrorMessage(response.error || "The photo could not be uploaded");
             if (response.message) {
-              Swal.fire({
+              notice({
                 title: "Your uploaded File",
-                imageUrl: resizedImage,
-                imageAlt: "The uploaded File",
+                image: resizedImage,
+                closeText: "OK",
               });
               location.reload();
             }
           };
+          // not a picture the browser can open: say so (this also takes the "please wait" screen down)
+          img.onerror = () => ErrorMessage("That file could not be opened as a picture.");
           img.src = e.target.result;
         };
         reader.readAsDataURL(file);
@@ -379,6 +372,7 @@ export default function SingleEmployeeView({
             // UploadURL.push({Url:response.image})
             resolve({ success: !!response.message });
           };
+          img.onerror = () => resolve({ success: false });
           img.src = e.target.result;
         } catch (error) {
           resolve({ success: false });
@@ -390,37 +384,32 @@ export default function SingleEmployeeView({
 
   const uploadLPOFile = async () => {
     try {
-      const { value: files } = await Swal.fire({
+      const pickedFiles = await askFor({
         title: "Select Files",
-        input: "file",
-        inputAttributes: {
+        fields: [{
+          name: "files",
+          label: "Upload your Files",
+          type: "file",
           accept: "image/*", // Accept only image types
-          "aria-label": "Upload your Files",
-          multiple: "multiple",
-        },
-        preConfirm: (fileInput) => {
+          multiple: true,
+        }],
+        confirmText: "OK",
+        validate: ({ files }) => {
           const maxSize = 5 * 1024 * 1024; // 5MB
-          const files =
-            fileInput instanceof FileList ? Array.from(fileInput) : [];
 
           for (const file of files) {
             if (file.size > maxSize) {
-              Swal.showValidationMessage(
-                `File "${file.name}" exceeds ${maxSize / 1024 / 1024}MB limit.`,
-              );
-              return false;
+              return `File "${file.name}" exceeds ${maxSize / 1024 / 1024}MB limit.`;
             }
             if (file.type === "application/pdf") {
-              Swal.showValidationMessage(
-                `PDF files are not allowed: "${file.name}".`,
-              );
-              return false;
+              return `PDF files are not allowed: "${file.name}".`;
             }
           }
 
-          return files;
+          return undefined;
         },
       });
+      const files = pickedFiles?.files; // an array of File
       if (files && files.length > 0) {
         plsWait("Uploading...");
         const uploadPromises = Array.from(files).map((file) =>
@@ -436,10 +425,11 @@ export default function SingleEmployeeView({
           (result) => !result.success,
         ).length;
 
-        Swal.fire({
+        notice({
           title: "Upload Results",
-          html: `Successfully uploaded ${escapeHtml(successfulUploads)} file(s).<br>Failed to upload ${escapeHtml(failedUploads)} file(s).`,
+          text: `Successfully uploaded ${successfulUploads} file(s).\nFailed to upload ${failedUploads} file(s).`,
           icon: successfulUploads > 0 ? "success" : "warning",
+          closeText: "OK",
         });
         location.reload();
       }

@@ -7,7 +7,7 @@ import {useState} from "react"
 import moment from "moment"
 import {totalInWords} from "../../../Functions/Functions"
 import {plsWait} from "../../../Functions/Mics"
-import Swal from "sweetalert2"
+import { closeWait } from "@/lib/feedback"
 import { PrinterIcon } from "@heroicons/react/24/outline";
 
 const PaymentReceipt = ({business,payment,cust}) => {
@@ -64,7 +64,7 @@ const PaymentReceipt = ({business,payment,cust}) => {
   doc.text('Generated with Business Automated Dynamic Enterprise!', 105, finalY + 20, null, null, 'center');
 
   doc.save(`${Payment.paymentReferenceNo}.pdf`);
-  Swal.close()
+  closeWait()
   };
 
   return (

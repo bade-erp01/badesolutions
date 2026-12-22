@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Swal from "sweetalert2";
 import Image from "next/image";
 import moment from "moment";
 import jsPDF from "jspdf";
@@ -16,6 +15,7 @@ import {
   PrinterIcon,
 } from "@heroicons/react/24/solid";
 import api from "@/lib/api";
+import { closeWait, confirm } from "@/lib/feedback";
 import {
   ErrorMessage,
   SuccessToast,
@@ -32,7 +32,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import MerchantRequestPanel from "./MerchantRequestPanel";
-import { escapeHtml } from "@/lib/security/escapeHtml";
 
 export default function TransitPage({
   user,
@@ -46,7 +45,7 @@ export default function TransitPage({
   const [saving, setSaving] = useState(null);
   // bumped when a save fails, so the quantity boxes show the saved values again
   const [rev, setRev] = useState(0);
-  Swal.close();
+  closeWait();
   const router = useRouter();
   const params = useParams();
 
@@ -93,15 +92,14 @@ export default function TransitPage({
   // drafts only (the API refuses anything else); the idempotency key makes a double click or a
   // retry replay the first answer instead of failing
   const deleteRequest = async () => {
-    const ok = await Swal.fire({
-      title: `Delete ${escapeHtml(Singlebill.billReferenceNo || "this purchase request")}?`,
+    const ok = await confirm({
+      title: `Delete ${Singlebill.billReferenceNo || "this purchase request"}?`,
       text: "This draft and its products will be removed. This can't be undone.",
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#dc2626",
-      confirmButtonText: "Delete",
+      danger: true,
+      confirmText: "Delete",
     });
-    if (!ok.isConfirmed) return;
+    if (!ok) return;
     setSaving("delete");
     const res = await api.del(`/api/Transit/${Singlebill._id}`, {
       headers: { "idempotency-key": `DELETE-TRANSIT-${Singlebill._id}` },
@@ -116,18 +114,15 @@ export default function TransitPage({
 
   const updateRFP = async (status) => {
     try {
-      const result = await Swal.fire({
+      const ok = await confirm({
         title: "Are you sure?",
         text: "Do you want to proceed with updating this Request for Purchase?",
         icon: "question",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, update it!",
-        cancelButtonText: "Cancel",
+        confirmText: "Yes, update it!",
+        cancelText: "Cancel",
       });
 
-      if (!result.isConfirmed) {
+      if (!ok) {
         return;
       }
 
@@ -383,15 +378,15 @@ export default function TransitPage({
 
       if (win) {
         win.onload = () => {
-          Swal.close();
+          closeWait();
           win.print();
         };
       } else {
         doc.save(`${bill.customerName || "Purchase"}.pdf`);
-        Swal.close();
+        closeWait();
       }
     } catch (error) {
-      Swal.close();
+      closeWait();
       // console.error("Error generating PDF:", error);
     }
   };
@@ -537,7 +532,7 @@ export default function TransitPage({
                     const busy = saving === line._id;
                     return (
                     <TableRow key={line._id} className={`hover:bg-muted/40 transition-opacity ${busy ? "opacity-60" : ""}`} title={line.item?.productName}>
-                      <TableCell className="text-center font-medium">
+                      <TableCell className="text-center font-medium whitespace-normal break-words min-w-[9rem]">
                         <Link
                           href={`/${params.auth}/V4/inventory/inventory/${line.item?._id}`}
                           className="text-primary hover:underline text-xs sm:text-sm"

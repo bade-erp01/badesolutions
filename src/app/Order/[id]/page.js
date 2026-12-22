@@ -8,7 +8,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import moment from "moment";
 import { plsWait } from "../../../../Functions/Mics";
-import Swal from "sweetalert2";
+import { closeWait } from "@/lib/feedback";
 
 // shadcn/ui components
 import { Button } from "@/components/ui/button";
@@ -253,16 +253,16 @@ export default function InvoicePage({ invoice }) {
 
       if (win) {
         win.onload = () => {
-          Swal.close();
+          closeWait();
           win.print();
         };
       } else {
         doc.save(`${bill.customerName || "waybill"}.pdf`);
-        Swal.close();
+        closeWait();
       }
     } catch (error) {
       console.error("Error generating Waybill:", error);
-      Swal.close();
+      closeWait();
     }
   };
 
@@ -468,16 +468,16 @@ export default function InvoicePage({ invoice }) {
 
       if (win) {
         win.onload = () => {
-          Swal.close();
+          closeWait();
           win.print();
         };
       } else {
         doc.save(`${bill.customerName || "invoice"}.pdf`);
-        Swal.close();
+        closeWait();
       }
     } catch (error) {
       console.error("Error generating PDF:", error);
-      Swal.close();
+      closeWait();
     }
   };
 

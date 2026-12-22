@@ -4,6 +4,7 @@ import React from 'react';
 import { useRouter, useParams } from "next/navigation";
 import { plsWait, ErrorMessage, SuccessToast } from '../../../../../../../../../Functions/Mics';
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { Dencrypt } from "../../../../../../../../../Functions/Functions";
 
 import {
@@ -23,7 +24,7 @@ export default function Page({ data, userData, baseurl }) {
   const Params = useParams();
 
   const handleApprove = async (action) => {
-    if (!confirm(`Are you sure you want to ${action} this credit note?`)) return;
+    if (!(await confirm({ title: `Are you sure you want to ${action} this credit note?`, confirmText: action === "Delete" ? "Delete" : action === "Reversed" ? "Reverse" : "Approve", danger: action === "Delete" }))) return;
 
     plsWait('');
     try {
@@ -56,7 +57,7 @@ export default function Page({ data, userData, baseurl }) {
   const handlePrint = () => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      alert("Please allow pop-ups to print this document");
+      ErrorMessage("Please allow pop-ups to print this document");
       return;
     }
 

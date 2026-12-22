@@ -9,6 +9,7 @@ import { usePathname, useRouter } from "next/navigation";
 import moment from "moment";
 import { Loader2, Plus } from "lucide-react";
 import api from "@/lib/api";
+import { confirm, askFor } from "@/lib/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -86,10 +87,10 @@ export default function RequestsPanel() {
               {((q.status === "pending-hr" && data.hr) || (q.status === "pending-finance" && data.finance)) && !q.mine && (
                 <>
                   <Button size="sm" disabled={!!busy} onClick={() => act(`a${q._id}`, () => api.post(`/api/recruitment/requests/${q._id}/approve`, {}), "Approved")}>Approve</Button>
-                  <Button size="sm" variant="outline" disabled={!!busy} onClick={() => { const reason = window.prompt("Why is it declined? (the requester sees this)"); if (reason) act(`d${q._id}`, () => api.post(`/api/recruitment/requests/${q._id}/decline`, { reason }), "Declined"); }}>Decline</Button>
+                  <Button size="sm" variant="outline" disabled={!!busy} onClick={async () => { const answer = await askFor({ title: "Why is it declined?", text: "The requester sees this.", fields: [{ name: "value", label: "Reason", type: "textarea", required: true }], confirmText: "Decline", danger: true }); const reason = answer ? answer.value : null; if (reason) act(`d${q._id}`, () => api.post(`/api/recruitment/requests/${q._id}/decline`, { reason }), "Declined"); }}>Decline</Button>
                 </>
               )}
-              {q.mine && ["pending-hr", "pending-finance"].includes(q.status) && <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => window.confirm("Cancel this request?") && act(`c${q._id}`, () => api.post(`/api/recruitment/requests/${q._id}/cancel`, {}), "Cancelled")}>Cancel request</Button>}
+              {q.mine && ["pending-hr", "pending-finance"].includes(q.status) && <Button size="sm" variant="ghost" disabled={!!busy} onClick={async () => { if (await confirm({ title: "Cancel this request?", confirmText: "Cancel request", cancelText: "Keep it", danger: true })) act(`c${q._id}`, () => api.post(`/api/recruitment/requests/${q._id}/cancel`, {}), "Cancelled"); }}>Cancel request</Button>}
               {q.status === "approved" && data.hr && (
                 <Button size="sm" disabled={!!busy} onClick={async () => { const d = await act(`j${q._id}`, () => api.post(`/api/recruitment/requests/${q._id}/job`, {}), "Draft job created: add the description and open it"); if (d) router.push(`${pathname}?job=${d.jobId}`); }}>{busy === `j${q._id}` && <Loader2 className="h-4 w-4 animate-spin" />}Create the job</Button>
               )}

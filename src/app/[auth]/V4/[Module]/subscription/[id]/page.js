@@ -12,6 +12,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Dencrypt } from "../../../../../../../Functions/Functions";
 import { ErrorMessage, SuccessToast } from "../../../../../../../Functions/Mics";
 import api from "@/lib/api";
+import { confirm, notice } from "@/lib/feedback";
 
 const NO_CONTRACT = "none";
 const FIRST_WAREHOUSE = "first";
@@ -131,7 +132,7 @@ export default function Page({ data, subscribers }) {
     .reduce((acc, r) => acc + Number(r.enrolment.price ?? data.fee ?? 0) * Number(r.enrolment.quantity || 1), 0);
 
   const act = async (row, action, when) => {
-    if (action === "cancel" && when !== "period_end" && !window.confirm(`Cancel ${row.Username}'s subscription now? No further bills will be raised.`)) return;
+    if (action === "cancel" && when !== "period_end" && !(await confirm({ title: `Cancel ${row.Username}'s subscription now?`, text: "No further bills will be raised.", confirmText: "Cancel subscription", cancelText: "Keep it", danger: true }))) return;
     setBusyRow(row._id);
     try {
       const res = await api.patch(`/api/subscriptions/${data._id}/enrolments/${row.enrolment._id}`, { action, when });
@@ -200,11 +201,11 @@ export default function Page({ data, subscribers }) {
   const copyPayLink = async (billId) => {
     const r = await api.get(`/api/subscriptions/pay-link?kind=inv&id=${billId}`);
     if (!r.ok) return ErrorMessage(r.data?.error || r.error || "No pay link");
-    try { await navigator.clipboard.writeText(r.data.url); SuccessToast("Pay link copied: send it to the customer"); } catch { window.prompt("Pay link", r.data.url); }
+    try { await navigator.clipboard.writeText(r.data.url); SuccessToast("Pay link copied: send it to the customer"); } catch { notice({ title: "Pay link", text: r.data.url }); }
   };
 
   const removeCard = async (row) => {
-    if (!window.confirm(`Remove ${row.Username}'s saved card? Future invoices won't be charged to it.`)) return;
+    if (!(await confirm({ title: `Remove ${row.Username}'s saved card?`, text: "Future invoices won't be charged to it.", confirmText: "Remove card", danger: true }))) return;
     const r = await api.del(`/api/subscriptions/customer/${row._id}/card`);
     if (!r.ok) return ErrorMessage(r.data?.error || r.error || "Not removed");
     setRows((prev) => prev.map((x) => (x._id === row._id ? { ...x, cardOnFile: null } : x)));
@@ -212,7 +213,7 @@ export default function Page({ data, subscribers }) {
   };
 
   const runBilling = async () => {
-    if (!window.confirm("Raise the invoices that are due now for every plan of this business? (This also runs automatically every day at 06:00.)")) return;
+    if (!(await confirm({ title: "Raise the invoices that are due now for every plan of this business?", text: "(This also runs automatically every day at 06:00.)", confirmText: "Raise invoices" }))) return;
     setRunning(true);
     try {
       const res = await api.post("/api/subscriptions/run-billing", {});

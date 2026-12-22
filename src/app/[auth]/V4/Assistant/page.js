@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useUser } from "@/components/UserProvider";
 import api from "@/lib/api";
+import { confirm, askFor } from "@/lib/feedback";
 
 // ---------------------------------------------------------------------------
 // Config
@@ -290,13 +291,14 @@ export default function AssistantPage() {
   }
 
   const renameChat = async (c) => {
-    const title = window.prompt("Name this chat", c.title);
+    const named = await askFor({ title: "Name this chat", fields: [{ name: "value", label: "Name", value: c.title, type: "text" }], confirmText: "Save" });
+    const title = named ? named.value : null;
     if (!title || title.trim() === c.title) return;
     const r = await api.patch(`/api/Invoice/agent/chats/${c.id}`, { title: title.trim() });
     if (r.ok) loadChats();
   };
   const deleteChat = async (c) => {
-    if (!window.confirm(`Delete "${c.title}"? This can't be undone.`)) return;
+    if (!(await confirm({ title: `Delete "${c.title}"?`, text: "This can't be undone.", confirmText: "Delete", danger: true }))) return;
     const r = await api.del(`/api/Invoice/agent/chats/${c.id}`);
     if (!r.ok) return setError(r.error || "That chat couldn't be deleted.");
     if (c.id === chatId) resetChat(); // eslint-disable-line no-use-before-define

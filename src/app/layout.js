@@ -2,6 +2,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import ClientProvider from "./ClientProvider";
 import PostHogProvider from "./Components/PostHogProvider";
+import FeedbackHost from "./Components/FeedbackHost";
 import { Analytics } from "@vercel/analytics/next"
 import { headers } from "next/headers";
 import { CORE_KEYWORDS, ORG_NAME, SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -153,6 +154,8 @@ export default async function RootLayout({ children }) {
           <ClientProvider>
             <PostHogProvider>
               {children}
+              {/* messages, "please wait" and pop-ups for every page (src/lib/feedback.js) */}
+              <FeedbackHost />
               <Analytics />
             </PostHogProvider>
           </ClientProvider>

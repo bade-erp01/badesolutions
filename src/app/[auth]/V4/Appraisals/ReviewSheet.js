@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, Send, Undo2, CheckCircle2, Save } from "lucide-react";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -82,8 +83,8 @@ export default function ReviewSheet({ id, onClose }) {
   const signOff = () => call("sign", () => api.post(`/api/appraisals/${id}/sign-off`, { comment: note }), "Signed off: the employee has been asked to acknowledge it");
   const acknowledge = () => call("ack", () => api.post(`/api/appraisals/${id}/acknowledge`, { comment: note }), "Thank you: appraisal completed");
 
-  const close = () => {
-    if (dirty && !window.confirm("Close without saving your changes?")) return;
+  const close = async () => {
+    if (dirty && !(await confirm({ title: "Close without saving your changes?", confirmText: "Close", cancelText: "Keep editing", danger: true }))) return;
     onClose();
   };
 
@@ -225,7 +226,7 @@ export default function ReviewSheet({ id, onClose }) {
                 </Button>
               )}
               {side && (
-                <Button onClick={() => window.confirm(side === "self" ? "Submit your self-review? You can't change it after this unless your manager sends it back." : "Submit your review to HR?") && saveSide(true)} disabled={!!busy}>
+                <Button onClick={async () => { if (await confirm(side === "self" ? { title: "Submit your self-review?", text: "You can't change it after this unless your manager sends it back.", confirmText: "Submit" } : { title: "Submit your review to HR?", confirmText: "Submit" })) saveSide(true); }} disabled={!!busy}>
                   {busy === "submit" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Send className="mr-1 h-4 w-4" />}{side === "self" ? "Submit self-review" : "Submit to HR"}
                 </Button>
               )}
@@ -234,7 +235,7 @@ export default function ReviewSheet({ id, onClose }) {
                   <Button variant="outline" onClick={sendBack} disabled={!!busy}>
                     {busy === "return" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Undo2 className="mr-1 h-4 w-4" />}Send back to manager
                   </Button>
-                  <Button onClick={() => window.confirm(`Sign off with a final score of ${score(r.managerScore)}?`) && signOff()} disabled={!!busy}>
+                  <Button onClick={async () => { if (await confirm({ title: `Sign off with a final score of ${score(r.managerScore)}?`, confirmText: "Sign off" })) signOff(); }} disabled={!!busy}>
                     {busy === "sign" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1 h-4 w-4" />}Sign off
                   </Button>
                 </>

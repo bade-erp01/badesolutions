@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams, useParams } from "next/navigation";
 import { Dencrypt } from "../../../../../../Functions/Functions";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import {ErrorMessage,SuccessToast, plsWait,} from "../../../../../../Functions/Mics"
 import SearchCard from "@/app/Components/SearchResult";
 import ExcelDownloadBtn from "@/app/Components/ExcelDownloadBtn";
@@ -39,9 +40,11 @@ export default function SearchResultPage({ result, linkData, baseUrl }) {
   // Delete handler
   const handleDeleteSelected = async () => {
     if (
-      window.confirm(
-        `Are you sure you want to delete ${selectedIds.length} selected entr${selectedIds.length > 1 ? "ies" : "y"}?`
-      )
+      await confirm({
+        title: `Are you sure you want to delete ${selectedIds.length} selected entr${selectedIds.length > 1 ? "ies" : "y"}?`,
+        confirmText: "Delete",
+        danger: true,
+      })
     ) {
       try {
         plsWait(`Submiting request to delete ${selectedIds.length} entr${selectedIds.length > 1 ? "ies" : "y"}`)

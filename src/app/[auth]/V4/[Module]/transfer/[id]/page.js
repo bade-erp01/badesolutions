@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Swal from "sweetalert2";
 import Image from "next/image";
 import moment from "moment";
 import jsPDF from "jspdf";
@@ -9,6 +8,7 @@ import autoTable from "jspdf-autotable";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/api";
+import { closeWait, confirm } from "@/lib/feedback";
 import {
   ErrorMessage,
   SuccessToast,
@@ -131,17 +131,15 @@ export default function TransferPage({
 
   const DeleteDraftPo = async (id) => {
     try {
-      const result = await Swal.fire({
+      const ok = await confirm({
         title: "Are you sure?",
         text: "You won't be able to revert this!",
         icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, delete it!",
+        confirmText: "Yes, delete it!",
+        danger: true,
       });
 
-      if (!result.isConfirmed) return;
+      if (!ok) return;
 
       plsWait("Deleting Transfer...");
 
@@ -192,18 +190,15 @@ export default function TransferPage({
 
   const updateRFP = async (status) => {
     try {
-      const result = await Swal.fire({
+      const ok = await confirm({
         title: "Are you sure?",
         text: "Do you want to proceed with updating this transfer?",
         icon: "question",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, update it!",
-        cancelButtonText: "Cancel",
+        confirmText: "Yes, update it!",
+        cancelText: "Cancel",
       });
 
-      if (!result.isConfirmed) return;
+      if (!ok) return;
 
       plsWait("Updating transfer...");
 
@@ -447,15 +442,15 @@ export default function TransferPage({
 
       if (win) {
         win.onload = () => {
-          Swal.close();
+          closeWait();
           win.print();
         };
       } else {
         doc.save(`${pdfBill.customerName || "Purchase"}.pdf`);
-        Swal.close();
+        closeWait();
       }
     } catch (error) {
-      Swal.close();
+      closeWait();
     }
   };
 

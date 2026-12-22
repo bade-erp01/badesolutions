@@ -2,8 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import api from "@/lib/api";
-import Swal from "sweetalert2";
-import { escapeHtml } from "@/lib/security/escapeHtml";
+import { confirm } from "@/lib/feedback";
 
 const SILENT = true;
 
@@ -40,21 +39,21 @@ const GeoUpdater = ({ userData, baseUrl }) => {
       if (SILENT || hasPrompted.current || !isMounted) return;
       hasPrompted.current = true;
 
-      Swal.fire({
+      confirm({
         icon: "warning",
         title: "Location Required",
-        html: `
-          <p style="margin-bottom: 10px;">${escapeHtml(message)}</p>
-          <p style="font-size: 13px; color: #666;">
-            Please turn on location services and allow access for this site.
-          </p>
-        `,
-        confirmButtonText: "Try Again",
-        showCancelButton: true,
-        cancelButtonText: "Not now",
-        allowOutsideClick: false,
-      }).then((result) => {
-        if (result.isConfirmed) {
+        content: (
+          <>
+            <p className="mb-2.5">{message}</p>
+            <p className="text-[13px] text-muted-foreground">
+              Please turn on location services and allow access for this site.
+            </p>
+          </>
+        ),
+        confirmText: "Try Again",
+        cancelText: "Not now",
+      }).then((ok) => {
+        if (ok) {
           hasPrompted.current = false;
           getAndSendLocation(); // try again
         }

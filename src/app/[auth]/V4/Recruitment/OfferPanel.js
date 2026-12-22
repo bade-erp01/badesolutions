@@ -10,6 +10,7 @@ import Link from "next/link";
 import moment from "moment";
 import { Download, FileSignature, Loader2, UserPlus } from "lucide-react";
 import api, { API_URL } from "@/lib/api";
+import { confirm, askFor } from "@/lib/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
@@ -91,9 +92,9 @@ export default function OfferPanel({ data, applicationId, onChanged }) {
               <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => file(`pdf-${o._id}`, `/api/recruitment/offers/${o._id}/pdf`, `offer-${a.name.replace(/\s+/g, "-").toLowerCase()}.pdf`)}><Download className="h-4 w-4" />Letter</Button>
               {["pending-approval", "approved"].includes(o.status) && <Button size="sm" variant="outline" onClick={() => setEditing(o)}>Change</Button>}
               {o.status === "pending-approval" && <Button size="sm" disabled={!!busy} onClick={() => act("approve", () => api.post(`/api/recruitment/offers/${o._id}/approve`, {}), "Approved: it can be sent")}>Approve</Button>}
-              {o.status === "approved" && <Button size="sm" disabled={!!busy} onClick={() => window.confirm(`Send the offer to ${a.name}? They'll get the letter by email with a link to accept.`) && act("send", () => api.post(`/api/recruitment/offers/${o._id}/send`, {}), "Offer sent")}>{busy === "send" && <Loader2 className="h-4 w-4 animate-spin" />}Send offer</Button>}
+              {o.status === "approved" && <Button size="sm" disabled={!!busy} onClick={async () => { if (await confirm({ title: `Send the offer to ${a.name}?`, text: "They'll get the letter by email with a link to accept.", confirmText: "Send offer" })) act("send", () => api.post(`/api/recruitment/offers/${o._id}/send`, {}), "Offer sent"); }}>{busy === "send" && <Loader2 className="h-4 w-4 animate-spin" />}Send offer</Button>}
               {["pending-approval", "approved", "sent"].includes(o.status) && (
-                <Button size="sm" variant="ghost" className="text-red-700" disabled={!!busy} onClick={() => { const reason = window.prompt(o.status === "sent" ? "Withdraw the offer? The candidate will be told. Message to them (optional):" : "Withdraw this offer?", ""); if (reason !== null) act("withdraw", () => api.post(`/api/recruitment/offers/${o._id}/withdraw`, { reason }), "Offer withdrawn"); }}>Withdraw</Button>
+                <Button size="sm" variant="ghost" className="text-red-700" disabled={!!busy} onClick={async () => { const answer = await askFor(o.status === "sent" ? { title: "Withdraw the offer?", text: "The candidate will be told.", fields: [{ name: "value", label: "Message to them (optional)", value: "", type: "textarea" }], confirmText: "Withdraw", danger: true } : { title: "Withdraw this offer?", fields: [{ name: "value", label: "Reason (optional)", value: "", type: "textarea" }], confirmText: "Withdraw", danger: true }); const reason = answer ? answer.value : null; if (reason !== null) act("withdraw", () => api.post(`/api/recruitment/offers/${o._id}/withdraw`, { reason }), "Offer withdrawn"); }}>Withdraw</Button>
               )}
             </div>
 
@@ -118,7 +119,7 @@ export default function OfferPanel({ data, applicationId, onChanged }) {
                   <Button size="sm" variant="outline" asChild><Link href={`/${params.auth}/V4/users/users/${o.employeeId}`}>Open their employee record →</Link></Button>
                 ) : data.hr && (
                   <div className="space-y-1">
-                    <Button size="sm" disabled={!!busy} onClick={() => window.confirm(`Create ${a.name}'s employee record now? It's made suspended: activate it (licence and invite) from their page when they start.`) && act("employee", () => api.post(`/api/recruitment/offers/${o._id}/employee`, {}), "Employee record created")}>
+                    <Button size="sm" disabled={!!busy} onClick={async () => { if (await confirm({ title: `Create ${a.name}'s employee record now?`, text: "It's made suspended: activate it (licence and invite) from their page when they start.", confirmText: "Create record" })) act("employee", () => api.post(`/api/recruitment/offers/${o._id}/employee`, {}), "Employee record created"); }}>
                       {busy === "employee" ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}Create employee record
                     </Button>
                     <p className="text-xs text-muted-foreground">Uses the job, salary, start date and the onboarding details. Activate them from their page when they start.</p>

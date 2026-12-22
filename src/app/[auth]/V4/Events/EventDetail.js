@@ -7,8 +7,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CalendarDays, Download, ExternalLink, Gift, Loader2, MapPin, Pencil, RotateCcw, ScanLine, Send, XCircle } from "lucide-react";
-import Swal from "sweetalert2";
 import api from "@/lib/api";
+import { askFor } from "@/lib/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,9 +57,9 @@ export default function EventDetail({ eventId, canManage, onBack, pageUrl, user 
   const changeStatus = async (next) => {
     let reason;
     if (next === "cancelled") {
-      const res = await Swal.fire({ icon: "warning", title: "Cancel this event?", text: "Every ticket is cancelled and the people with an email address are told. This can't be undone.", input: "text", inputPlaceholder: "Reason (shown in the email)", showCancelButton: true, confirmButtonText: "Cancel the event", confirmButtonColor: "#dc2626" });
-      if (!res.isConfirmed) return;
-      reason = res.value;
+      const res = await askFor({ icon: "warning", title: "Cancel this event?", text: "Every ticket is cancelled and the people with an email address are told. This can't be undone.", fields: [{ name: "reason", type: "text", placeholder: "Reason (shown in the email)" }], confirmText: "Cancel the event", danger: true });
+      if (!res) return;
+      reason = res.reason;
     }
     setBusy(next);
     const r = await api.post(`/api/events/${eventId}/status`, { status: next, reason });
@@ -71,15 +71,16 @@ export default function EventDetail({ eventId, canManage, onBack, pageUrl, user 
 
   const ticketAction = async (t, action) => {
     if (action === "cancel") {
-      const res = await Swal.fire({ icon: "warning", title: "Cancel this ticket?", text: `${t.holder.name}'s ticket is cancelled and the place goes back on sale.`, input: "text", inputPlaceholder: "Reason (optional)", showCancelButton: true, confirmButtonText: "Cancel ticket" });
-      if (!res.isConfirmed) return;
-      const r = await api.post(`/api/events/tickets/${t._id}/cancel`, { reason: res.value });
+      const res = await askFor({ icon: "warning", title: "Cancel this ticket?", text: `${t.holder.name}'s ticket is cancelled and the place goes back on sale.`, fields: [{ name: "reason", type: "text", placeholder: "Reason (optional)" }], confirmText: "Cancel ticket" });
+      if (!res) return;
+      const r = await api.post(`/api/events/tickets/${t._id}/cancel`, { reason: res.reason });
       if (!r.ok) return ErrorMessage(r.data?.error || r.error);
       SuccessToast("Ticket cancelled");
     } else if (action === "resend") {
-      const res = await Swal.fire({ title: "Email the ticket", input: "email", inputValue: t.holder.email || "", inputPlaceholder: "Email address", showCancelButton: true, confirmButtonText: "Send" });
-      if (!res.isConfirmed) return;
-      const r = await api.post(`/api/events/tickets/${t._id}/resend`, { email: res.value });
+      // as SweetAlert's email box did: nothing is sent without a well-formed address
+      const res = await askFor({ title: "Email the ticket", fields: [{ name: "email", type: "email", value: t.holder.email || "", placeholder: "Email address" }], validate: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email) ? undefined : "Invalid email address"), confirmText: "Send" });
+      if (!res) return;
+      const r = await api.post(`/api/events/tickets/${t._id}/resend`, { email: res.email });
       if (!r.ok) return ErrorMessage(r.data?.error || r.error);
       SuccessToast("Ticket sent");
     } else if (action === "undo") {
@@ -150,8 +151,9 @@ export default function EventDetail({ eventId, canManage, onBack, pageUrl, user 
         <TabsContent value="attendees" className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, phone or code" className="max-w-xs" />
-            {FILTERS.map(([k, l]) => <Button key={k || "all"} size="sm" variant={status === k ? "default" : "outline"} onClick={() => setStatus(k)}>{l}</Button>)}
-            <Button size="sm" variant="outline" onClick={csv} className="ml-auto"><Download className="h-4 w-4" />CSV</Button>
+            {/* h-9 on a phone: easier to hit with a thumb */}
+            {FILTERS.map(([k, l]) => <Button key={k || "all"} size="sm" variant={status === k ? "default" : "outline"} onClick={() => setStatus(k)} className="h-9 sm:h-8">{l}</Button>)}
+            <Button size="sm" variant="outline" onClick={csv} className="ml-auto h-9 sm:h-8"><Download className="h-4 w-4" />CSV</Button>
           </div>
           {!tickets ? <Loader2 className="h-4 w-4 animate-spin" /> : tickets.length === 0 ? (
             <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">No tickets here yet.</CardContent></Card>

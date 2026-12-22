@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
@@ -62,7 +63,7 @@ export default function CancellationReasons({ isAdmin }) {
   };
 
   const remove = async (reason) => {
-    if (!window.confirm(`Remove cancellation reason "${reason}"?`)) return;
+    if (!(await confirm({ title: `Remove cancellation reason "${reason}"?`, confirmText: "Remove", danger: true }))) return;
     if (await save("delete", { reason })) SuccessToast("Cancellation reason removed");
   };
 

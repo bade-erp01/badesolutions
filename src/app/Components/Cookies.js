@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect } from "react";
-import Swal from "sweetalert2";
+import { toastInfo } from "@/lib/feedback";
 
 export default function CookiesPolicyAlert() {
   useEffect(() => {
@@ -10,28 +10,20 @@ export default function CookiesPolicyAlert() {
     const hasSeenPolicy = localStorage.getItem("cookiesPolicy");
 
     if (!hasSeenPolicy) {
-      Swal.fire({
-        title: '<span class="text-lg font-bold text-gray-800">🍪 Cookies Policy</span>',
-        html: `
-          <div class="text-left text-sm leading-relaxed text-gray-700">
-            <p>We use cookies to improve your experience, analyze Application usage, and deliver personalized content.</p>
-            <p class="mt-2">By continuing to use this site, you agree to our cookies policy.</p>
-          </div>
-        `,
-        icon: "info",
-        toast: true,
-        position: "bottom-end",   // bottom-right corner
-        showConfirmButton: false, // no buttons
-        timer: 30000,             // auto-close after 30s
-        timerProgressBar: true,
-        background: "#f9fafb",    // Tailwind gray-50
-        customClass: {
-          popup: "shadow-lg rounded-lg border border-gray-200 p-4",
-        },
-        didClose: () => {
-          // Save flag in localStorage so it won't show again
-          localStorage.setItem("cookiesPolicy", "true");
-        },
+      // Save flag in localStorage so it won't show again (when it goes away by itself or is closed)
+      const seen = () => localStorage.setItem("cookiesPolicy", "true");
+      toastInfo("🍪 Cookies Policy", {
+        id: "cookies-policy", // one on screen, however often this mounts
+        description: (
+          <span className="block text-left leading-relaxed">
+            <span className="block">We use cookies to improve your experience, analyze Application usage, and deliver personalized content.</span>
+            <span className="mt-2 block">By continuing to use this site, you agree to our cookies policy.</span>
+          </span>
+        ),
+        position: "bottom-right", // bottom-right corner
+        duration: 30000, // auto-close after 30s
+        onAutoClose: seen,
+        onDismiss: seen,
       });
     }
   }, []);

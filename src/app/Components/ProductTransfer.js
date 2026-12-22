@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import api from "@/lib/api";
 import { ErrorMessage, plsWait } from "../../../Functions/Mics";
-import Swal from "sweetalert2";
+import { closeWait } from "@/lib/feedback";
 
 // shadcn/ui components
 import {
@@ -55,7 +55,7 @@ export default function ProductTransfer({ Store, userData, baseUrl }) {
 
     if (request.ok) {
       setOpen(false);
-      Swal.close();
+      closeWait();
       router.push(
         `/${Params.auth}/V4/transfer/transfer/${response.data}`
       );

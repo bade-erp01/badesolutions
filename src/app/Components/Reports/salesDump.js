@@ -20,12 +20,11 @@ import { Separator } from "@/components/ui/separator";
 import { Loader2 } from "lucide-react";
 
 import { saveAs } from "file-saver";
-import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
 import moment from "moment";
 
-import { plsWait } from "../../../../Functions/Mics";
 import api from "@/lib/api";
+import { notice, toastError, toastInfo } from "@/lib/feedback";
 
 const SalesDumpModal = ({ business, Employees, activeUser }) => {
   const [open, setOpen] = useState(false);
@@ -163,7 +162,7 @@ const SalesDumpModal = ({ business, Employees, activeUser }) => {
 
   const handleDownload = async () => {
     if (!filters.startDate || !filters.endDate) {
-      alert("Please select both start and end dates.");
+      toastError("Please select both start and end dates.");
       return;
     }
 
@@ -178,14 +177,14 @@ const SalesDumpModal = ({ business, Employees, activeUser }) => {
       const data = res.data || {};
 
       if (!res.ok) {
-        alert(data.error || data.message || "Failed to fetch sales data");
+        toastError(data.error || data.message || "Failed to fetch sales data");
         return;
       }
 
       // more than a year: prepared in the background and emailed (same Excel file)
       if (data.queued) {
         setOpen(false);
-        Swal.fire({ icon: "success", title: "Report on its way", text: data.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
+        notice({ icon: "success", title: "Report on its way", text: data.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
         return;
       }
 
@@ -198,14 +197,14 @@ const SalesDumpModal = ({ business, Employees, activeUser }) => {
       );
 
       if (exportData.length === 0) {
-        alert("No records found for the selected period.");
+        toastInfo("No records found for the selected period.");
         return;
       }
 
       handleExport(exportData);
     } catch (error) {
       console.error(error);
-      alert("Something went wrong while generating the report.");
+      toastError("Something went wrong while generating the report.");
     } finally {
       setIsLoading(false);
       setOpen(false);

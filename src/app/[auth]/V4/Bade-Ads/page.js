@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
+import { confirm } from "@/lib/feedback";
 
 const day = (value) => value ? new Date(value).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }) : "";
 const money = (value) => `₦${(Number(value) || 0).toLocaleString("en-NG")}`;
@@ -104,7 +105,7 @@ export default function BadeAdsPage() {
   useEffect(() => { load(); }, [load]);
 
   const decide = async (row, decision) => {
-    if (decision === "reject" && !String(notes[row.businessId] || "").trim() && !window.confirm(`Reject ${row.business}'s request without a note?`)) return;
+    if (decision === "reject" && !String(notes[row.businessId] || "").trim() && !(await confirm({ title: `Reject ${row.business}'s request without a note?`, confirmText: "Reject", danger: true }))) return;
     setBusy(`${decision}-${row.businessId}`);
     const r = await api.post(`/api/bade/ad-host-requests/${row.businessId}/${decision}`, { note: notes[row.businessId] || "" });
     setBusy("");

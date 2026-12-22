@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -217,7 +218,7 @@ function Domains({ data, onData, ro, savedName }) {
                           variant="ghost"
                           className="text-destructive"
                           disabled={!!busy}
-                          onClick={() => window.confirm(`Disconnect ${d.host}? Shoppers using it won't reach your store.`) && run(`r-${d.host}`, () => api.del(`/api/Storefront/domains?host=${encodeURIComponent(d.host)}`))}
+                          onClick={async () => { if (await confirm({ title: `Disconnect ${d.host}?`, text: "Shoppers using it won't reach your store.", confirmText: "Disconnect", danger: true })) run(`r-${d.host}`, () => api.del(`/api/Storefront/domains?host=${encodeURIComponent(d.host)}`)); }}
                         >
                           Remove
                         </Button>}

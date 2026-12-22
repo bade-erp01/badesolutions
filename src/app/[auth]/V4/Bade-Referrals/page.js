@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
+import { confirm } from "@/lib/feedback";
 
 const naira = (n) => `₦${(Number(n) || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const day = (d) => (d ? new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }) : "");
@@ -99,7 +100,7 @@ function Commissions() {
   const total = (rows || []).filter((c) => chosen[c.businessId]).reduce((t, c) => t + c.net, 0);
   const release = async () => {
     if (!ids.length) return;
-    if (!window.confirm(`Pay ${ids.length} commission(s), ${naira(total)} in all, from BADE's Paystack balance?`)) return;
+    if (!(await confirm({ title: `Pay ${ids.length} commission(s), ${naira(total)} in all, from BADE's Paystack balance?`, confirmText: "Pay commissions" }))) return;
     setBusy(true);
     const r = await api.post("/api/bade/referral-commissions/release", { businessIds: ids }, { headers: { "Idempotency-Key": idem() } });
     setBusy(false);

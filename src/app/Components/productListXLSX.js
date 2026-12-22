@@ -1,4 +1,5 @@
 "use client";
+import { toastInfo } from "@/lib/feedback";
 
 import React from "react";
 import * as XLSX from "xlsx";
@@ -10,7 +11,7 @@ import Image from "next/image"
 const ProductXLSXDownload = ({ productList  }) => {
   const handleDownload = () => {
     if (!Array.isArray(productList) || productList.length === 0) {
-      alert("No products available");
+      toastInfo("No products available");
       return;
     }
 

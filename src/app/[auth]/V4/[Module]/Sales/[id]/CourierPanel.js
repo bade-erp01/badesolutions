@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorMessage, SuccessToast } from "../../../../../../../Functions/Mics";
+import { confirm } from "@/lib/feedback";
 
 const SELECT = "h-9 w-full rounded-md border bg-background px-2 text-sm";
 const naira = (n) => `₦${(Number(n) || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -61,7 +62,7 @@ export default function CourierPanel({ bill, canBook, enabled }) {
   const [label, variant] = (s && STATUS[s.status]) || [];
 
   const act = async (what) => {
-    if (what === "cancel" && !window.confirm(`Cancel ${s.name || "the courier"}? The money goes back to your Terminal wallet.`)) return;
+    if (what === "cancel" && !(await confirm({ title: `Cancel ${s.name || "the courier"}?`, text: "The money goes back to your Terminal wallet.", confirmText: "Cancel the courier", cancelText: "Keep it", danger: true }))) return;
     setBusy(what);
     const r = await api.post(`${path}/${what}`, {});
     setBusy("");

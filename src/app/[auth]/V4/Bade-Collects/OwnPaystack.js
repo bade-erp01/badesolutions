@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
+import { confirm } from "@/lib/feedback";
 
 const when = (d) => (d ? new Date(d).toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 const NAMES = { collections: "Online payments", payouts: "Salary and expense payouts" };
@@ -47,7 +48,7 @@ function Account({ biz, target, onSaved }) {
   };
   const disconnect = async () => {
     const effect = collections ? "Cards saved on that account can no longer be charged, and payouts that use it stop." : "Payouts then use the online payments account, if one is connected.";
-    if (!window.confirm(`Disconnect ${biz.companyName}'s own Paystack account (${NAMES[target].toLowerCase()})? ${effect}`)) return;
+    if (!(await confirm({ title: `Disconnect ${biz.companyName}'s own Paystack account (${NAMES[target].toLowerCase()})?`, text: effect, confirmText: "Disconnect", danger: true }))) return;
     setBusy("remove");
     const r = await api.del(`/api/bade-collect/own/${biz.businessId}/${target}`);
     setBusy("");

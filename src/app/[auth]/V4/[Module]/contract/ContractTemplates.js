@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorMessage, SuccessToast } from "../../../../../../Functions/Mics";
+import { confirm } from "@/lib/feedback";
 
 const MAX = 1024 * 1024;
 
@@ -57,7 +58,7 @@ export default function ContractTemplates({ isAdmin }) {
   };
 
   const remove = async (t) => {
-    if (!window.confirm(`Delete the template "${t.name}"? Contracts using it will have no template.`)) return;
+    if (!(await confirm({ title: `Delete the template "${t.name}"?`, text: "Contracts using it will have no template.", confirmText: "Delete", danger: true }))) return;
     const r = await api.del(`/api/Contract/templates/${encodeURIComponent(t._id)}`);
     if (!r.ok) return ErrorMessage(r.data?.error || r.error || "Not deleted");
     SuccessToast("Template deleted");

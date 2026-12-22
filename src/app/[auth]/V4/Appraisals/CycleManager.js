@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Download, Loader2, Plus, Trash2, Users } from "lucide-react";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -222,13 +223,13 @@ function CycleDetail({ id, people, onBack, onOpenReview }) {
           {c.status !== "closed" && <Button variant="outline" size="sm" onClick={() => setEditing(true)}>Edit</Button>}
           {c.status === "draft" && (
             <>
-              <Button variant="ghost" size="sm" className="text-destructive" disabled={!!busy} onClick={() => window.confirm("Delete this draft?") && act("delete", () => api.del(`/api/appraisals/cycles/${c._id}`), "Draft deleted", { reload: false }).then((d) => d && onBack())}>Delete draft</Button>
-              <Button size="sm" disabled={!!busy || !(c.participants || []).length} onClick={() => window.confirm(`Open ${c.name}? Each of the ${(c.participants || []).length} participants gets their appraisal and is told to do their self-review. The objectives can't change after this.`) && act("open", () => api.post(`/api/appraisals/cycles/${c._id}/open`, {}, { headers: { "Idempotency-Key": newKey() } }), "Cycle opened: everyone has been told")}>
+              <Button variant="ghost" size="sm" className="text-destructive" disabled={!!busy} onClick={async () => { if (await confirm({ title: "Delete this draft?", confirmText: "Delete", danger: true })) act("delete", () => api.del(`/api/appraisals/cycles/${c._id}`), "Draft deleted", { reload: false }).then((d) => d && onBack()); }}>Delete draft</Button>
+              <Button size="sm" disabled={!!busy || !(c.participants || []).length} onClick={async () => { if (await confirm({ title: `Open ${c.name}?`, text: `Each of the ${(c.participants || []).length} participants gets their appraisal and is told to do their self-review. The objectives can't change after this.`, confirmText: "Open cycle" })) act("open", () => api.post(`/api/appraisals/cycles/${c._id}/open`, {}, { headers: { "Idempotency-Key": newKey() } }), "Cycle opened: everyone has been told"); }}>
                 {busy === "open" && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Open cycle
               </Button>
             </>
           )}
-          {c.status === "open" && <Button variant="outline" size="sm" disabled={!!busy} onClick={() => window.confirm(`Close ${c.name}? Appraisals not finished stay as they are and can't be changed any more.`) && act("close", () => api.post(`/api/appraisals/cycles/${c._id}/close`, {}), "Cycle closed")}>Close cycle</Button>}
+          {c.status === "open" && <Button variant="outline" size="sm" disabled={!!busy} onClick={async () => { if (await confirm({ title: `Close ${c.name}?`, text: "Appraisals not finished stay as they are and can't be changed any more.", confirmText: "Close cycle" })) act("close", () => api.post(`/api/appraisals/cycles/${c._id}/close`, {}), "Cycle closed"); }}>Close cycle</Button>}
           {data.reviews.length > 0 && <Button variant="outline" size="sm" onClick={exportCsv}><Download className="mr-1 h-4 w-4" />Export CSV</Button>}
         </div>
       </div>
@@ -285,7 +286,7 @@ function CycleDetail({ id, people, onBack, onOpenReview }) {
                           {c.status === "open" && !["acknowledge", "done"].includes(r.stage) && (
                             <>
                               <Button variant="ghost" size="sm" onClick={() => setReassign({ ...r, reviewerId: r.reviewer.id })}>Reviewer</Button>
-                              <Button variant="ghost" size="sm" className="text-destructive" onClick={() => window.confirm(`Take ${r.employee.name} out of ${c.name}? Their appraisal is deleted.`) && act(`rm-${r._id}`, () => api.del(`/api/appraisals/${r._id}`), "Removed")}>Remove</Button>
+                              <Button variant="ghost" size="sm" className="text-destructive" onClick={async () => { if (await confirm({ title: `Take ${r.employee.name} out of ${c.name}?`, text: "Their appraisal is deleted.", confirmText: "Remove", danger: true })) act(`rm-${r._id}`, () => api.del(`/api/appraisals/${r._id}`), "Removed"); }}>Remove</Button>
                             </>
                           )}
                         </TableCell>

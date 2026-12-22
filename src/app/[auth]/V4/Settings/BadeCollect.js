@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { BadgeCheck, Clock, Landmark, Loader2, PowerOff } from "lucide-react";
 import Link from "next/link";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { useErpBase } from "@/lib/useErpBase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,7 +69,7 @@ export default function BadeCollect({ view, ledgerBanks = [], onChange }) {
   };
 
   const switchOff = async () => {
-    if (!window.confirm("Stop BADE collecting your online payments? Pay links, saved cards and online checkout stop until you switch it on again.")) return;
+    if (!(await confirm({ title: "Stop BADE collecting your online payments?", text: "Pay links, saved cards and online checkout stop until you switch it on again.", confirmText: "Stop collecting", danger: true }))) return;
     setBusy("off");
     const r = await api.del("/api/online-payments/bade");
     setBusy("");

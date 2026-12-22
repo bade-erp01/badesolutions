@@ -12,6 +12,7 @@ import { AlertTriangle, Download, Loader2, RefreshCw } from "lucide-react";
 import BackButton from "@/app/Components/BackBotton";
 import Notch from "@/app/Components/Notch";
 import api from "@/lib/api";
+import { confirm, askFor } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -97,11 +98,16 @@ export default function TaxReport() {
   const monthAction = async (month, action) => {
     let body;
     if (action === "file") {
-      const ref = window.prompt(`Mark ${monthLabel(month)} as filed with FIRS.\nFiling reference (optional):`, "");
-      if (ref === null) return;
-      body = { filingRef: ref.trim() || undefined };
+      // an empty reference is allowed; only Cancel stops it
+      const answer = await askFor({
+        title: `Mark ${monthLabel(month)} as filed with FIRS.`,
+        fields: [{ name: "value", label: "Filing reference (optional):", value: "", type: "text" }],
+        confirmText: "Mark as filed",
+      });
+      if (answer === null) return;
+      body = { filingRef: String(answer.value ?? "").trim() || undefined };
     }
-    if (action === "unfile" && !window.confirm(`Unmark ${monthLabel(month)} as filed? It can then be re-captured.`)) return;
+    if (action === "unfile" && !(await confirm({ title: `Unmark ${monthLabel(month)} as filed?`, text: "It can then be re-captured.", confirmText: "Unmark" }))) return;
     setBusyMonth(month);
     const r = await api.post(`/api/reports/vat/snapshots/${month}/${action}`, body);
     setBusyMonth(null);

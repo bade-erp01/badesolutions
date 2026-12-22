@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Plane } from "lucide-react";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -69,7 +70,7 @@ export default function LeavePanel() {
   const act = async (l, action) => {
     const note = notes[l._id] || "";
     if (action === "decline" && !note.trim()) return ErrorMessage("Say why it is declined");
-    if (action === "cancel" && !window.confirm("Cancel this leave?")) return;
+    if (action === "cancel" && !(await confirm({ title: "Cancel this leave?", confirmText: "Cancel leave", cancelText: "Keep it", danger: true }))) return;
     setBusy(`${action}-${l._id}`);
     const r = await api.post(`/api/leave/${l._id}/${action}`, { note });
     setBusy("");

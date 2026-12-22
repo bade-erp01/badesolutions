@@ -9,20 +9,18 @@ import { useEffect, useState } from "react";
 import Plotly from "plotly.js-dist-min";
 import { Dencrypt } from "../../../../../../../Functions/Functions";
 import Image from "next/image";
-import Swal from "sweetalert2";
+import { closeWait, confirm } from "@/lib/feedback";
 
 // the same supplier entered twice in this business (backend lib/vendors/duplicates.js): ask first
 async function sameSupplierOk(r) {
   if (r.status !== 409 || r.data?.code !== "VENDOR_EXISTS") return false;
-  const { isConfirmed } = await Swal.fire({
+  return confirm({
     icon: "warning",
     title: "Same supplier?",
     text: `${r.data.error} Save it anyway?`,
-    showCancelButton: true,
-    confirmButtonText: "Save anyway",
-    cancelButtonText: "Cancel",
+    confirmText: "Save anyway",
+    cancelText: "Cancel",
   });
-  return isConfirmed;
 }
 
 // Shadcn UI Components
@@ -103,7 +101,7 @@ export default function SingleVendorpage({
 
   // admins only: a merchant who already uses the portal forgot their password
   const resetPortalPassword = async () => {
-    if (!window.confirm(`Email ${formData.Name} a new temporary password? Their current password will stop working.`)) return;
+    if (!(await confirm({ title: `Email ${formData.Name} a new temporary password?`, text: "Their current password will stop working.", confirmText: "Send new password" }))) return;
     setInviting(true);
     const response = await api.post(`/api/vendors/${Backdata._id}/reset-merchant-password`, {});
     setInviting(false);
@@ -133,7 +131,7 @@ export default function SingleVendorpage({
       if (await sameSupplierOk(response)) {
         plsWait("Updating...");
         response = await api.patch(`/api/vendor/update/${Backdata._id}`, { ...formData, confirmDuplicate: true });
-      } else if (response.data?.code === "VENDOR_EXISTS") return Swal.close();
+      } else if (response.data?.code === "VENDOR_EXISTS") return closeWait();
       if (!response.ok) throw new Error(response.error);
 
       if (response.data?.message) {

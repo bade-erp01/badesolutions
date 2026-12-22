@@ -1,6 +1,5 @@
 "use client";
 
-import Swal from "sweetalert2";
 import moment from "moment";
 import { useState } from "react";
 import { format } from "date-fns";
@@ -13,6 +12,7 @@ import {
 } from "../../../../Functions/Functions";
 import api from "@/lib/api";
 import { plsWait, ErrorMessage } from "../../../../Functions/Mics";
+import { htmlDialog, notice, closeWait } from "@/lib/feedback";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -66,13 +66,13 @@ export default function SalesRportModal({ user, business, baseUrl }) {
       // more than a year: prepared in the background and emailed (same Excel file)
       if (fetchedData.queued) {
         setDateDialogOpen(false);
-        Swal.fire({ icon: "success", title: "Report on its way", text: fetchedData.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
+        notice({ icon: "success", title: "Report on its way", text: fetchedData.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
         return;
       }
 
 
       try {
-        Swal.close();
+        closeWait();
       } catch (_) {}
 
       setCustomersList(fetchedData.customers || []);
@@ -103,7 +103,7 @@ export default function SalesRportModal({ user, business, baseUrl }) {
       );
     } catch (error) {
       try {
-        Swal.close();
+        closeWait();
       } catch (_) {}
       ErrorMessage(error.message || "Something went wrong");
     } finally {
@@ -185,10 +185,10 @@ export default function SalesRportModal({ user, business, baseUrl }) {
         )
         .join("");
 
-    Swal.fire({
+    htmlDialog({
       title: "Sales Report",
       html: `
-        <style> tr:hover { background-color: #f7fafc; } @media (max-width: 639px) { .swal2-html-container input, .swal2-html-container select, .swal2-html-container textarea { font-size: 16px !important; } } </style>
+        <style> .feedback-html tbody tr:hover { background-color: #f7fafc; } @media (max-width: 639px) { .feedback-html input, .feedback-html select, .feedback-html textarea { font-size: 16px !important; min-height: 40px; } .feedback-html button, .feedback-html button > span { min-height: 40px; } } </style>
         <div style="font-size:12px;color:#64748b;margin-bottom:10px;text-align:left;">
           Period: <strong>${escapeHtml(startDate)}</strong> → <strong>${escapeHtml(endDate)}</strong>
         </div>
@@ -270,9 +270,9 @@ export default function SalesRportModal({ user, business, baseUrl }) {
           </div>
         </div>
         <div id="excelBtnContainer" style="margin-bottom: 10px;"></div>
-        <div style="overflow-x: auto; max-height: 280px;">
-          <table style="width:100%; border-collapse: collapse; font-size: 12px;">
-            <thead style="background-color: #edf2f7;">
+        <div style="overflow: auto; max-height: max(280px, calc(100vh - 480px));">
+          <table style="width:100%; min-width: 1100px; border-collapse: collapse; font-size: 12px;">
+            <thead style="background-color: #edf2f7; position: sticky; top: 0; z-index: 1;">
               <tr>
                 <th style="padding: 4px;">#</th>
                 <th style="padding: 4px;">Ref</th>
@@ -299,10 +299,9 @@ export default function SalesRportModal({ user, business, baseUrl }) {
         <div id="tableDownloadBtn" style="margin-top: 12px; text-align: right;"></div>
       `,
       width: "93%",
-      showConfirmButton: false,
-      showCloseButton: true,
-      didOpen: () => {
-        const root = Swal.getHtmlContainer();
+      showConfirm: false,
+      showClose: true,
+      onOpen: (root) => {
         if (!root) return;
 
         const tableBody = root.querySelector("#paymentTableBody");

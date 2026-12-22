@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Swal from "sweetalert2";
+import { htmlDialog } from "@/lib/feedback";
 import moment from "moment";
 import { TruckIcon } from "@heroicons/react/24/outline";
 import { downloadExcel } from "../../../../Functions/Functions";
@@ -76,7 +76,12 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
         }) || [];
 
       setFilteredData(invoices);
-      showModal(invoices);
+      // the lists and the period are handed over: the state set above is not there yet in this call
+      showModal(invoices, {
+        customers: fetchedData.customers || [],
+        stores: fetchedData.stores || [],
+        period: `${startDate} - ${endDate}`,
+      });
     } catch (error) {
       ErrorMessage(error.message || "Unable to load logistics report.");
     } finally {
@@ -84,8 +89,8 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
     }
   };
 
-  const getSTore = (id) => {
-    const selectedStore = StoresList.find(
+  const getSTore = (id, stores = StoresList) => {
+    const selectedStore = stores.find(
       (store) => String(store._id) === String(id?._id || id)
     );
 
@@ -102,7 +107,7 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
       : "";
   };
 
-  const generateTableRows = (data) => {
+  const generateTableRows = (data, stores = StoresList) => {
     return data
       .map(
         (item, index) => `
@@ -110,7 +115,7 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
             <td style="padding: 8px;">${index + 1}</td>
             <td style="padding: 8px; text-align: left;">${escapeHtml(item.billReferenceNo?.trim() || "")}</td>
             <td style="padding: 8px;">${escapeHtml(item.customer?.Username || "")}</td>
-            <td style="padding: 8px;">${escapeHtml(getSTore(item.whId))}</td>
+            <td style="padding: 8px;">${escapeHtml(getSTore(item.whId, stores))}</td>
             <td style="padding: 8px;">${escapeHtml(getUser(item.invoicerId))}</td>
             <td style="padding: 8px;">${escapeHtml(getUser(item.salesPerson))}</td>
             <td style="padding: 8px;">${escapeHtml(item.DELIVERYDATE ? moment(item.DELIVERYDATE).format("YYYY-MM-DD") : "")}</td>
@@ -130,13 +135,16 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
       .join("");
   };
 
-  const showModal = (initialData = []) => {
-    Swal.fire({
+  const showModal = (initialData = [], fresh = {}) => {
+    const customers = fresh.customers || customersList;
+    const stores = fresh.stores || StoresList;
+    const period = fresh.period || searchPeriod;
+    htmlDialog({
       title: "Logistics Report",
       html: `
         <style>
-          tr:hover { background-color: #f7fafc; }
-          @media (max-width: 639px) { .swal2-html-container input, .swal2-html-container select, .swal2-html-container textarea { font-size: 16px !important; } }
+          .feedback-html tbody tr:hover { background-color: #f7fafc; }
+          @media (max-width: 639px) { .feedback-html input, .feedback-html select, .feedback-html textarea { font-size: 16px !important; } }
           .logistics-filter {
             padding: 8px;
             font-size: 12px;
@@ -172,7 +180,7 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
             <label class="logistics-label">Customer</label>
             <select id="customerFilter" class="logistics-filter">
               <option value="">All customers</option>
-              ${[...customersList]
+              ${[...customers]
                 .sort((a, b) =>
                   (a.Username || "").localeCompare(b.Username || "")
                 )
@@ -188,7 +196,7 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
             <label class="logistics-label">Store</label>
             <select id="Store" class="logistics-filter">
               <option value="">All stores</option>
-              ${StoresList.map(
+              ${stores.map(
                 (store) =>
                   `<option value="${escapeHtml(store._id)}">${escapeHtml(store.WHName || "")}</option>`
               ).join("")}
@@ -229,7 +237,7 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
               </tr>
             </thead>
             <tbody id="paymentTableBody">
-              ${generateTableRows(initialData)}
+              ${generateTableRows(initialData, stores)}
             </tbody>
           </table>
         </div>
@@ -237,16 +245,16 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
         <div id="tableDownloadBtn" style="margin-top: 12px; text-align: right;"></div>
       `,
       width: "90%",
-      showConfirmButton: false,
-      didOpen: () => {
-        const tableBody = document.getElementById("paymentTableBody");
+      showConfirm: false,
+      onOpen: (root) => {
+        const tableBody = root.querySelector("#paymentTableBody");
         const originalData = [...initialData];
 
         const updateTable = (data) => {
           // eslint-disable-next-line no-unsanitized/property -- every interpolated value is escaped with escapeHtml
-          tableBody.innerHTML = generateTableRows(data);
+          tableBody.innerHTML = generateTableRows(data, stores);
 
-          const downloadContainer = document.getElementById("tableDownloadBtn");
+          const downloadContainer = root.querySelector("#tableDownloadBtn");
           if (!downloadContainer) return;
 
           downloadContainer.innerHTML = "";
@@ -268,7 +276,7 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
             const clean = data.map((entry) => ({
               Ref: entry.billReferenceNo || "",
               "Store code": entry.invoicelocation || "",
-              Store: getSTore(entry.whId),
+              Store: getSTore(entry.whId, stores),
               Invoicer: getUser(entry.invoicerId),
               Customer: entry.customer?.Username || "",
               Address: entry.customer?.billingAddress || "",
@@ -288,17 +296,17 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
               GrandTotal: entry.grandTotal || 0,
             }));
 
-            downloadExcel(clean, `${searchPeriod} Logistics Report`);
+            downloadExcel(clean, `${period} Logistics Report`);
           };
 
           downloadContainer.appendChild(button);
         };
 
         const applyFilters = () => {
-          const customer = document.getElementById("customerFilter").value;
-          const rep = document.getElementById("Rep").value;
-          const store = document.getElementById("Store").value;
-          const status = document.getElementById("Status").value;
+          const customer = root.querySelector("#customerFilter").value;
+          const rep = root.querySelector("#Rep").value;
+          const store = root.querySelector("#Store").value;
+          const status = root.querySelector("#Status").value;
 
           const filtered = originalData.filter((item) => {
             const itemCustomerId = String(
@@ -325,7 +333,7 @@ export default function DeliveryRportModal({ user, business, baseUrl }) {
         };
 
         ["customerFilter", "Rep", "Store", "Status"].forEach((id) => {
-          const element = document.getElementById(id);
+          const element = root.querySelector(`#${id}`);
 
           if (element) {
             element.addEventListener("change", applyFilters);

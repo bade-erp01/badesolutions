@@ -49,7 +49,7 @@ import PrivacyIdleOverlay from "@/app/Components/PrivacyOverlay";
 import ParticleBackground from "@/app/Components/Particles";
 import TermsAndConditionsLink from "@/app/Components/TermsAndCondition";
 import BackButton from "@/app/Components/BackBotton";
-import Swal from "sweetalert2";
+import { confirm } from "@/lib/feedback";
 import { plsWait, SuccessToast, ErrorMessage } from "../../../Functions/Mics";
 import {
   Sheet,
@@ -263,47 +263,28 @@ export default function Wrapper({ children }) {
   const handleTenantSwitch = async (tenantId) => {
     if (!tenantId || toId(tenantId) === toId(user?.business?.tenantId)) return;
 
-    const isDark = document.documentElement.classList.contains("dark");
-
-    const result = await Swal.fire({
+    const logo = user?.business?.companyLogo || "";
+    const ok = await confirm({
       title: "Switch Tenant?",
-      html: `
-      <div class="py-4">
-        <p class="text-lg text-slate-600 dark:text-slate-400">
-          Are you sure you want to switch to this tenant?
-        </p>
-        <p class="text-sm text-slate-500 dark:text-slate-500 mt-3">
-          You will be logged into the new tenant's workspace.
-        </p>
-      </div>
-    `,
-      imageUrl: user?.business?.companyLogo || "",
-      imageWidth: 80,
-      imageHeight: 80,
-      imageAlt: "Company Logo",
-      showCancelButton: true,
-      confirmButtonText: "Yes, Switch Tenant",
-      cancelButtonText: "Cancel",
-      confirmButtonColor: isDark ? "#18181b" : "#0f172a",
-      cancelButtonColor: "#ef4444",
+      content: (
+        <div className="py-2 text-center">
+          {logo ? (
+            <img src={logo} alt="Company Logo" className="mx-auto mb-4 h-20 w-20 rounded-2xl object-contain" />
+          ) : null}
+          <p className="text-lg text-slate-600 dark:text-slate-400">
+            Are you sure you want to switch to this tenant?
+          </p>
+          <p className="mt-3 text-sm text-slate-500">
+            You will be logged into the new tenant&apos;s workspace.
+          </p>
+        </div>
+      ),
+      confirmText: "Yes, Switch Tenant",
+      cancelText: "Cancel",
       width: "440px",
-      padding: "2rem",
-      background: isDark ? "#0f172a" : "#ffffff",
-      color: isDark ? "#e2e8f0" : "#0f172a",
-      customClass: {
-        popup: `rounded-3xl shadow-2xl border ${isDark ? "border-slate-700" : "border-slate-200"}`,
-        title: `text-2xl font-semibold ${isDark ? "text-white" : "text-slate-900"}`,
-        htmlContainer: "text-center",
-        confirmButton: "rounded-xl font-medium px-8 py-2.5 text-base",
-        cancelButton: "rounded-xl font-medium px-8 py-2.5 text-base",
-        image: "mx-auto rounded-2xl object-contain",
-      },
-      reverseButtons: true,
-      allowOutsideClick: true,
-      allowEscapeKey: true,
     });
 
-    if (result.isConfirmed) {
+    if (ok) {
       plsWait("Please wait while we switch your tenant...");
 
       try {

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ErrorMessage, plsWait, SuccessToast } from "../../../Functions/Mics";
 import { Encrypt } from "../../../Functions/Functions";
 import { Combobox } from "@headlessui/react";
-import Swal from "sweetalert2";
+import { confirm } from "@/lib/feedback";
 import { Switch } from "@/components/ui/switch";
 
 export default function AccessControl({
@@ -625,14 +625,13 @@ function SalesPortalAccess({ user, onChanged }) {
   const toggle = async (checked) => {
     if (busy) return;
     if (checked) {
-      const ok = await Swal.fire({
+      const ok = await confirm({
         icon: "question",
         title: "Give Sales Portal access?",
         text: `${user.firstName || "This user"} will use the Sales Portal only (no ERP sign-in) and takes one Field sales seat.`,
-        showCancelButton: true,
-        confirmButtonText: "Give access",
+        confirmText: "Give access",
       });
-      if (!ok.isConfirmed) return;
+      if (!ok) return;
     }
     setBusy(true);
     const r = await api.patch(`/api/updateUser/${Encrypt(user._id)}`, { isSalesRep: checked });
@@ -679,18 +678,15 @@ export function AssignTenantDropdown({
     if (!tenant?._id) return;
 
     try {
-      const result = await Swal.fire({
+      const ok = await confirm({
         title: "Assign Tenant?",
         text: `Are you sure you want to assign "${tenant.companyName}"?`,
         icon: "question",
-        showCancelButton: true,
-        confirmButtonColor: "#30d6b2",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, assign it",
-        cancelButtonText: "Cancel",
+        confirmText: "Yes, assign it",
+        cancelText: "Cancel",
       });
 
-      if (!result.isConfirmed) {
+      if (!ok) {
         setSelectedTenant(null);
         return;
       }

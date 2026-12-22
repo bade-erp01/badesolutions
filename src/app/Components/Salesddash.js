@@ -3,11 +3,10 @@
 import React, { useMemo, useState, useEffect, useCallback, useRef } from "react";
 import { Bar, Line, Doughnut } from "react-chartjs-2";
 import moment from "moment";
-import Swal from "sweetalert2";
 import { ChartBarIcon } from "@heroicons/react/24/outline";
-import withReactContent from "sweetalert2-react-content";
 import { plsWait, ErrorMessage } from "../../../Functions/Mics";
 import api from "@/lib/api";
+import { notice, closeWait } from "@/lib/feedback";
 import { motion } from "framer-motion";
 import {
   Chart as ChartJS,
@@ -34,8 +33,6 @@ ChartJS.register(
   Filler
 );
 
-const MySwal = withReactContent(Swal);
-
 const STATUS_STYLE = {
   Invoice: "#10b981",
   Order: "#f59e0b",
@@ -47,47 +44,10 @@ const STATUS_STYLE = {
 const money = (n) =>
   `₦${Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 0 })}`;
 
-const SalesDashboard = ({ baseUrl, triggerButton = true }) => {
-  const [loading, setLoading] = useState(false);
-  const [invoices, setInvoices] = useState([]);
+// The figures and charts. It keeps its own period choice, so it also works inside the pop-up
+// (which is drawn by <FeedbackHost />, outside this component).
+const SalesDashboardBody = ({ invoices, inDialog = false }) => {
   const [range, setRange] = useState("6m"); // default to full 6-month window
-  const [showModal, setShowModal] = useState(false);
-  const openedRef = useRef(false);
-
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      plsWait("Loading Report Data...");
-
-      // Always last 6 months → today
-      const endDate = moment().format("YYYY-MM-DD");
-      const startDate = moment().subtract(6, "months").format("YYYY-MM-DD");
-
-      const res = await api.get(
-        `/api/Invoice/report?startDate=${startDate}&endDate=${endDate}`
-      );
-
-      if (!res.ok) {
-        throw new Error(res.error || "Failed to fetch sales data");
-      }
-
-      const fetchedData = res.data || {};
-      setInvoices(fetchedData.invoices || []);
-
-      Swal.close();
-      setLoading(false);
-      openedRef.current = false;
-      setShowModal(true);
-    } catch (error) {
-      Swal.close();
-      setLoading(false);
-      ErrorMessage(error.message || "Something went wrong");
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!triggerButton) fetchData();
-  }, [triggerButton, fetchData]);
 
   const stats = useMemo(() => {
     // Client-side sub-filter inside the already-fetched 6-month window
@@ -255,13 +215,17 @@ const SalesDashboard = ({ baseUrl, triggerButton = true }) => {
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.25 }}
-      className="p-3 sm:p-6 bg-gradient-to-br from-slate-100 to-indigo-50 shadow-xl w-full"
+      // contain:inline-size in the pop-up: the charts' fixed pixel width would otherwise stop the
+      // pop-up's content from getting narrower when the screen does (a phone or tablet turned round)
+      className={`p-3 sm:p-6 bg-gradient-to-br from-slate-100 to-indigo-50 shadow-xl w-full${inDialog ? " [contain:inline-size]" : ""}`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-700 tracking-wide">
-            Sales Intelligence
-          </h2>
+          {!inDialog && (
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-700 tracking-wide">
+              Sales Intelligence
+            </h2>
+          )}
           <p className="text-sm text-gray-500 mt-1">
             Last 6 months · {periodLabel}
           </p>
@@ -389,35 +353,63 @@ const SalesDashboard = ({ baseUrl, triggerButton = true }) => {
     </motion.div>
   );
 
+  return modalContent;
+};
+
+const SalesDashboard = ({ baseUrl, triggerButton = true }) => {
+  const [loading, setLoading] = useState(false);
+  const [invoices, setInvoices] = useState([]);
+  const [showModal, setShowModal] = useState(false);
+  const openedRef = useRef(false);
+
+  const fetchData = useCallback(async () => {
+    try {
+      setLoading(true);
+      plsWait("Loading Report Data...");
+
+      // Always last 6 months → today
+      const endDate = moment().format("YYYY-MM-DD");
+      const startDate = moment().subtract(6, "months").format("YYYY-MM-DD");
+
+      const res = await api.get(
+        `/api/Invoice/report?startDate=${startDate}&endDate=${endDate}`
+      );
+
+      if (!res.ok) {
+        throw new Error(res.error || "Failed to fetch sales data");
+      }
+
+      const fetchedData = res.data || {};
+      setInvoices(fetchedData.invoices || []);
+
+      closeWait();
+      setLoading(false);
+      openedRef.current = false;
+      setShowModal(true);
+    } catch (error) {
+      closeWait();
+      setLoading(false);
+      ErrorMessage(error.message || "Something went wrong");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!triggerButton) fetchData();
+  }, [triggerButton, fetchData]);
+
   useEffect(() => {
     if (!showModal || openedRef.current) return;
     openedRef.current = true;
 
-    MySwal.fire({
-      html: modalContent,
-      showCloseButton: true,
-      showConfirmButton: false,
-      customClass: {
-        popup: "swal2-dashboard-modal",
-        htmlContainer: "swal2-dashboard-html",
-      },
+    notice({
+      title: "Sales Intelligence",
+      content: <SalesDashboardBody invoices={invoices} inDialog />,
       width: "100vw",
-      padding: 0,
-      background: "transparent",
-      didOpen: () => {},
-      willClose: () => {
-        openedRef.current = false;
-        setShowModal(false);
-      },
+    }).then(() => {
+      openedRef.current = false;
+      setShowModal(false);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showModal]);
-
-  useEffect(() => {
-    if (!showModal || !openedRef.current) return;
-    MySwal.update({ html: modalContent });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range, stats]);
 
   return (
     <>
@@ -431,7 +423,7 @@ const SalesDashboard = ({ baseUrl, triggerButton = true }) => {
           {loading ? "Loading..." : "Sales Intelligence"}
         </button>
       )}
-      {!triggerButton && modalContent}
+      {!triggerButton && <SalesDashboardBody invoices={invoices} />}
     </>
   );
 };

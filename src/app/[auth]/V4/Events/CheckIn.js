@@ -7,9 +7,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, CameraOff, CheckCircle2, Loader2, XCircle, AlertTriangle, Banknote, ShoppingCart } from "lucide-react";
-import Swal from "sweetalert2";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
-import { escapeHtml } from "@/lib/security/escapeHtml";
+import { askFor } from "@/lib/feedback";
 import { naira, newKey } from "./shared";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -152,26 +151,24 @@ export default function CheckIn({ eventId, issued, checkedIn, onChange, event })
   const sellAtDoor = async () => {
     const tiers = (event?.tiers || []).filter((t) => t.price > 0);
     if (!tiers.length) return ErrorMessage("This event has no paid ticket types.");
-    const res = await Swal.fire({
+    const good = (qty) => Number.isInteger(qty) && qty >= 1 && qty <= 20;
+    const v = await askFor({
       title: "Sell at the door",
-      html: `<div style="display:grid;gap:8px;text-align:left">
-        <label>Ticket <select id="ds-tier" class="swal2-select" style="width:100%;margin:4px 0">${tiers.map((t) => `<option value="${escapeHtml(t._id)}">${escapeHtml(t.name)} · ${escapeHtml(naira(t.price))}${t.left !== null ? ` · ${escapeHtml(t.left)} left` : ""}</option>`).join("")}</select></label>
-        <label>How many <input id="ds-qty" type="number" min="1" max="20" value="1" class="swal2-input" style="width:100%;margin:4px 0" /></label>
-        <label>Paid by <select id="ds-method" class="swal2-select" style="width:100%;margin:4px 0">${METHODS.map(([k, l]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
-        <input id="ds-name" class="swal2-input" placeholder="Buyer's name (optional)" style="width:100%;margin:4px 0" />
-        <input id="ds-phone" class="swal2-input" placeholder="Phone (optional)" style="width:100%;margin:4px 0" />
-      </div>`,
-      showCancelButton: true, confirmButtonText: "Sell and check in",
-      preConfirm: () => {
-        const qty = Number(document.getElementById("ds-qty").value);
-        if (!Number.isInteger(qty) || qty < 1 || qty > 20) { Swal.showValidationMessage("1 to 20 tickets"); return false; }
-        const name = document.getElementById("ds-name").value.trim();
-        return { tierId: document.getElementById("ds-tier").value, quantity: qty, method: document.getElementById("ds-method").value, holder: name ? { name, phone: document.getElementById("ds-phone").value.trim() } : { phone: document.getElementById("ds-phone").value.trim() } };
-      },
+      fields: [
+        // the first ticket type and the first way to pay start chosen, as before
+        { name: "tierId", type: "select", label: "Ticket", value: String(tiers[0]._id), options: tiers.map((t) => ({ value: String(t._id), label: `${t.name} · ${naira(t.price)}${t.left !== null ? ` · ${t.left} left` : ""}` })) },
+        { name: "quantity", type: "number", label: "How many", min: 1, max: 20, value: "1" },
+        { name: "method", type: "select", label: "Paid by", value: METHODS[0][0], options: METHODS.map(([k, l]) => ({ value: k, label: l })) },
+        { name: "name", type: "text", placeholder: "Buyer's name (optional)" },
+        { name: "phone", type: "text", placeholder: "Phone (optional)" },
+      ],
+      confirmText: "Sell and check in",
+      validate: (x) => (!x.tierId ? "Choose the ticket" : !good(Number(x.quantity)) ? "1 to 20 tickets" : !x.method ? "Choose how it was paid" : undefined),
     });
-    if (!res.isConfirmed) return;
+    if (!v) return;
+    const sale = { tierId: v.tierId, quantity: Number(v.quantity), method: v.method, holder: v.name ? { name: v.name, phone: v.phone } : { phone: v.phone } };
     setBusy(true);
-    const r = await api.post(`/api/events/${eventId}/door-sale`, { ...res.value, checkIn: true }, { headers: { "Idempotency-Key": newKey() } });
+    const r = await api.post(`/api/events/${eventId}/door-sale`, { ...sale, checkIn: true }, { headers: { "Idempotency-Key": newKey() } });
     setBusy(false);
     if (!r.ok) return ErrorMessage(r.data?.error || r.error || "The sale couldn't be recorded");
     SuccessToast(`${r.data.tickets.length} ticket(s) sold: ${naira(r.data.amount)} · invoice ORD/${r.data.invoice}`);

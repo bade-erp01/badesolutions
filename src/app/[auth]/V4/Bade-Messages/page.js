@@ -8,8 +8,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Eye, Loader2, Megaphone, RefreshCw, Send, Square, TestTube2 } from "lucide-react";
-import Swal from "sweetalert2";
 import api from "@/lib/api";
+import { confirm, notice } from "@/lib/feedback";
 import { useUser } from "@/components/UserProvider";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
-import { escapeHtml } from "@/lib/security/escapeHtml";
 
 const idem = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
 const when = (d) => (d ? new Date(d).toLocaleString("en-NG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
@@ -148,7 +147,7 @@ function History({ refreshKey }) {
     return () => clearInterval(t);
   }, [sending, load]);
   const stop = async (m) => {
-    if (!window.confirm(`Stop sending "${m.title}"? Those already reached keep it; nobody else gets it.`)) return;
+    if (!(await confirm({ title: `Stop sending "${m.title}"?`, text: "Those already reached keep it; nobody else gets it.", confirmText: "Stop sending", cancelText: "Keep sending", danger: true }))) return;
     const r = await api.post(`/api/bade/messages/${m.id}/stop`, {});
     if (!r.ok) return ErrorMessage(r.data?.error || "Could not stop it");
     SuccessToast("Stopped");
@@ -219,7 +218,7 @@ export default function BadeMessagesPage() {
   };
   const showPreview = async () => {
     const p = await preview();
-    if (p) Swal.fire({ icon: "info", title: "Who it would reach", html: summary(p) });
+    if (p) notice({ icon: "info", title: "Who it would reach", content: summary(p), closeText: "OK" });
   };
   const test = async () => {
     setBusy("test");
@@ -231,14 +230,19 @@ export default function BadeMessagesPage() {
   const send = async () => {
     const p = await preview();
     if (!p) return;
-    const ok = await Swal.fire({
+    const ok = await confirm({
       icon: "warning",
       title: "Send this message?",
-      html: `<p style="font-size:14px"><b>${escapeHtml(form.title)}</b></p>${summary(p)}<p style="font-size:12px;margin-top:8px">It can be stopped while it is going out, but not taken back.</p>`,
-      showCancelButton: true,
-      confirmButtonText: "Send it",
+      content: (
+        <>
+          <p className="text-sm"><b>{form.title}</b></p>
+          {summary(p)}
+          <p className="mt-2 text-xs">It can be stopped while it is going out, but not taken back.</p>
+        </>
+      ),
+      confirmText: "Send it",
     });
-    if (!ok.isConfirmed) return;
+    if (!ok) return;
     setBusy("send");
     const r = await api.post("/api/bade/messages", payload, { headers: { "Idempotency-Key": idem() } });
     setBusy("");
@@ -297,9 +301,17 @@ export default function BadeMessagesPage() {
 }
 
 function summary(p) {
-  return `<ul style="text-align:left;font-size:14px;margin:8px 0 0 18px">
-<li>${p.users} user(s) in ${p.businesses} business(es)</li>
-${p.inApp ? `<li>${p.inApp} in-app notification(s)</li>` : ""}
-${p.emails || p.optedOut || p.noEmail ? `<li>${p.emails} email(s)${p.optedOut ? `; ${p.optedOut} turned product news off` : ""}${p.noEmail ? `; ${p.noEmail} user(s) have no email` : ""}</li>` : ""}
-</ul>`;
+  return (
+    <ul className="ml-[18px] mt-2 list-disc text-left text-sm">
+      <li>{p.users} user(s) in {p.businesses} business(es)</li>
+      {p.inApp ? <li>{p.inApp} in-app notification(s)</li> : null}
+      {p.emails || p.optedOut || p.noEmail ? (
+        <li>
+          {p.emails} email(s)
+          {p.optedOut ? `; ${p.optedOut} turned product news off` : ""}
+          {p.noEmail ? `; ${p.noEmail} user(s) have no email` : ""}
+        </li>
+      ) : null}
+    </ul>
+  );
 }

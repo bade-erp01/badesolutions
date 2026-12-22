@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorMessage, SuccessToast } from "../../../../../../Functions/Mics";
+import { confirm } from "@/lib/feedback";
 
 const DELIVERY_APP_URL = "https://badesolutions.com.ng/delivery"; // part of this site since 2026-12-15 (src/app/delivery)
 
@@ -46,7 +47,7 @@ export default function DeliveryPeople() {
   const activeCount = (people || []).filter((p) => p.status === "active").length;
 
   const setStatus = async (person, status) => {
-    if (status === "suspended" && !window.confirm(`Suspend ${person.name}? They are signed out at once and can't sign in until reactivated.`)) return;
+    if (status === "suspended" && !(await confirm({ title: `Suspend ${person.name}?`, text: "They are signed out at once and can't sign in until reactivated.", confirmText: "Suspend", danger: true }))) return;
     setBusyId(person.id);
     const r = await api.patch(`/api/portal-users/${person.id}`, { status });
     setBusyId(null);
@@ -56,7 +57,7 @@ export default function DeliveryPeople() {
   };
 
   const resetPassword = async (person) => {
-    if (!window.confirm(`Give ${person.name} a new temporary password? Their current password stops working and they are signed out.`)) return;
+    if (!(await confirm({ title: `Give ${person.name} a new temporary password?`, text: "Their current password stops working and they are signed out.", confirmText: "Reset password" }))) return;
     setBusyId(person.id);
     const r = await api.post(`/api/portal-users/${person.id}/reset-password`, {});
     setBusyId(null);

@@ -1,5 +1,5 @@
 "use client";
-import Swal from "sweetalert2";
+import { htmlDialog } from "@/lib/feedback";
 import moment from "moment";
 import { useState } from "react";
 import { downloadExcel } from "../../../../Functions/Functions";
@@ -120,10 +120,10 @@ export default function DebtorsReportModal({ data, business, users }) {
   };
 
   const showModal = () => {
-    Swal.fire({
+    htmlDialog({
       title: "Debtors Report",
       html: `
-        <style> @media (max-width: 639px) { .swal2-html-container input, .swal2-html-container select, .swal2-html-container textarea { font-size: 16px !important; } } </style>
+        <style> @media (max-width: 639px) { .feedback-html input, .feedback-html select, .feedback-html textarea { font-size: 16px !important; min-height: 36px; } } </style>
         <div style="margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 10px;">
           <div style="flex: 1 1 140px;">
             <label style="font-size: 12px; font-weight: 600;">Debtors</label><br/>
@@ -179,9 +179,9 @@ export default function DebtorsReportModal({ data, business, users }) {
             </select>
           </div>
         </div>
-        <div style="overflow-x: auto; max-height: 280px;">
-          <table style="width:100%; border-collapse: collapse; font-size: 12px;">
-            <thead style="background-color: #edf2f7;">
+        <div style="overflow: auto; max-height: max(280px, calc(100vh - 480px));">
+          <table style="width:100%; min-width: 900px; border-collapse: collapse; font-size: 12px;">
+            <thead style="background-color: #edf2f7; position: sticky; top: 0; z-index: 1;">
               <tr>
                 <th style="padding: 4px;">#</th>
                 <th style="padding: 4px;">Customer</th>
@@ -198,7 +198,7 @@ export default function DebtorsReportModal({ data, business, users }) {
               </tr>
             </thead>
             <tbody id="debtorsTableBody"></tbody>
-            <tfoot>
+            <tfoot style="position: sticky; bottom: 0; z-index: 1;">
               <tr style="background-color: #f0f0f0; font-weight: bold;">
                 <td colspan="8">Total Debt</td>
                 <td id="totalDebtCell"></td>
@@ -237,19 +237,19 @@ export default function DebtorsReportModal({ data, business, users }) {
         </div>
       `,
       width: "max(80%, min(95vw, 640px))",
-      showConfirmButton: false,
-      didOpen: () => {
-        const tableBody = document.getElementById("debtorsTableBody");
-        const totalDebtCell = document.getElementById("totalDebtCell");
+      showConfirm: false,
+      onOpen: (root) => {
+        const tableBody = root.querySelector("#debtorsTableBody");
+        const totalDebtCell = root.querySelector("#totalDebtCell");
 
         const applyFilters = () => {
           const selectedCustomer =
-            document.getElementById("customerFilter").value;
+            root.querySelector("#customerFilter").value;
           const selectedDebtRange =
-            document.getElementById("debtDaysFilter").value;
+            root.querySelector("#debtDaysFilter").value;
           const selectedSalePerson =
-            document.getElementById("salePersonFilter").value;
-          const selectedPriceList = document.getElementById("PriceList").value;
+            root.querySelector("#salePersonFilter").value;
+          const selectedPriceList = root.querySelector("#PriceList").value;
 
           const filtered = debtorsList.filter((cust) => {
             const debtDays = calculateDebtDays(cust.lastPayDate);
@@ -292,7 +292,7 @@ export default function DebtorsReportModal({ data, business, users }) {
           ).toLocaleString();
 
           // Excel download uses the current filtered list
-          document.getElementById("downloadDebtorsExcel").onclick = () => {
+          root.querySelector("#downloadDebtorsExcel").onclick = () => {
             const clean = filtered.map((entry) => ({
               Customer: entry.Username,
               PriceList: FilterPriceList(entry.priceList),
@@ -317,7 +317,7 @@ export default function DebtorsReportModal({ data, business, users }) {
           };
 
           // PDF download uses the current filtered list (create new doc each time)
-          document.getElementById("downloadDebtorsPDF").onclick = () => {
+          root.querySelector("#downloadDebtorsPDF").onclick = () => {
             // create landscape A4 PDF for better table width
             const doc = new jsPDF("landscape", "pt", "a4");
             const pageWidth = doc.internal.pageSize.getWidth();
@@ -510,7 +510,7 @@ export default function DebtorsReportModal({ data, business, users }) {
           };
 
           // download downloadRepExcel
-          document.getElementById("downloadRepExcel").onclick = () => {
+          root.querySelector("#downloadRepExcel").onclick = () => {
             // create portrait A4 PDF
             const doc = new jsPDF("portrait", "pt", "a4");
             const pageWidth = doc.internal.pageSize.getWidth();
@@ -662,7 +662,7 @@ export default function DebtorsReportModal({ data, business, users }) {
           "salePersonFilter",
           "PriceList",
         ].forEach((id) => {
-          const el = document.getElementById(id);
+          const el = root.querySelector(`#${id}`);
           if (el) el.addEventListener("change", applyFilters);
         });
 

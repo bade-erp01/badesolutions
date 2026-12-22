@@ -420,7 +420,7 @@ function NewSubscriptionModal({ children, onSubscriptionCreated }) {
     e.preventDefault();
 
     if (!title.trim() || !subscriptionType || !fee) {
-      return alert("Please fill all required fields");
+      return ErrorMessage("Please fill all required fields");
     }
 
     setIsSubmitting(true);

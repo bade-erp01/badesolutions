@@ -4,7 +4,7 @@ import Image from "next/image";
 import { subscriptionLabel } from "@/lib/subscription";
 import { PhotoIcon, UserPlusIcon } from "@heroicons/react/24/outline";
 import TermsAndConditionsLink from "@/app/Components/TermsAndCondition";
-import Swal from "sweetalert2";
+import { askFor, notice } from "@/lib/feedback";
 import Link from "next/link";
 import { useState } from "react";
 import moment from "moment";
@@ -51,14 +51,12 @@ export default function BusinessDatas({ data, userInfo, baseUrl }) {
   // upload
   const uploadFiles = async (id, moduleList) => {
     try {
-      const { value: file } = await Swal.fire({
+      const picked = await askFor({
         title: "Select File",
-        input: "file",
-        inputAttributes: {
-          accept: "image/*",
-          "aria-label": "Upload your File",
-        },
+        fields: [{ name: "files", label: "Upload your File", type: "file", accept: "image/*" }],
+        confirmText: "OK",
       });
+      const file = picked?.files?.[0];
       if (file) {
         plsWait("Uploading...⌛");
         const reader = new FileReader();
@@ -97,15 +95,17 @@ export default function BusinessDatas({ data, userInfo, baseUrl }) {
             );
 
             const response = request.data;
-            if (response?.message) {
-              Swal.fire({
-                title: "Your uploaded File",
-                imageUrl: resizedImage,
-                imageAlt: "The uploaded File",
-              });
-              location.reload();
-            }
+            // an error, or no answer: say so (this also takes the "please wait" screen down)
+            if (!request.ok || !response?.message) return ErrorMessage(response?.error || request.error || "The logo could not be uploaded");
+            notice({
+              title: "Your uploaded File",
+              image: resizedImage,
+              closeText: "OK",
+            });
+            location.reload();
           };
+          // not a picture the browser can open
+          img.onerror = () => ErrorMessage("That file could not be opened as a picture.");
           img.src = e.target.result;
         };
         reader.readAsDataURL(file);

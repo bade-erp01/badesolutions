@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import moment from "moment";
 import { Loader2, Search, Star } from "lucide-react";
 import api from "@/lib/api";
+import { confirm, askFor } from "@/lib/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,7 +41,8 @@ export default function TalentPool({ openJobs }) {
   const togglePool = async (c) => {
     let tags = c.tags;
     if (!c.inPool) {
-      const t = window.prompt("Tags (comma separated, optional): e.g. strong sales, reapply 2027", c.tags.join(", "));
+      const answer = await askFor({ title: "Keep in the talent pool", fields: [{ name: "value", label: "Tags (comma separated, optional)", placeholder: "e.g. strong sales, reapply 2027", value: c.tags.join(", "), type: "text" }], confirmText: "Keep in pool" });
+      const t = answer ? answer.value : null;
       if (t === null) return;
       tags = t.split(",").map((x) => x.trim()).filter(Boolean);
     }
@@ -54,7 +56,7 @@ export default function TalentPool({ openJobs }) {
   const invite = async (c, jobId) => {
     if (!jobId) return;
     const job = openJobs.find((j) => j._id === jobId);
-    if (!window.confirm(`Email ${c.name} an invitation to apply for ${job?.title}?`)) return;
+    if (!(await confirm({ title: `Email ${c.name} an invitation to apply for ${job?.title}?`, confirmText: "Send invitation" }))) return;
     setBusy(`i${c._id}`);
     const r = await api.post(`/api/recruitment/applications/${c._id}/invite`, { jobId });
     setBusy("");

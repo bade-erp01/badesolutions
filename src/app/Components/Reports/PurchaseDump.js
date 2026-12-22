@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import Swal from "sweetalert2";
 import { saveAs } from "file-saver";
 import * as XLSX from "xlsx";
 import { ShoppingBag, Loader2 } from "lucide-react";
 import { plsWait, ErrorMessage } from "../../../../Functions/Mics";
+import { htmlDialog, notice, closeWait } from "@/lib/feedback";
 import api from "@/lib/api";
 
 import {
@@ -181,17 +181,17 @@ const PurchaseDumpModal = ({
       const data = request.data || {};
 
       if (!request.ok) {
-        Swal.fire(
-          "Error",
-          escapeHtml(data.error || data.message || "Failed to fetch purchase data."),
-          "error"
-        );
+        notice({
+          title: "Error",
+          text: data.error || data.message || "Failed to fetch purchase data.",
+          icon: "error",
+        });
         return;
       }
 
       // more than a year: prepared in the background and emailed (same Excel file)
       if (data.queued) {
-        Swal.fire({ icon: "success", title: "Report on its way", text: data.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
+        notice({ icon: "success", title: "Report on its way", text: data.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
         return;
       }
 
@@ -202,7 +202,7 @@ const PurchaseDumpModal = ({
         data.data ||
         [];
 
-      Swal.close();
+      closeWait();
 
       const activeFilters = { ...filters };
 
@@ -215,18 +215,18 @@ const PurchaseDumpModal = ({
       );
 
       if (!previewData || previewData.length === 0) {
-        Swal.fire("No results found", "Try adjusting your filters.", "info");
+        notice({ title: "No results found", text: "Try adjusting your filters.", icon: "info" });
         return;
       }
 
       const tableHtml = `
         <style>
-          .swal2-popup { max-width: 90vw !important; width: auto !important; color: #111827; }
-          table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
-          th, td { padding: 0.35rem 0.5rem; border: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
-          thead th { background: #374151; color: #fff; position: sticky; top: 0; z-index: 1; }
-          tbody tr:nth-child(even) { background: #f9fafb; }
-          .scroll-wrap { max-height: 60vh; overflow: auto; }
+          .feedback-html { color: #111827; }
+          .feedback-html table { width: 100%; min-width: 1500px; border-collapse: collapse; font-size: 0.8rem; }
+          .feedback-html th, .feedback-html td { padding: 0.35rem 0.5rem; border: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+          .feedback-html thead th { background: #374151; color: #fff; position: sticky; top: 0; z-index: 1; white-space: nowrap; }
+          .feedback-html tbody tr:nth-child(even) { background: #f9fafb; }
+          .feedback-html .scroll-wrap { max-height: 60vh; overflow: auto; background: #fff; }
         </style>
         <div class="scroll-wrap">
           <table>
@@ -254,14 +254,14 @@ const PurchaseDumpModal = ({
         </div>
       `;
 
-      Swal.fire({
+      htmlDialog({
         title: "Preview Purchase Dump",
         html: tableHtml,
-        confirmButtonText: "Export to Excel",
-        showCancelButton: true,
-        showConfirmButton: true,
+        confirmText: "Export to Excel",
+        showCancel: true,
+        showConfirm: true,
+        showClose: true, // an X to close it (it used to close only by Esc or a click outside)
         width: "90%",
-        customClass: { popup: "swal2-preview-popup" },
       }).then((exportResult) => {
         if (exportResult.isConfirmed) {
           handleExport(previewData, activeFilters);

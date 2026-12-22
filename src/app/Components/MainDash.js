@@ -26,8 +26,7 @@ import {
 import moment from "moment";
 import Link from "next/link";
 import PendingPaymentReminder from "@/app/Components/RemindPendingPayments";
-import withReactContent from "sweetalert2-react-content";
-import Swal from "sweetalert2";
+import { toastInfo } from "@/lib/feedback";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -52,7 +51,6 @@ export default function MainDash({ userData }) {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
   const [status, setStatus] = useState("Active"); // UI status indicator
-  const MySwal = withReactContent(Swal);
   const base = useErpBase();
   const truncate = (str, length = 20) =>
     str && str.length > length ? str.substring(0, length) + "..." : str;
@@ -159,27 +157,11 @@ export default function MainDash({ userData }) {
     };
 
     const handleOffline = () => {
-      MySwal.fire({
-        toast: true,
-        position: "bottom-start",
-        icon: "info",
-        showConfirmButton: false,
-        // timer: 10000,
-        // timerProgressBar: true,
-        customClass: {
-          popup: "swal2-subscription-toast",
-        },
-        html: `
-            <div style="display: flex; align-items: center;">
-              <div style="text-align: left;">
-                <strong style="font-size: 14px;"> No internet connection</strong><br/>
-              </div>
-            </div>
-        `,
-      });
+      toastInfo("No internet connection", { id: "offline", position: "bottom-left", duration: 10000 });
 
       setTimeout(() => {
-        plsWait("Currently Offline");
+        // only if still offline: after a short drop nothing would take the "please wait" screen down
+        if (!navigator.onLine) plsWait("Currently Offline");
       }, 3000);
     };
 

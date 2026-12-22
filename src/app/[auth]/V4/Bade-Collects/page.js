@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
+import { confirm } from "@/lib/feedback";
 import OwnPaystack from "./OwnPaystack";
 
 const naira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString("en-NG")}`;
@@ -55,10 +56,10 @@ function Collects() {
 
   const act = async (row, what) => {
     const sure = what === "approve"
-      ? window.confirm(`Approve ${row.companyName}? Its monthly limit is removed. Approve only after checking the business (CAC, owner, account).`)
+      ? await confirm({ title: `Approve ${row.companyName}?`, text: "Its monthly limit is removed. Approve only after checking the business (CAC, owner, account).", confirmText: "Approve" })
       : what === "resume"
-        ? window.confirm(`Allow ${row.companyName} again? ${row.nameMatch ? "BADE collects for it at once, up to the monthly limit." : "It then waits for your approval."}`)
-        : window.confirm(`Stop ${row.companyName}? BADE stops collecting for it at once, its approval is removed, and it can't start again until you allow it.`);
+        ? await confirm({ title: `Allow ${row.companyName} again?`, text: row.nameMatch ? "BADE collects for it at once, up to the monthly limit." : "It then waits for your approval.", confirmText: "Allow again" })
+        : await confirm({ title: `Stop ${row.companyName}?`, text: "BADE stops collecting for it at once, its approval is removed, and it can't start again until you allow it.", confirmText: "Stop", danger: true });
     if (!sure) return;
     setBusy(`${what}-${row.businessId}`);
     const r = await api.post(`/api/bade-collect/${row.businessId}/${what}`, {});
@@ -72,8 +73,8 @@ function Collects() {
   const decide = async (row, what) => {
     const c = row.pendingChange;
     const sure = what === "approve"
-      ? window.confirm(`Pay ${row.companyName}'s money into ${c.accountName} (${c.bankName} ${c.accountNumber})? Allow it only after calling the business on a number you already have.`)
-      : window.confirm(`Refuse the change to ${c.accountName}? The money keeps going to the same account.`);
+      ? await confirm({ title: `Pay ${row.companyName}'s money into ${c.accountName} (${c.bankName} ${c.accountNumber})?`, text: "Allow it only after calling the business on a number you already have.", confirmText: "Allow the change" })
+      : await confirm({ title: `Refuse the change to ${c.accountName}?`, text: "The money keeps going to the same account.", confirmText: "Refuse", danger: true });
     if (!sure) return;
     setBusy(`change-${row.businessId}`);
     const r = await api.post(`/api/bade-collect/${row.businessId}/bank-change/${what}`, { changeId: c.id });

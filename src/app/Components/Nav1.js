@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import Swal from "sweetalert2";
 import "animate.css";
 import {
   Squares2X2Icon,

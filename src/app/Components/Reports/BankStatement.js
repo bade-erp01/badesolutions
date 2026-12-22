@@ -1,5 +1,5 @@
 "use client";
-import Swal from "sweetalert2";
+import { htmlDialog } from "@/lib/feedback";
 import moment from "moment";
 import { useState } from "react";
 import {downloadExcel} from "../../../../Functions/Functions"
@@ -39,10 +39,10 @@ export default function BankStatement({ dataArray, bank, }) {
   };
 
   const showModal = () => {
-    Swal.fire({
+    htmlDialog({
       title: "Bank Statement",
       html: `
-        <style> tr:hover { background-color: #f7fafc; } @media (max-width: 639px) { .swal2-html-container input, .swal2-html-container select, .swal2-html-container textarea { font-size: 16px !important; } } </style>
+        <style> .feedback-html tbody tr:hover { background-color: #f7fafc; } @media (max-width: 639px) { .feedback-html input, .feedback-html select, .feedback-html textarea { font-size: 16px !important; min-height: 36px; } } </style>
         <div style="margin-bottom: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px;">
           <div>
             <label style="font-weight: 600; font-size: 12px;">Start Date</label><br/>
@@ -54,9 +54,9 @@ export default function BankStatement({ dataArray, bank, }) {
           </div>
         </div>
         <div id="excelBtnContainer" style="margin-bottom: 10px;"></div>
-        <div style="overflow-x: auto; max-height: 280px;">
-          <table style="width:100%; border-collapse: collapse; font-size: 12px;">
-            <thead style="background-color: #edf2f7;">
+        <div style="overflow: auto; max-height: max(280px, calc(100vh - 480px));">
+          <table style="width:100%; min-width: 760px; border-collapse: collapse; font-size: 12px;">
+            <thead style="background-color: #edf2f7; position: sticky; top: 0; z-index: 1;">
               <tr>
                 <th style="padding: 4px;">#</th>
                 <th style="padding: 4px;">Ref</th>
@@ -78,13 +78,13 @@ export default function BankStatement({ dataArray, bank, }) {
         <div id="tableDownloadBtn" style="margin-top: 12px; text-align: right; "></div>
       `,
       width: "max(75%, min(95vw, 640px))",
-      showConfirmButton: false,
-      didOpen: () => {
-        const tableBody = document.getElementById("paymentTableBody");
+      showConfirm: false,
+      onOpen: (root) => {
+        const tableBody = root.querySelector("#paymentTableBody");
 
         const applyFilters = () => {
-          const startDate = document.getElementById("startDate").value;
-          const endDate = document.getElementById("endDate").value;
+          const startDate = root.querySelector("#startDate").value;
+          const endDate = root.querySelector("#endDate").value;
 
           const filtered = data.filter((item) => {
             const itemDate = moment(item.PaymentDate);
@@ -106,7 +106,7 @@ export default function BankStatement({ dataArray, bank, }) {
           // eslint-disable-next-line no-unsanitized/property -- every interpolated value is escaped with escapeHtml
           tableBody.innerHTML = generateTableRows(filtered);
 
-          const downloadContainer = document.getElementById("tableDownloadBtn");
+          const downloadContainer = root.querySelector("#tableDownloadBtn");
           if (downloadContainer) {
             downloadContainer.innerHTML = "";
 
@@ -156,7 +156,7 @@ export default function BankStatement({ dataArray, bank, }) {
         };
 
         ["startDate", "endDate"].forEach((id) => {
-          const el = document.getElementById(id);
+          const el = root.querySelector(`#${id}`);
                     if (el) {
             el.addEventListener("input", applyFilters);
             el.addEventListener("change", applyFilters);

@@ -8,14 +8,13 @@
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import useSWR from "swr";
-import Swal from "sweetalert2";
+import { askFor } from "@/lib/feedback";
 import moment from "moment";
 import { AlertTriangle } from "lucide-react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Encrypt, plsWait, ErrorMessage, SuccessToast } from "../../../Functions/Mics";
-import { escapeHtml } from "@/lib/security/escapeHtml";
 
 export const refundsDueKey = "/api/payments/refunds-due";
 const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -38,19 +37,17 @@ export default function RefundsDue() {
   if (!data || !data.count) return null;
 
   const refundTill = async (item) => {
-    const result = await Swal.fire({
+    const values = await askFor({
       title: `Refund ${naira(item.total)} with Paystack?`,
-      html: `No sale was made for this till payment (${escapeHtml(item.reason || "refund due")}). Paystack returns everything the customer paid; it keeps its charge, which is booked to Bank Charges.`,
-      input: "text",
-      inputLabel: "Reason (optional)",
+      text: `No sale was made for this till payment (${item.reason || "refund due"}). Paystack returns everything the customer paid; it keeps its charge, which is booked to Bank Charges.`,
+      fields: [{ name: "reason", label: "Reason (optional)", type: "text" }],
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Refund",
-      confirmButtonColor: "#dc2626",
+      confirmText: "Refund",
+      danger: true,
     });
-    if (!result.isConfirmed) return;
+    if (!values) return;
     plsWait("Asking Paystack to refund…");
-    const r = await api.post(`/api/payments/pos-intent/${item.id}/refund`, { reason: result.value || "" }, { headers: { "idempotency-key": `refund-pos-${item.id}-${Date.now()}` } });
+    const r = await api.post(`/api/payments/pos-intent/${item.id}/refund`, { reason: values.reason || "" }, { headers: { "idempotency-key": `refund-pos-${item.id}-${Date.now()}` } });
     if (r.ok && r.data?.message) SuccessToast(r.data.message);
     else ErrorMessage(r.data?.error || r.error || "The refund could not be completed.");
     mutate();

@@ -2,7 +2,6 @@
 import Fold from "@/components/erp/Fold";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import Swal from "sweetalert2";
 import Link from "next/link";
 import {
   plsWait,
@@ -10,6 +9,7 @@ import {
   SuccessToast,
 } from "../../../../../../../Functions/Mics";
 import api from "@/lib/api";
+import { askFor, notice } from "@/lib/feedback";
 import moment from "moment";
 import { useEffect, Suspense } from "react";
 import ImageUploader from "@/app/Components/ImageUploade";
@@ -89,14 +89,12 @@ export default function SingleProductpage({
 
   const uploadFiles = async (id, module) => {
     try {
-      const { value: file } = await Swal.fire({
+      const picked = await askFor({
         title: "Select File",
-        input: "file",
-        inputAttributes: {
-          accept: "image/*",
-          "aria-label": "Upload your File",
-        },
+        confirmText: "OK",
+        fields: [{ name: "files", type: "file", accept: "image/*" }],
       });
+      const file = picked?.files?.[0];
       if (file) {
         plsWait("Uploading...");
         const reader = new FileReader();
@@ -136,10 +134,10 @@ export default function SingleProductpage({
 
             const response = request.data || {};
             if (response.message) {
-              Swal.fire({
+              notice({
                 title: "Your uploaded File",
-                imageUrl: resizedImage,
-                imageAlt: "The uploaded File",
+                image: resizedImage,
+                closeText: "OK",
               });
               location.reload();
             }
@@ -869,7 +867,7 @@ export default function SingleProductpage({
                                   {index + 1}
                                 </TableCell>
 
-                                <TableCell>
+                                <TableCell className="whitespace-normal break-words min-w-[9rem]">
                                   <Link
                                     className="font-medium text-indigo-700 hover:underline visited:text-purple-600"
                                     href={`/${navigation.auth}/V4/inventory/inventory/${product._id}`}
@@ -963,7 +961,7 @@ export default function SingleProductpage({
                                 <TableCell className="text-sm">
                                   {new Date(log.date).toLocaleDateString()}
                                 </TableCell>
-                                <TableCell className="text-sm">
+                                <TableCell className="text-sm whitespace-normal break-words min-w-[14rem]">
                                   {log.message}
                                 </TableCell>
                                 <TableCell className="text-sm">

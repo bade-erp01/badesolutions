@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Download, Link2, Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { ErrorMessage, SuccessToast } from "../../../../../../../Functions/Mics";
+import { confirm, notice } from "@/lib/feedback";
 
 const naira = (n) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 2 }).format(Number(n || 0));
 const lagosToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
@@ -49,7 +50,7 @@ export default function ContractExtras({ contractId }) {
   };
 
   const change = async (action) => {
-    if (action === "stop" && !window.confirm("Stop the instalment schedule? No more reminders or charges.")) return;
+    if (action === "stop" && !(await confirm({ title: "Stop the instalment schedule?", text: "No more reminders or charges.", confirmText: "Stop", danger: true }))) return;
     setBusy(action);
     const r = await api.patch(`/api/Contract/${contractId}/schedule`, { action });
     setBusy("");
@@ -94,7 +95,7 @@ export default function ContractExtras({ contractId }) {
   const payLink = async () => {
     const r = await api.get(`/api/subscriptions/pay-link?kind=con&id=${contractId}`);
     if (!r.ok) return ErrorMessage(r.data?.error || r.error || "No pay link");
-    try { await navigator.clipboard.writeText(r.data.url); SuccessToast("Pay link copied: send it to the customer"); } catch { window.prompt("Pay link", r.data.url); }
+    try { await navigator.clipboard.writeText(r.data.url); SuccessToast("Pay link copied: send it to the customer"); } catch { notice({ title: "Pay link", text: r.data.url }); }
   };
 
   if (!info) return <section className={box}><div className="p-6 text-sm text-zinc-500 flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading schedule…</div></section>;

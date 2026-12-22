@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export default function CourierDelivery() {
   }, [load]);
 
   const disconnect = async () => {
-    if (!window.confirm("Disconnect Terminal Africa? The saved key is deleted.")) return;
+    if (!(await confirm({ title: "Disconnect Terminal Africa?", text: "The saved key is deleted.", confirmText: "Disconnect", danger: true }))) return;
     const r = await api.del("/api/CourierDelivery");
     if (!r.ok) return ErrorMessage(r.error || "Could not disconnect");
     setData(r.data.data);

@@ -1,105 +1,57 @@
 "use client"; // if using Next.js App Router
 
 import React from "react";
-import Swal from "sweetalert2";
-import "sweetalert2/dist/sweetalert2.min.css";
+import { askFor, notice, wait } from "@/lib/feedback";
 import {useRouter} from "next/navigation";
 import {BanknotesIcon} from "@heroicons/react/24/outline";
 import moment from "moment";
 import api from "@/lib/api";
-import { escapeHtml } from "@/lib/security/escapeHtml";
 
 const InvoicePaymentForm = ({ customerId, user, config, invoices,baseUrl }) => {
   const Router = useRouter()
   const handlePayment = async () => {
     // Build invoice options dynamically
     const InvOptions = invoices.sort((a, b) => moment(b.startDate).diff(moment(a.startDate)))
-      .map(
-        (c) => `<option className="text-xs" value="${escapeHtml(c._id)}">${escapeHtml(c.billStatus.toUpperCase().slice(0,3))}/${escapeHtml(c.billReferenceNo)}</option>`
-      )
-      .join("");
+      .map((c) => ({
+        value: c._id,
+        label: `${c.billStatus.toUpperCase().slice(0,3)}/${c.billReferenceNo}`,
+      }));
 
-    const { value: formValues } = await Swal.fire({
+    const formValues = await askFor({
       title: "Register Payment on Invoice",
-      html: `
-        <style>
-          .swal2-input, .swal2-select {
-            padding: .75rem 1rem;
-            border: 1px solid #D1D5DB;
-            border-radius: .375rem;
-            font-size: 1rem;
-            box-shadow: none;
-            transition: border-color .2s, box-shadow .2s;
-            width: 60%;
-            margin-top: .5rem;
-          }
-          .swal2-input:focus, .swal2-select:focus {
-            border-color: #3B82F6;
-            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
-            outline: none;
-          }
-        </style>
-
-        <div class="w-full p-1 justify-center overflow-hidden">
-          <input id="swal-amount" type="number" min="1" class="swal2-input" placeholder="Amount (₦)" />
-          <input id="swal-date" type="date" class="swal2-input" placeholder="Payment Date" />
-          <input id="swal-ref" type="text" class="swal2-input" placeholder="Reference" />
-          <select id="swal-method" class="swal2-select">
-            <option value="" disabled selected>Select Payment Method</option>
-            <option value="Cash">Cash</option>
-            <option value="Transfer">Transfer</option>
-          </select>
-          <select id="swal-inv" class="swal2-select">
-            <option value="" disabled selected>Select an Invoice Ref</option>
-            ${InvOptions}
-          </select>
-        </div>
-      `,
-      focusConfirm: false,
-      showCancelButton: true,
-      confirmButtonText: "Submit",
-      preConfirm: () => {
-        const amount = document.getElementById("swal-amount").value;
-        const date = document.getElementById("swal-date").value;
-        const refInput = document.getElementById("swal-ref");
-        let reference = refInput.value;
-        const type = document.getElementById("swal-method").value;
-        const Invoice = document.getElementById("swal-inv").value;
-
-        if (!amount || !date || !type || !Invoice) {
-          Swal.showValidationMessage("All fields are required");
-          return false;
-        }
-
-        // Auto-generate reference if type is Cash and reference is empty
-        if (type === "Cash" && !reference) {
-          const timestamp = Date.now();
-          reference = `Cash-${timestamp}`;
-          refInput.value = reference;
-        }
-
-        if (!reference) {
-          Swal.showValidationMessage("Reference is required");
-          return false;
-        }
-
-        return { amount, date, reference, type, Invoice };
-      },
-      showClass: {
-        popup: "animate__animated animate__fadeInUp animate__faster",
-      },
-      hideClass: {
-        popup: "animate__animated animate__fadeOutDown animate__faster",
+      fields: [
+        { name: "amount", label: "Amount (₦)", type: "number", min: 1, placeholder: "Amount (₦)" },
+        { name: "date", label: "Payment Date", type: "date" },
+        { name: "reference", label: "Reference", type: "text", placeholder: "Reference" },
+        {
+          name: "type",
+          label: "Payment Method",
+          type: "select",
+          placeholder: "Select Payment Method",
+          options: [
+            { value: "Cash", label: "Cash" },
+            { value: "Transfer", label: "Transfer" },
+          ],
+        },
+        { name: "Invoice", label: "Invoice Ref", type: "select", placeholder: "Select an Invoice Ref", options: InvOptions },
+      ],
+      confirmText: "Submit",
+      validate: ({ amount, date, reference, type, Invoice }) => {
+        if (!amount || !date || !type || !Invoice) return "All fields are required";
+        // a Cash payment without a reference gets one below
+        if (type !== "Cash" && !reference) return "Reference is required";
+        return undefined;
       },
     });
 
     if (!formValues) return; // User cancelled
 
-    Swal.fire({
-      title: "Registering payment …",
-      allowOutsideClick: false,
-      didOpen: () => Swal.showLoading(),
-    });
+    // Auto-generate reference if type is Cash and reference is empty
+    if (formValues.type === "Cash" && !formValues.reference) {
+      formValues.reference = `Cash-${Date.now()}`;
+    }
+
+    wait("Registering payment …");
 
     try {
       // session cookie + CSRF (src/lib/api.js); idempotency etc. from config are kept
@@ -125,28 +77,30 @@ const InvoicePaymentForm = ({ customerId, user, config, invoices,baseUrl }) => {
         throw new Error(data.error || r.error || "Payment failed");
       }
 
-      Swal.fire({
+      notice({
         icon: "success",
         title: "Payment Registered and pending approval",
-        html: `
-          <p><strong>Invoice:</strong> ${escapeHtml(formValues.Invoice)}</p>
-          <p><strong>Amount:</strong> ₦${escapeHtml(formValues.amount)}</p>
-          <p><strong>Date:</strong> ${escapeHtml(formValues.date)}</p>
-          <p><strong>Reference:</strong> ${escapeHtml(formValues.reference)}</p>
-          <p><strong>Method:</strong> ${escapeHtml(formValues.type)}</p>
-        `,
-        confirmButtonText: "OK",
+        content: (
+          <>
+            <p><strong>Invoice:</strong> {formValues.Invoice}</p>
+            <p><strong>Amount:</strong> ₦{formValues.amount}</p>
+            <p><strong>Date:</strong> {formValues.date}</p>
+            <p><strong>Reference:</strong> {formValues.reference}</p>
+            <p><strong>Method:</strong> {formValues.type}</p>
+          </>
+        ),
+        closeText: "OK",
       });
 
       // Redirect after success
       Router.push(`/auth/${user._id}/payment/payment/${data.data}?Module=payment`);
 
     } catch (err) {
-      Swal.fire({
+      notice({
         icon: "error",
         title: "Error",
         text: err.message || "Something went wrong. Please try again.",
-        confirmButtonText: "Close",
+        closeText: "Close",
       });
     }
   };

@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import Swal from "sweetalert2";
+import { confirm, askFor, notice, wait, closeWait, toastSuccess, toastError } from "@/lib/feedback";
 import TextToSpeechPlayer from "@/app/Components/TextToSpeech";
 import Image from "next/image";
 import CustomerSalesLoader from "@/app/Components/CustomerSalesLoader";
@@ -176,23 +176,20 @@ export default function CustomerForm({
   // ==================== HANDLERS ====================
   const UpdateCustomerBalance = async (value, field) => {
     try {
-      const result = await Swal.fire({
+      const ok = await confirm({
         title: "Confirm Sensitive Operation",
-        html: `
-          <div class="text-sm space-y-2 text-left">
-            <p>You are about to update a customer's financial balance.</p>
+        content: (
+          <div className="text-sm space-y-2 text-left">
+            <p>You are about to update a customer&apos;s financial balance.</p>
             <p>This action is <strong>irreversible</strong> and may affect financial records.</p>
           </div>
-        `,
+        ),
         icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#22c55e",
-        cancelButtonColor: "#f97316",
-        confirmButtonText: "Yes, Proceed!",
-        cancelButtonText: "Cancel",
+        confirmText: "Yes, Proceed!",
+        cancelText: "Cancel",
       });
 
-      if (!result.isConfirmed) return;
+      if (!ok) return;
 
       plsWait("Please wait...This should only take a bit.");
 
@@ -217,32 +214,20 @@ export default function CustomerForm({
   };
 
   async function GenerateSummary(customerId) {
-    const { value: formValues } = await Swal.fire({
+    const formValues = await askFor({
       title: "Generate Statement",
-      html: `
-        <input id="report-start" type="date" class="swal2-input" placeholder="Start Date"/>
-        <input id="report-end" type="date" class="swal2-input" placeholder="End Date"/>
-      `,
-      focusConfirm: false,
-      showCancelButton: true,
-      confirmButtonText: "Generate",
-      preConfirm: () => {
-        const startDate = document.getElementById("report-start").value;
-        const endDate = document.getElementById("report-end").value;
-        if (!startDate || !endDate) {
-          Swal.showValidationMessage("Please select both dates");
-        }
-        return { startDate, endDate };
-      },
+      fields: [
+        { name: "startDate", label: "Start Date", type: "date" },
+        { name: "endDate", label: "End Date", type: "date" },
+      ],
+      confirmText: "Generate",
+      validate: ({ startDate, endDate }) =>
+        !startDate || !endDate ? "Please select both dates" : undefined,
     });
 
     if (!formValues) return;
 
-    Swal.fire({
-      title: "Fetching report…",
-      allowOutsideClick: false,
-      didOpen: () => Swal.showLoading(),
-    });
+    wait("Fetching report…");
 
     try {
       const { startDate, endDate } = formValues;
@@ -255,7 +240,7 @@ export default function CustomerForm({
         throw new Error("No transactions found.");
       }
 
-      Swal.close();
+      closeWait();
 
       // The layout lives in src/lib/pdf/customerStatementPdf.js (shared with the Sales Portal).
       await saveCustomerStatementPdf({
@@ -334,10 +319,11 @@ export default function CustomerForm({
           `/${router.auth}/V4/Sales/Sales/Draft/${data.result}`,
         );
       } else {
-        Swal.fire({
+        notice({
           icon: "error",
           title: "Invoice Creation Error",
           text: "Could not retrieve invoice ID for redirection.",
+          closeText: "OK",
         });
       }
     } catch (error) {
@@ -1506,8 +1492,8 @@ function CrmNewTicket({ customerId }) {
     setBusy(true);
     const r = await api.post(`/api/helpdesk/tickets`, { customerId, priority, message, via: "erp" });
     setBusy(false);
-    if (!r.ok) return Swal.fire({ icon: "error", text: r.data?.error || r.error || "Couldn't create the ticket" });
-    Swal.fire({ icon: "success", text: r.data?.message || "Ticket created", timer: 2500 });
+    if (!r.ok) return toastError(r.data?.error || r.error || "Couldn't create the ticket");
+    toastSuccess(r.data?.message || "Ticket created", { duration: 2500 });
     setMessage("");
     setOpen(false);
   };

@@ -17,6 +17,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, MessageSquare } from "lucide-react";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -83,7 +84,9 @@ export default function MessagingSettings({ isAdmin }) {
   };
 
   const disconnect = async () => {
-    if (!window.confirm(state?.bade?.available ? "Disconnect your Termii account? Messages will then go out on BADE's account, paid from your message credit." : "Disconnect Termii? Delivery codes will go by email, and SMS/WhatsApp reminders will stop.")) return;
+    if (!(await confirm(state?.bade?.available
+      ? { title: "Disconnect your Termii account?", text: "Messages will then go out on BADE's account, paid from your message credit.", confirmText: "Disconnect", danger: true }
+      : { title: "Disconnect Termii?", text: "Delivery codes will go by email, and SMS/WhatsApp reminders will stop.", confirmText: "Disconnect", danger: true }))) return;
     setBusy("remove");
     const r = await api.del("/api/messaging/settings");
     setBusy("");

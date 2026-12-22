@@ -1,8 +1,8 @@
 "use client";
 
-import Swal from "sweetalert2";
 import moment from "moment";
 import { plsWait, ErrorMessage } from "../../../../Functions/Mics";
+import { htmlDialog, closeWait } from "@/lib/feedback";
 import api from "@/lib/api";
 import { ArrowTrendingUpIcon } from "@heroicons/react/24/outline";
 import { escapeHtml } from "@/lib/security/escapeHtml";
@@ -42,7 +42,7 @@ export default function StockReportModal({ baseUrl, userData }) {
 
       const fetchedData = res.data || {};
       try {
-        Swal.close();
+        closeWait();
       } catch (_) {}
 
       const inventory = Array.isArray(fetchedData.inventoryItem)
@@ -110,7 +110,7 @@ export default function StockReportModal({ baseUrl, userData }) {
       showModal(rows, { vendorOpts, storeOpts, productOpts });
     } catch (error) {
       try {
-        Swal.close();
+        closeWait();
       } catch (_) {}
       ErrorMessage(error.message || "Something went wrong");
     }
@@ -156,7 +156,7 @@ export default function StockReportModal({ baseUrl, userData }) {
     };
 
     const htmlContent = `
-      <style> tr:hover { background-color: #f7fafc; } @media (max-width: 639px) { .swal2-html-container input, .swal2-html-container select, .swal2-html-container textarea { font-size: 16px !important; } } </style>
+      <style> .feedback-html tbody tr:hover { background-color: #f7fafc; } @media (max-width: 639px) { .feedback-html input, .feedback-html select, .feedback-html textarea { font-size: 16px !important; min-height: 40px; } .feedback-html button, .feedback-html button > span { min-height: 40px; } } </style>
       <div style="margin-bottom: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;">
         <div>
           <label style="font-weight: 600; font-size: 12px;">Vendors</label><br/>
@@ -202,9 +202,9 @@ export default function StockReportModal({ baseUrl, userData }) {
         </div>
       </div>
       <div id="excelBtnContainer" style="margin-bottom: 10px; display:flex; gap:8px; justify-content:flex-end;"></div>
-      <div style="overflow-x: auto; max-height: 280px;">
-        <table style="width:100%; border-collapse: collapse; font-size: 12px;">
-          <thead style="background-color: #edf2f7;">
+      <div style="overflow: auto; max-height: max(280px, calc(100vh - 480px));">
+        <table style="width:100%; min-width: 900px; border-collapse: collapse; font-size: 12px;">
+          <thead style="background-color: #edf2f7; position: sticky; top: 0; z-index: 1;">
             <tr>
               <th style="padding: 4px;">#</th>
               <th style="padding: 4px;">Store</th>
@@ -226,14 +226,13 @@ export default function StockReportModal({ baseUrl, userData }) {
       </div>
     `;
 
-    Swal.fire({
+    htmlDialog({
       title: "Inventory Valuation Report",
       html: htmlContent,
       width: "max(80%, min(95vw, 640px))",
-      showConfirmButton: false,
-      showCloseButton: true,
-      didOpen: () => {
-        const container = Swal.getHtmlContainer();
+      showConfirm: false,
+      showClose: true,
+      onOpen: (container) => {
         if (!container) return;
 
         const vendorSelect = container.querySelector("#filterVendor");
@@ -347,14 +346,18 @@ export default function StockReportModal({ baseUrl, userData }) {
           setTimeout(() => win.print(), 400);
         };
 
+        // drawn as buttons (the page's CSS reset leaves a bare <button> looking like plain text)
+        const BTN_STYLE = "background-color:#2b6cb0;color:white;padding:6px 12px;border-radius:6px;font-size:12px;border:none;cursor:pointer;";
         const exportCSVBtn = document.createElement("button");
         exportCSVBtn.textContent = "Download Excel (CSV)";
-        exportCSVBtn.style.cssText = "padding:6px 10px;cursor:pointer;";
+        exportCSVBtn.type = "button";
+        exportCSVBtn.style.cssText = BTN_STYLE;
         exportCSVBtn.onclick = () => downloadCSV(applyFilter());
 
         const exportPdfBtn = document.createElement("button");
         exportPdfBtn.textContent = "Download PDF";
-        exportPdfBtn.style.cssText = "padding:6px 10px;cursor:pointer;";
+        exportPdfBtn.type = "button";
+        exportPdfBtn.style.cssText = BTN_STYLE;
         exportPdfBtn.onclick = () => openPrintWindow(applyFilter());
 
         if (excelBtnContainer) {

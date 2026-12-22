@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, ArrowLeft, FileText, Loader2, MessageSquare, Pencil } from "lucide-react";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,8 +55,12 @@ export default function Board({ jobId, onBack }) {
   };
 
   const setStatus = async (status) => {
-    const msg = status === "open" ? "Open this job? It appears on your careers page straight away." : status === "closed" ? "Close this job? It leaves your careers page and no more applications come in." : "Move this job back to draft? It leaves your careers page.";
-    if (!window.confirm(msg)) return;
+    const msg = status === "open"
+      ? { title: "Open this job?", text: "It appears on your careers page straight away.", confirmText: "Open job" }
+      : status === "closed"
+        ? { title: "Close this job?", text: "It leaves your careers page and no more applications come in.", confirmText: "Close job" }
+        : { title: "Move this job back to draft?", text: "It leaves your careers page.", confirmText: "Move to draft" };
+    if (!(await confirm(msg))) return;
     setBusy("status");
     const r = await api.post(`/api/recruitment/jobs/${jobId}/status`, { status });
     setBusy("");

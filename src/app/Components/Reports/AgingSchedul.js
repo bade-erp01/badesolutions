@@ -1,5 +1,5 @@
 "use client";
-import Swal from "sweetalert2";
+import { htmlDialog, notice } from "@/lib/feedback";
 import { useState } from "react";
 import { downloadExcel } from "../../../../Functions/Functions";
 import { CalendarDaysIcon } from "@heroicons/react/24/outline";
@@ -32,7 +32,7 @@ export default function ReceivablesAgingModal() {
     try {
       agingData = await getAgingBuckets();
     } catch (err) {
-      Swal.fire({ icon: "error", title: "Receivable Aging Summary", text: err.message });
+      notice({ icon: "error", title: "Receivable Aging Summary", text: err.message });
       return;
     } finally {
       setLoading(false);
@@ -40,7 +40,7 @@ export default function ReceivablesAgingModal() {
     const tenant = typeof window !== "undefined" ? window.location.pathname.split("/")[1] : "";
     const fullReport = `/${encodeURIComponent(tenant)}/V4/accounting/accounting/Credit-Risk/Credit-Risk`;
 
-    Swal.fire({
+    htmlDialog({
       title: "Receivable Aging Summary",
       html: `
         <table style="width:100%; border-collapse: collapse; font-size: 13px;">
@@ -86,8 +86,8 @@ export default function ReceivablesAgingModal() {
         </div>
       `,
       width: "max(50%, min(95vw, 640px))",
-      showConfirmButton: false,
-      didOpen: () => {
+      showConfirm: false,
+      onOpen: (root) => {
         const clean = Object.entries(agingData).map(
           ([bucket, amount]) => ({
             "Aging Bucket": bucket,
@@ -95,7 +95,7 @@ export default function ReceivablesAgingModal() {
           })
         );
 
-        document.getElementById("downloadAgingExcel").onclick = () => {
+        root.querySelector("#downloadAgingExcel").onclick = () => {
           const excelBtn = downloadExcel(clean, `Receivable Aging Summary`);
           if (excelBtn instanceof HTMLElement) {
             excelBtn.click();

@@ -1,14 +1,11 @@
 "use client";
 import { useEffect, useRef } from 'react';
-import Swal from 'sweetalert2';
-import withReactContent from 'sweetalert2-react-content';
 import moment from 'moment';
 import confetti from 'canvas-confetti';
-import { escapeHtml } from '@/lib/security/escapeHtml';
+import { toastInfo } from '@/lib/feedback';
 import { safeUrl } from '@/lib/security/safeUrl';
 
 const BirthdayGreetings = ({ user, Business }) => {
-  const MySwal = withReactContent(Swal);
   const audioRef = useRef(null);
 
   // Extended list of birthday messages
@@ -80,27 +77,17 @@ const BirthdayGreetings = ({ user, Business }) => {
       const randomMessage =
         birthdayMessages[Math.floor(Math.random() * birthdayMessages.length)];
 
-      // Show SweetAlert2 toast
-      MySwal.fire({
-        toast: true,
-        position: 'bottom-end',
-        showConfirmButton: false,
-        timer: 20000,
-        timerProgressBar: true,
-        customClass: {
-          popup: 'swal2-subscription-toast',
-        },
-        html: `
-          <div style="display: flex; align-items: center;">
-            <img src="${escapeHtml(safeUrl(user.image || '/person.png'))}" alt="User Image" style="width: 40px; height: 40px; border-radius: 50%; margin-right: 12px; flex-shrink: 0;" />
-            <div style="text-align: left;">
-              <strong style="font-size: 15px;">HAPPY BIRTHDAY ${escapeHtml(user?.firstName?.toUpperCase() || 'User')} 🎉</strong><br/>
-              <span style="font-size: 14px;">
-                ${escapeHtml(randomMessage)}
-              </span>
-            </div>
-          </div>
-        `,
+      // Show the greeting in the corner for 20 seconds
+      toastInfo(`HAPPY BIRTHDAY ${user?.firstName?.toUpperCase() || 'User'} 🎉`, {
+        id: 'birthday-greeting',
+        position: 'bottom-right',
+        duration: 20000,
+        description: (
+          <span className="flex items-center gap-3 text-left">
+            <img src={safeUrl(user.image || '/person.png')} alt="User Image" className="h-10 w-10 shrink-0 rounded-full" />
+            <span>{randomMessage}</span>
+          </span>
+        ),
       });
     }
   }, [user?.DOB, Business?.companyName]);

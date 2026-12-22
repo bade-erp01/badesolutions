@@ -5,13 +5,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ChartBarIcon } from "@heroicons/react/24/outline"
-import Swal from "sweetalert2"
-import withReactContent from "sweetalert2-react-content"
+import { htmlDialog } from "@/lib/feedback";
 import api from "@/lib/api"
 import { plsWait, ErrorMessage } from "../../../Functions/Mics"
 import { escapeHtml } from "@/lib/security/escapeHtml"
-
-const MySwal = withReactContent(Swal)
 
 export default function ExpenseReportModal({ userData, baseUrl }) {
     const [dateModalOpen, setDateModalOpen] = useState(false)
@@ -31,7 +28,7 @@ export default function ExpenseReportModal({ userData, baseUrl }) {
            return
         }
         setDateModalOpen(false)
-        showExpenseSwal(response)
+        showExpenseReport(response)
     }
 
     return (
@@ -67,7 +64,7 @@ export default function ExpenseReportModal({ userData, baseUrl }) {
     )
 }
 
-function showExpenseSwal(data) {
+function showExpenseReport(data) {
     const filters = {
         store: "",
         category: "",
@@ -145,11 +142,11 @@ function showExpenseSwal(data) {
         return { html: rows, filtered }
     }
 
-    MySwal.fire({
+    htmlDialog({
         title: "Expense Report",
         width: "90%",
         html: `
-            <style> @media (max-width: 639px) { .swal2-html-container input, .swal2-html-container select, .swal2-html-container textarea { font-size: 16px !important; } } </style>
+            <style> @media (max-width: 639px) { .feedback-html input, .feedback-html select, .feedback-html textarea { font-size: 16px !important; min-height: 36px; } } </style>
             <div style="margin-bottom: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px;">
                 <div>
                     <label style="font-weight: 600; font-size: 12px;">Filter by Store</label><br/>
@@ -181,21 +178,21 @@ function showExpenseSwal(data) {
                     </select>
                 </div>
             </div>
-            <button id="downloadBtn" style="margin-bottom: 8px; padding: 6px 12px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;">Download CSV</button>
-            <div style="overflow-x: auto; max-height: 280px;">
-                <table style="width:100%; border-collapse: collapse; font-size: 12px;">
-                    <thead style="background:#f0f0f0; font-weight:bold;">
+            <button id="downloadBtn" style="margin-bottom: 8px; padding: 6px 12px; background: #2e7d32; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;">Download CSV</button>
+            <div style="overflow: auto; max-height: max(280px, calc(100vh - 480px));">
+                <table style="width:100%; min-width: 760px; border-collapse: collapse; font-size: 12px;">
+                    <thead style="background:#f0f0f0; font-weight:bold; position: sticky; top: 0; z-index: 1;">
                         <tr>
-                            <th>Ref No</th>
-                            <th>Tag</th>
-                            <th>Store</th>
-                            <th>Acc. Posted</th>
-                            <th>Payee</th>
-                            <th>Account</th>
-                            <th>Category</th>
-                            <th>Date</th>
-                            <th>Status</th>
-                            <th>Amount</th>
+                            <th style="padding: 4px; white-space: nowrap;">Ref No</th>
+                            <th style="padding: 4px; white-space: nowrap;">Tag</th>
+                            <th style="padding: 4px; white-space: nowrap;">Store</th>
+                            <th style="padding: 4px; white-space: nowrap;">Acc. Posted</th>
+                            <th style="padding: 4px; white-space: nowrap;">Payee</th>
+                            <th style="padding: 4px; white-space: nowrap;">Account</th>
+                            <th style="padding: 4px; white-space: nowrap;">Category</th>
+                            <th style="padding: 4px; white-space: nowrap;">Date</th>
+                            <th style="padding: 4px; white-space: nowrap;">Status</th>
+                            <th style="padding: 4px; white-space: nowrap;">Amount</th>
                         </tr>
                     </thead>
                     <tbody id="tableBody">
@@ -204,34 +201,34 @@ function showExpenseSwal(data) {
                 </table>
             </div>
         `,
-        showCloseButton: true,
-        showConfirmButton: false,
-        didOpen: () => {
+        showClose: true,
+        showConfirm: false,
+        onOpen: (root) => {
             const updateTable = () => {
                 const { html, filtered } = renderTable()
                 // eslint-disable-next-line no-unsanitized/property -- every interpolated value is escaped with escapeHtml
-                document.getElementById("tableBody").innerHTML = html
-                document.getElementById("downloadBtn").onclick = () => downloadCSV(filtered)
+                root.querySelector("#tableBody").innerHTML = html
+                root.querySelector("#downloadBtn").onclick = () => downloadCSV(filtered)
             }
 
-            document.getElementById("storeFilter").addEventListener("change", (e) => {
+            root.querySelector("#storeFilter").addEventListener("change", (e) => {
                 filters.store = e.target.value
                 updateTable()
             })
-            document.getElementById("categoryFilter").addEventListener("change", (e) => {
+            root.querySelector("#categoryFilter").addEventListener("change", (e) => {
                 filters.category = e.target.value
                 updateTable()
             })
-            document.getElementById("accountFilter").addEventListener("change", (e) => {
+            root.querySelector("#accountFilter").addEventListener("change", (e) => {
                 filters.account = e.target.value
                 updateTable()
             })
-            document.getElementById("payeeFilter").addEventListener("change", (e) => {
+            root.querySelector("#payeeFilter").addEventListener("change", (e) => {
                 filters.payee = e.target.value
                 updateTable()
             })
 
-            document.getElementById("downloadBtn").onclick = () => downloadCSV(renderTable().filtered)
+            root.querySelector("#downloadBtn").onclick = () => downloadCSV(renderTable().filtered)
         },
     })
 }

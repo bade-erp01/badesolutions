@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import moment from "moment";
 import { Loader2, PlayCircle } from "lucide-react";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -147,9 +148,9 @@ export default function AddOnsBilling({ title = "Monthly apps", description, chi
                         variant="ghost"
                         className={a.status === "cancelling" ? "" : "text-destructive hover:text-destructive"}
                         disabled={busy === `cancel-${a.id}`}
-                        onClick={() => {
+                        onClick={async () => {
                           const cancel = a.status !== "cancelling";
-                          if (cancel && !window.confirm(`Stop ${a.name} at the end of its paid month?`)) return;
+                          if (cancel && !(await confirm({ title: `Stop ${a.name} at the end of its paid month?`, confirmText: "Stop", cancelText: "Keep it", danger: true }))) return;
                           run(`cancel-${a.id}`, () => api.post(`/api/v1/billing/addons/${a.id}/cancel`, { cancel }));
                         }}
                       >

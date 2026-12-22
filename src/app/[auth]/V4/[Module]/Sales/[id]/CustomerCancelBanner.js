@@ -7,7 +7,7 @@
 
 import { useState } from "react";
 import moment from "moment";
-import Swal from "sweetalert2";
+import { askFor } from "@/lib/feedback";
 import api from "@/lib/api";
 import { ErrorMessage, SuccessToast } from "../../../../../../../Functions/Mics";
 
@@ -19,17 +19,22 @@ export default function CustomerCancelBanner({ bill, onChange }) {
   if (!cc || !cc.status) return null;
 
   const decline = async () => {
-    const { value: note, isConfirmed } = await Swal.fire({
+    const answer = await askFor({
       title: "Decline the cancellation request",
-      input: "textarea",
-      inputLabel: "Tell the customer why (they get it by email)",
-      inputPlaceholder: "e.g. The order has already been dispatched to you.",
-      inputAttributes: { maxlength: 300 },
-      showCancelButton: true,
-      confirmButtonText: "Decline request",
-      inputValidator: (v) => (!v || v.trim().length < 3 ? "Write a short reason" : undefined),
+      fields: [
+        {
+          name: "note",
+          type: "textarea",
+          label: "Tell the customer why (they get it by email)",
+          placeholder: "e.g. The order has already been dispatched to you.",
+          maxLength: 300,
+        },
+      ],
+      confirmText: "Decline request",
+      validate: (values) => (!values.note || values.note.trim().length < 3 ? "Write a short reason" : undefined),
     });
-    if (!isConfirmed) return;
+    if (!answer) return;
+    const note = answer.note;
     setBusy(true);
     const r = await api.post(`/api/online-orders/${bill._id}/cancel-request/decline`, { note: note.trim() });
     setBusy(false);

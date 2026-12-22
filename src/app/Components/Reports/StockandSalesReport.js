@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import Swal from "sweetalert2";
 import { SwatchIcon } from "@heroicons/react/24/outline";
 import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { downloadExcel } from "../../../../Functions/Functions";
 import api from "@/lib/api";
 import { plsWait, ErrorMessage } from "../../../../Functions/Mics";
+import { htmlDialog, notice, closeWait } from "@/lib/feedback";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Button } from "@/components/ui/button";
@@ -332,11 +332,11 @@ export default function StockandSalesReport({ baseUrl, userData }) {
         });
       };
 
-      Swal.fire({
+      htmlDialog({
         title: "Stock & Sales Report",
         html: `
-          <style> @media (max-width: 639px) { .swal2-html-container input, .swal2-html-container select, .swal2-html-container textarea { font-size: 16px !important; } } </style>
-          <div style="font-size:12px;color:#718096;margin-bottom:12px;">
+          <style> @media (max-width: 639px) { .feedback-html input, .feedback-html select, .feedback-html textarea { font-size: 16px !important; min-height: 40px; } .feedback-html button, .feedback-html button > span { min-height: 40px; } } </style>
+          <div style="font-size:12px;color:#64748b;margin-bottom:12px;">
             Period: <strong>${escapeHtml(startDate)}</strong> → <strong>${escapeHtml(endDate)}</strong>
           </div>
 
@@ -386,10 +386,9 @@ export default function StockandSalesReport({ baseUrl, userData }) {
           </div>
         `,
         width: "95%",
-        showConfirmButton: false,
-        showCloseButton: true,
-        didOpen: () => {
-          const root = Swal.getHtmlContainer();
+        showConfirm: false,
+        showClose: true,
+        onOpen: (root) => {
           if (!root) return;
 
           const vendorSelect = root.querySelector("#vendor");
@@ -452,7 +451,7 @@ export default function StockandSalesReport({ baseUrl, userData }) {
                 <tbody>
                   ${
                     rows ||
-                    `<tr><td colspan="11" style="padding:14px;text-align:center;color:#718096;">No rows match the selected filters.</td></tr>`
+                    `<tr><td colspan="11" style="padding:14px;text-align:center;color:#64748b;">No rows match the selected filters.</td></tr>`
                   }
                 </tbody>
               </table>
@@ -493,7 +492,7 @@ export default function StockandSalesReport({ baseUrl, userData }) {
             productDropdown.innerHTML =
               clearRow +
               (items ||
-                `<div style="padding:10px;font-size:12px;color:#718096;">No products found</div>`);
+                `<div style="padding:10px;font-size:12px;color:#64748b;">No products found</div>`);
             productDropdown.style.display = "block";
 
             productDropdown.querySelectorAll("[data-id]").forEach((el) => {
@@ -674,15 +673,15 @@ export default function StockandSalesReport({ baseUrl, userData }) {
         // more than a year: prepared in the background and emailed (same Excel file)
         if (fetchedData?.queued) {
           setDateDialogOpen(false);
-          Swal.fire({ icon: "success", title: "Report on its way", text: fetchedData.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
+          notice({ icon: "success", title: "Report on its way", text: fetchedData.message || "This report covers more than a year, so it's being prepared and will be emailed to you." });
           return;
         }
 
-        Swal.close();
+        closeWait();
         setDateDialogOpen(false);
         showReportModal(fetchedData, start, end);
       } catch (error) {
-        Swal.close();
+        closeWait();
         ErrorMessage(error?.message || "Something went wrong");
       } finally {
         setLoading(false);

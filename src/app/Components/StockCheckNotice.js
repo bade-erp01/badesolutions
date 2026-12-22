@@ -7,11 +7,10 @@
 // Also says when the automatic check fixed it.
 
 import { useCallback, useEffect, useState } from "react";
-import Swal from "sweetalert2";
 import { ExclamationTriangleIcon, CheckCircleIcon, ArrowPathIcon } from "@heroicons/react/24/solid";
 import api from "@/lib/api";
+import { askFor, closeWait, confirm } from "@/lib/feedback";
 import { ErrorMessage, SuccessToast, plsWait } from "../../../Functions/Mics";
-import { escapeHtml } from "@/lib/security/escapeHtml";
 
 const CHECKED = ["ORDER", "INVOICE", "CANCELLED", "LOCKED"];
 const day = (d) => (d ? new Date(d).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) : "");
@@ -32,48 +31,65 @@ export default function StockCheckNotice({ bill, onFixed }) {
   }, [load]);
 
   const askOps = async () => {
-    const { value } = await Swal.fire({
+    const values = await askFor({
       title: "Enter your Operational Code",
-      input: "password",
-      inputLabel: "This adjusts the stock of the invoice's warehouse.",
-      inputPlaceholder: "Provide OPS CODE",
-      inputAutoFocus: true,
-      showCancelButton: true,
-      inputValidator: (v) => (!v ? "You need to enter your code!" : undefined),
+      confirmText: "OK",
+      fields: [
+        {
+          name: "ops",
+          type: "password",
+          label: "This adjusts the stock of the invoice's warehouse.",
+          placeholder: "Provide OPS CODE",
+        },
+      ],
+      validate: (v) => (!v.ops ? "You need to enter your code!" : undefined),
     });
-    return value || null;
+    return values?.ops || null;
   };
 
   const redo = async () => {
     const issue = state?.issue;
     if (!issue) return;
-    const list = (issue.lines || []).map((l) => `<li>${escapeHtml(l.name)}: ${escapeHtml(l.cartons)} carton(s)${l.pieces ? `, ${escapeHtml(l.pieces)} piece(s)` : ""}</li>`).join("");
-    const go = await Swal.fire({
+    const go = await confirm({
       icon: "question",
       title: issue.kind === "return" ? "Put the stock back?" : "Take the stock out?",
-      html: `<p style="font-size:14px">${issue.kind === "return" ? "These lines go back into" : "These lines come out of"} the invoice's warehouse:</p><ul style="font-size:13px;text-align:left;margin:8px 0 0 18px;list-style:disc">${list}</ul>`,
-      showCancelButton: true,
-      confirmButtonText: "Continue",
+      content: (
+        <>
+          <p>{issue.kind === "return" ? "These lines go back into" : "These lines come out of"} the invoice&apos;s warehouse:</p>
+          <ul className="mt-2 ml-[18px] list-disc text-left text-[13px]">
+            {(issue.lines || []).map((l, i) => (
+              <li key={i}>
+                {String(l.name ?? "")}: {String(l.cartons ?? "")} carton(s){l.pieces ? `, ${l.pieces} piece(s)` : ""}
+              </li>
+            ))}
+          </ul>
+        </>
+      ),
+      confirmText: "Continue",
     });
-    if (!go.isConfirmed) return;
+    if (!go) return;
     const ops = await askOps();
     if (!ops) return;
 
     plsWait("Adjusting the stock…");
     let r = await api.post(`/api/Bill/${id}/stockRedo`, { ops });
-    Swal.close();
+    closeWait();
     if (!r.ok && r.data?.needsConfirm) {
-      const sure = await Swal.fire({
+      const sure = await confirm({
         icon: "warning",
         title: "Have you checked the stock?",
-        html: `<p style="font-size:14px">${escapeHtml(r.data.error || "")}</p><p style="font-size:13px;margin-top:8px">Only continue if you have checked that these goods are still counted in the warehouse.</p>`,
-        showCancelButton: true,
-        confirmButtonText: "Yes, I checked: continue",
+        content: (
+          <>
+            <p>{String(r.data.error || "")}</p>
+            <p className="mt-2 text-[13px]">Only continue if you have checked that these goods are still counted in the warehouse.</p>
+          </>
+        ),
+        confirmText: "Yes, I checked: continue",
       });
-      if (!sure.isConfirmed) return;
+      if (!sure) return;
       plsWait("Adjusting the stock…");
       r = await api.post(`/api/Bill/${id}/stockRedo`, { ops, confirm: true });
-      Swal.close();
+      closeWait();
     }
     if (!r.ok) return ErrorMessage(r.data?.error || r.error || "The stock could not be adjusted.");
     SuccessToast(r.data?.message || "Stock adjusted");

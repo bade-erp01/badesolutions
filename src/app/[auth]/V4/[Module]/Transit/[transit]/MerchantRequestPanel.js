@@ -7,12 +7,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Swal from "sweetalert2";
 import api from "@/lib/api";
+import { askFor, confirm } from "@/lib/feedback";
 import { ErrorMessage, SuccessToast } from "../../../../../../../Functions/Mics";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { escapeHtml } from "@/lib/security/escapeHtml";
 
 // label, Badge variant
 const STATE = {
@@ -47,14 +46,13 @@ export default function MerchantRequestPanel({ request, user }) {
   const canDecline = canApprove && m?.origin === "merchant" && m?.state === "awaiting_business" && (status === "pending" || status === "draft");
 
   const send = async () => {
-    const ok = await Swal.fire({
-      title: `Send to ${escapeHtml(vendor.Name)}?`,
+    const ok = await confirm({
+      title: `Send to ${vendor.Name ?? ""}?`,
       text: "The merchant can accept it, change quantities, or decline it from the merchant portal. You can't change the lines while they review it.",
       icon: "question",
-      showCancelButton: true,
-      confirmButtonText: "Send",
+      confirmText: "Send",
     });
-    if (!ok.isConfirmed) return;
+    if (!ok) return;
     setBusy(true);
     const r = await api.post(`/api/purchase-requests/${request._id}/send-to-merchant`);
     setBusy(false);
@@ -69,16 +67,14 @@ export default function MerchantRequestPanel({ request, user }) {
   };
 
   const decline = async () => {
-    const { value: reason, isConfirmed } = await Swal.fire({
+    const answer = await askFor({
       title: "Decline this purchase order?",
-      input: "textarea",
-      inputLabel: `Tell ${vendor.Name || "the merchant"} why`,
-      inputAttributes: { maxlength: 300 },
-      showCancelButton: true,
-      confirmButtonText: "Decline",
-      inputValidator: (v) => (!v || !v.trim() ? "Give a reason" : undefined),
+      fields: [{ name: "reason", type: "textarea", label: `Tell ${vendor.Name || "the merchant"} why`, maxLength: 300 }],
+      confirmText: "Decline",
+      validate: (values) => (!values.reason ? "Give a reason" : undefined),
     });
-    if (!isConfirmed) return;
+    if (!answer) return;
+    const reason = answer.reason;
     setBusy(true);
     const r = await api.post(`/api/purchase-requests/${request._id}/decline`, { reason });
     setBusy(false);

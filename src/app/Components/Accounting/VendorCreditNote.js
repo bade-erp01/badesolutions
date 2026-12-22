@@ -1,7 +1,6 @@
 "use client";
 
-import Swal from "sweetalert2";
-import withReactContent from "sweetalert2-react-content";
+import { htmlDialog, notice } from "@/lib/feedback";
 import { useState } from "react";
 import { CreditCardIcon } from "@heroicons/react/24/outline";
 import {
@@ -12,8 +11,6 @@ import {
 import api from "@/lib/api";
 import { useRouter, useParams } from "next/navigation";
 import { escapeHtml } from "@/lib/security/escapeHtml";
-
-const MySwal = withReactContent(Swal);
 
 const VendorCreditNoteModal = ({
     customersList,
@@ -40,11 +37,11 @@ const VendorCreditNoteModal = ({
         //     )
         //     .join("");
 
-        MySwal.fire({
-            title:
-                '<div class="flex items-center gap-2 mb-4"><span class="bg-blue-100 text-blue-700 rounded-full px-2 py-1 text-xs font-bold">Credit Note</span><h2 class="text-base font-semibold text-gray-800">Create Vendor Credit Note</h2></div>',
+        htmlDialog({
+            title: "Create Vendor Credit Note",
             html: `
                 <div class="space-y-5">
+                    <div><span class="bg-blue-100 text-blue-700 rounded-full px-2 py-1 text-xs font-bold">Credit Note</span></div>
                     <div class="flex flex-col">
                         <label class="text-xs font-semibold text-gray-700 mb-1">Date</label>
                         <input type="date" id="creditDate" class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base sm:text-sm transition" />
@@ -55,7 +52,7 @@ const VendorCreditNoteModal = ({
                     </div>
                     <div class="flex flex-col">
                         <label class="text-xs font-semibold text-gray-700 mb-1">Vendor</label>
-                        <input type="text" id="customerSearch" class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base sm:text-sm mb-2 transition" placeholder="Search vendors" oninput="filterCustomers(this.value)" />
+                        <input type="text" id="customerSearch" class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base sm:text-sm mb-2 transition" placeholder="Search vendors" />
                         <select id="customerDropdown" class="w-full px-4 py-2 border border-gray-300 rounded-lg shadow focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-base sm:text-sm transition">
                             ${customerOptions}
                         </select>
@@ -66,18 +63,11 @@ const VendorCreditNoteModal = ({
                     </div>
                 </div>
             `,
-            customClass: {
-                popup: "rounded-xl p-0",
-                confirmButton:
-                    "bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded-lg transition-colors duration-200 text-sm mr-3 shadow",
-                cancelButton:
-                    "bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold px-6 py-2 rounded-lg transition-colors duration-200 text-sm shadow",
-            },
-            showCloseButton: true,
-            buttonsStyling: false,
-            didOpen: () => {
-                window.filterCustomers = function (searchTerm) {
-                    const dropdown = document.getElementById("customerDropdown");
+            showClose: true,
+            onOpen: (root) => {
+                // the vendor search narrows the list below it
+                const filterCustomers = (searchTerm) => {
+                    const dropdown = root.querySelector("#customerDropdown");
                     if (dropdown) {
                         // eslint-disable-next-line no-unsanitized/property -- every interpolated value is escaped with escapeHtml
                         dropdown.innerHTML = customers
@@ -91,24 +81,26 @@ const VendorCreditNoteModal = ({
                             .join("");
                     }
                 };
+                const search = root.querySelector("#customerSearch");
+                if (search) search.addEventListener("input", (e) => filterCustomers(e.target.value));
             },
-            preConfirm: () => {
-                const Date = document.getElementById("creditDate").value;
-                const Total = document.getElementById("creditAmount").value;
-                const reference = document.getElementById("creditRemarks").value;
-                const customerId = document.getElementById("customerDropdown").value;
+            preConfirm: (root, { showError }) => {
+                const Date = root.querySelector("#creditDate").value;
+                const Total = root.querySelector("#creditAmount").value;
+                const reference = root.querySelector("#creditRemarks").value;
+                const customerId = root.querySelector("#customerDropdown").value;
                 // const bankID = document.getElementById("bankDropdown").value;
 
                 if (!Date || !Total || !customerId || !reference ) {
-                    Swal.showValidationMessage("Please fill in all required fields");
+                    showError("Please fill in all required fields");
                     return false;
                 }
 
                 return { Date, Total, reference, VendorId:customerId };
             },
-            confirmButtonText: "Create",
-            showCancelButton: true,
-            cancelButtonText: "Cancel",
+            confirmText: "Create",
+            showCancel: true,
+            cancelText: "Cancel",
         }).then(async (result) => {
             if (result.isConfirmed) {
                 plsWait("Working on things..please wait.");
@@ -116,16 +108,11 @@ const VendorCreditNoteModal = ({
 
                 const response = r.data || {};
                 if (r.ok) {
-                    MySwal.fire({
+                    notice({
                         icon: "success",
                         title: "Success!",
                         text: "Credit note has been created successfully. Awaiting Approval",
-                        customClass: {
-                            popup: "rounded-xl",
-                            confirmButton:
-                                "bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2 rounded-lg transition-colors duration-200 text-sm shadow",
-                        },
-                        buttonsStyling: false,
+                        closeText: "OK",
                     });
                     Router.push(
                         `/${Path.auth}/V4/${Path.Module}/${Path.Module}/Vendor-CreditNote/Vendor-CreditNote/${response.data}`

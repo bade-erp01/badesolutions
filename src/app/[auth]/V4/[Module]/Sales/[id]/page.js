@@ -3,8 +3,8 @@
 import { mutate } from "swr";
 import QRCode from "qrcode";
 import DeliveryModal from "@/app/Components/Delivery";
-import { React, useState } from "react";
-import Swal from "sweetalert2";
+import { React, useRef, useState } from "react";
+import { confirm, notice, askFor, closeWait } from "@/lib/feedback";
 import Image from "next/image";
 import {
   Dencrypt,
@@ -44,7 +44,6 @@ import { pricelistSetter } from "../../../../../../../Functions/Functions";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { safeUrl } from "@/lib/security/safeUrl";
-import { escapeHtml } from "@/lib/security/escapeHtml";
 import { printReceipt } from "@/lib/pos/printReceipt";
 
 // a confirmed sale on the POS roll printer (80 mm), like a POS receipt (src/lib/pos/printReceipt.js),
@@ -98,6 +97,7 @@ export default function InvoicePage({
   const [InventoryItem] = useState(Inventory)
   const [Singlebill, setSinglebill] = useState(SinglebillItem);
   const [nrsSubmitting, setNrsSubmitting] = useState(false);
+  const cancelRunning = useRef(false);
   const isCancelled = Singlebill.billStatus?.toUpperCase() === "CANCELLED";
   const cancellationReason = String(
     Singlebill.Cancelreason || Singlebill.cancelReason || Singlebill.cancellationReason || "",
@@ -1132,7 +1132,7 @@ const generatePdf = async (business, customer, bill) => {
 
     if (win) {
       win.onload = () => {
-        Swal.close();
+        closeWait();
 
         setTimeout(() => {
           win.print();
@@ -1146,14 +1146,14 @@ const generatePdf = async (business, customer, bill) => {
         }.pdf`
       );
 
-      Swal.close();
+      closeWait();
     }
 
     setTimeout(() => {
       URL.revokeObjectURL(url);
     }, 60000);
   } catch (error) {
-    Swal.close();
+    closeWait();
 
     console.error(
       "Error generating PDF:",
@@ -1217,11 +1217,11 @@ const generatePdf = async (business, customer, bill) => {
       if (data && data.result) {
         Router.push(`/${path.auth}/V4/Sales/Sales/Draft/${data.result}`);
       } else {
-        Swal.fire({
+        notice({
           icon: "error",
           title: "Invoice Creation Error",
           text: "Could not retrieve invoice ID for redirection.",
-          confirmButtonText: "Close",
+          closeText: "Close",
         });
       }
     } catch (error) {
@@ -1562,49 +1562,52 @@ const generatePdf = async (business, customer, bill) => {
 
     if (win) {
       win.onload = () => {
-        Swal.close();
+        closeWait();
         win.focus();
         win.print();
       };
     } else {
       doc.save(`${bill?.WayBillNo || bill?.customerName || "waybill"}.pdf`);
-      Swal.close();
+      closeWait();
     }
   } catch (error) {
     console.error("Error generating Waybill:", error);
     ErrorMessage?.(error?.message || "Failed to generate waybill");
   } finally {
-    Swal.close();
+    closeWait();
   }
 };
 
   const ActionBtn = async (orderId, option) => {
-    const confirmed = await Swal.fire({
+    const confirmed = await confirm({
       title: "Confirm Action?",
       text:
         option === "Approved"
           ? "Proceed with approval will lead to inventory update and this action cannot be undone."
           : "Are you sure you want to decline this invoice?",
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Yes, Proceed",
-      cancelButtonText: "No",
-      reverseButtons: true,
+      confirmText: "Yes, Proceed",
+      cancelText: "No",
     });
 
-    if (!confirmed.isConfirmed) return;
+    if (!confirmed) return;
 
-    const { value: opCode } = await Swal.fire({
+    const opsAnswer = await askFor({
       title: "Security Check point",
-      input: "password",
-      inputLabel: "Enter Ops Code to proceed",
-      inputPlaceholder: "Input your security code",
-      showCancelButton: true,
-      confirmButtonText: "Submit",
+      fields: [
+        {
+          name: "ops",
+          type: "password",
+          label: "Enter Ops Code to proceed",
+          placeholder: "Input your security code",
+        },
+      ],
+      confirmText: "Submit",
     });
+    const opCode = opsAnswer?.ops;
 
     if (!opCode) {
-      Swal.fire("Cancelled", "Operation was cancelled.", "info");
+      notice({ title: "Cancelled", text: "Operation was cancelled.", icon: "info" });
       return;
     }
 
@@ -1641,7 +1644,19 @@ const generatePdf = async (business, customer, bill) => {
     }
   };
 
+  // One cancellation / return at a time: the reasons are fetched before the first pop-up, so a
+  // second click in that moment would start a second set of pop-ups on top of the first.
   const cancelSales = async (orderId, option) => {
+    if (cancelRunning.current) return;
+    cancelRunning.current = true;
+    try {
+      await runCancelSales(orderId, option);
+    } finally {
+      cancelRunning.current = false;
+    }
+  };
+
+  const runCancelSales = async (orderId, option) => {
     let cancellationReason = "";
     if (!option) {
       try {
@@ -1653,31 +1668,39 @@ const generatePdf = async (business, customer, bill) => {
           [...reasons.map((reason) => [reason, reason]), ["other", "Other (type a reason)"]]
         );
 
-        const selected = await Swal.fire({
+        const selected = await askFor({
           title: "Why is this invoice being cancelled?",
-          input: "select",
-          inputOptions: reasonOptions,
-          inputPlaceholder: "Select a cancellation reason",
-          inputValidator: (value) => value ? undefined : "Select a reason to continue",
-          showCancelButton: true,
-          confirmButtonText: "Continue",
+          fields: [
+            {
+              name: "reason",
+              type: "select",
+              placeholder: "Select a cancellation reason",
+              options: Object.entries(reasonOptions).map(([value, label]) => ({ value, label })),
+            },
+          ],
+          validate: (values) => values.reason ? undefined : "Select a reason to continue",
+          confirmText: "Continue",
         });
-        if (!selected.isConfirmed || !selected.value) return;
+        if (!selected || !selected.reason) return;
 
-        if (selected.value === "other") {
-          const customReason = await Swal.fire({
+        if (selected.reason === "other") {
+          const customReason = await askFor({
             title: "Enter a reason",
-            input: "text",
-            inputLabel: "Other reason",
-            inputPlaceholder: "Type the cancellation reason",
-            inputValidator: (value) => value && value.trim() ? undefined : "Please enter a reason to continue",
-            showCancelButton: true,
-            confirmButtonText: "Continue",
+            fields: [
+              {
+                name: "reason",
+                type: "text",
+                label: "Other reason",
+                placeholder: "Type the cancellation reason",
+              },
+            ],
+            validate: (values) => values.reason && values.reason.trim() ? undefined : "Please enter a reason to continue",
+            confirmText: "Continue",
           });
-          if (!customReason.isConfirmed || !customReason.value) return;
-          cancellationReason = customReason.value.trim();
+          if (!customReason || !customReason.reason) return;
+          cancellationReason = customReason.reason.trim();
         } else {
-          cancellationReason = selected.value;
+          cancellationReason = selected.reason;
         }
       } catch (error) {
         ErrorMessage(error.message || "Could not load cancellation reasons");
@@ -1689,16 +1712,15 @@ const generatePdf = async (business, customer, bill) => {
     // payment link) or a payment link checkout still open must be seen first
     let paymentsAcknowledged = false;
     const warnPayments = async (warning) => {
-      const ok = await Swal.fire({
+      const ok = await confirm({
         title: "This invoice has payments to settle",
-        html: `<p style="font-size:14px;text-align:left">${escapeHtml(warning)}</p>`,
+        content: <p className="text-left text-sm">{warning}</p>,
         icon: "warning",
-        showCancelButton: true,
-        confirmButtonText: "Cancel the invoice anyway",
-        cancelButtonText: "Go back",
-        reverseButtons: true,
+        confirmText: "Cancel the invoice anyway",
+        cancelText: "Go back",
+        danger: true,
       });
-      return ok.isConfirmed;
+      return ok;
     };
     if (!option) {
       const check = await api.get(`/api/Bill/${orderId}/paymentsCheck`);
@@ -1708,29 +1730,32 @@ const generatePdf = async (business, customer, bill) => {
       }
     }
 
-    const confirmed = await Swal.fire({
+    const confirmed = await confirm({
       title: option ? "Confirm Action?" : "Confirm full invoice return?",
       text: option ? "Are you sure you want to proceed with this action?" : `Reason: ${cancellationReason}`,
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Yes, Proceed",
-      cancelButtonText: "No",
-      reverseButtons: true,
+      confirmText: "Yes, Proceed",
+      cancelText: "No",
     });
 
-    if (!confirmed.isConfirmed) return;
+    if (!confirmed) return;
 
-    const { value: opCode } = await Swal.fire({
+    const opsAnswer = await askFor({
       title: "Security Check point",
-      input: "password",
-      inputLabel: "Enter Ops Code to proceed",
-      inputPlaceholder: "Input your security code",
-      showCancelButton: true,
-      confirmButtonText: "Submit",
+      fields: [
+        {
+          name: "ops",
+          type: "password",
+          label: "Enter Ops Code to proceed",
+          placeholder: "Input your security code",
+        },
+      ],
+      confirmText: "Submit",
     });
+    const opCode = opsAnswer?.ops;
 
     if (!opCode) {
-      Swal.fire("Cancelled", "Operation was cancelled.", "info");
+      notice({ title: "Cancelled", text: "Operation was cancelled.", icon: "info" });
       return;
     }
 
@@ -1745,7 +1770,7 @@ const generatePdf = async (business, customer, bill) => {
       let res = await api.patch(`/api/SingleReturn/${orderId}${optionQuery}`, body);
       // a payment arrived since the check: show it, then try again if they still want to
       if (!res.ok && res.data?.code === "PAYMENTS_ON_INVOICE") {
-        Swal.close();
+        closeWait();
         if (!(await warnPayments(res.data.error))) return;
         plsWait("Processing Request...");
         res = await api.patch(`/api/SingleReturn/${orderId}${optionQuery}`, { ...body, paymentsAcknowledged: true });
@@ -1771,29 +1796,32 @@ const generatePdf = async (business, customer, bill) => {
   };
 
   const REQToDRAFT = async (orderId, option) => {
-    const confirmed = await Swal.fire({
+    const confirmed = await confirm({
       title: "Confirm Action?",
       text: "Are you sure you want to proceed with this action?",
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Yes, Proceed",
-      cancelButtonText: "No",
-      reverseButtons: true,
+      confirmText: "Yes, Proceed",
+      cancelText: "No",
     });
 
-    if (!confirmed.isConfirmed) return;
+    if (!confirmed) return;
 
-    const { value: opCode } = await Swal.fire({
+    const opsAnswer = await askFor({
       title: "Security Check point",
-      input: "password",
-      inputLabel: "Enter Ops Code to proceed",
-      inputPlaceholder: "Input your security code",
-      showCancelButton: true,
-      confirmButtonText: "Submit",
+      fields: [
+        {
+          name: "ops",
+          type: "password",
+          label: "Enter Ops Code to proceed",
+          placeholder: "Input your security code",
+        },
+      ],
+      confirmText: "Submit",
     });
+    const opCode = opsAnswer?.ops;
 
     if (!opCode) {
-      Swal.fire("Cancelled", "Operation was cancelled.", "info");
+      notice({ title: "Cancelled", text: "Operation was cancelled.", icon: "info" });
       return;
     }
 
@@ -1842,16 +1870,14 @@ const generatePdf = async (business, customer, bill) => {
   }
 
   const reportInvoiceToNrs = async () => {
-    const confirmation = await Swal.fire({
+    const confirmation = await confirm({
       title: "Report invoice to NRS?",
       text: "This submits the finalized invoice to the Nigeria Revenue Service for fiscalization.",
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Report invoice",
-      cancelButtonText: "Cancel",
-      confirmButtonColor: "#15803d",
+      confirmText: "Report invoice",
+      cancelText: "Cancel",
     });
-    if (!confirmation.isConfirmed) return;
+    if (!confirmation) return;
 
     setNrsSubmitting(true);
     try {

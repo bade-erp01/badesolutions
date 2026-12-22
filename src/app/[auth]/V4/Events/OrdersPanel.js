@@ -8,13 +8,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, RotateCcw, Undo2 } from "lucide-react";
-import Swal from "sweetalert2";
 import api from "@/lib/api";
+import { askFor, confirm } from "@/lib/feedback";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
-import { escapeHtml } from "@/lib/security/escapeHtml";
 import { lagosWhen, naira } from "./shared";
 
 const ORDER_STATUS = { paid: ["Paid", "default"], "refund-due": ["Refund due", "destructive"], open: ["Waiting for payment", "outline"], completing: ["Confirming", "outline"], reserved: ["Reserved · pay at venue", "secondary"], paying: ["Taking payment", "outline"], "needs-check": ["Needs checking", "destructive"] };
@@ -41,27 +40,30 @@ export default function OrdersPanel({ eventId, isAdmin, onChange }) {
   const refund = async (o, tickets) => {
     const refundable = o.tickets.filter((t) => !t.refund && t.price > 0 && (t.status === "valid" || data.cancelled));
     const choose = data.policy.partial || data.cancelled;
-    const html = `<p style="margin:0 0 8px">${escapeHtml(o.buyer.name)} · ${escapeHtml(o.tierName)}</p>${choose && refundable.length > 1
-      ? refundable.map((t) => `<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;margin:4px 0"><input type="checkbox" class="evt-rf" value="${escapeHtml(t._id)}" checked /> ${escapeHtml(t.name)} · ${escapeHtml(t.code)} · ${escapeHtml(naira(t.price))}</label>`).join("")
-      : `<p>${refundable.length} ticket(s) · ${escapeHtml(naira(refundable.reduce((s, t) => s + t.price, 0)))}</p>`}`;
-    const res = await Swal.fire({
-      title: "Refund tickets", html, input: "text", inputPlaceholder: "Reason (shown to the buyer)", showCancelButton: true, confirmButtonText: "Refund with Paystack",
-      preConfirm: (reason) => {
-        const ids = Array.from(document.querySelectorAll(".evt-rf:checked")).map((x) => x.value);
-        if (choose && refundable.length > 1 && !ids.length) { Swal.showValidationMessage("Tick at least one ticket"); return false; }
-        return { reason, ids: choose && refundable.length > 1 ? ids : tickets };
-      },
+    const pick = choose && refundable.length > 1; // one tick box per ticket, all ticked to start with
+    const ticked = (v) => refundable.filter((t) => v[`ticket-${t._id}`]).map((t) => t._id);
+    const values = await askFor({
+      title: "Refund tickets",
+      text: `${o.buyer.name} · ${o.tierName}`,
+      content: pick ? null : <p>{refundable.length} ticket(s) · {naira(refundable.reduce((s, t) => s + t.price, 0))}</p>,
+      fields: [
+        ...(pick ? refundable.map((t) => ({ name: `ticket-${t._id}`, type: "checkbox", value: true, label: `${t.name} · ${t.code} · ${naira(t.price)}` })) : []),
+        { name: "reason", type: "text", placeholder: "Reason (shown to the buyer)" },
+      ],
+      confirmText: "Refund with Paystack",
+      validate: (v) => (pick && !ticked(v).length ? "Tick at least one ticket" : undefined),
     });
-    if (!res.isConfirmed) return;
-    await send(o, { ticketIds: res.value.ids || undefined, reason: res.value.reason });
+    if (!values) return;
+    const ids = pick ? ticked(values) : tickets;
+    await send(o, { ticketIds: ids || undefined, reason: values.reason });
   };
 
   const send = async (o, body) => {
     setBusy(o._id);
     let r = await api.post(`/api/events/orders/${o._id}/refund`, body);
     if (!r.ok && r.data?.code === "POLICY" && isAdmin) {
-      const ask = await Swal.fire({ icon: "warning", title: "Outside the refund policy", text: `${r.data.error} Refund anyway? Give a reason (it is logged).`, input: "text", inputValidator: (v) => (!v || !v.trim() ? "A reason is needed" : undefined), showCancelButton: true, confirmButtonText: "Refund anyway" });
-      if (ask.isConfirmed) r = await api.post(`/api/events/orders/${o._id}/refund`, { ...body, override: true, reason: ask.value });
+      const ask = await askFor({ icon: "warning", title: "Outside the refund policy", text: `${r.data.error} Refund anyway? Give a reason (it is logged).`, fields: [{ name: "reason", type: "text", label: "Reason" }], validate: (v) => (!v.reason ? "A reason is needed" : undefined), confirmText: "Refund anyway" });
+      if (ask) r = await api.post(`/api/events/orders/${o._id}/refund`, { ...body, override: true, reason: ask.reason });
       else { setBusy(""); return; }
     }
     setBusy("");
@@ -71,8 +73,8 @@ export default function OrdersPanel({ eventId, isAdmin, onChange }) {
   };
 
   const refundAll = async () => {
-    const res = await Swal.fire({ icon: "warning", title: "Refund every paid ticket?", text: "Each order still holding paid tickets is refunded in full with Paystack. Tickets already refunded are skipped, so nobody is refunded twice.", showCancelButton: true, confirmButtonText: "Refund all", confirmButtonColor: "#dc2626" });
-    if (!res.isConfirmed) return;
+    const ok = await confirm({ icon: "warning", title: "Refund every paid ticket?", text: "Each order still holding paid tickets is refunded in full with Paystack. Tickets already refunded are skipped, so nobody is refunded twice.", confirmText: "Refund all", danger: true });
+    if (!ok) return;
     setBusy("all");
     const r = await api.post(`/api/events/${eventId}/refund-all`, {});
     setBusy("");

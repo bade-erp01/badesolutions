@@ -20,6 +20,7 @@ import { useRouter, useParams } from "next/navigation";
 import{  ErrorMessage, SuccessToast} from "../../../../../../../Functions/Mics";
 import { Dencrypt} from "../../../../../../../Functions/Functions";
 import api from "@/lib/api";
+import { confirm } from "@/lib/feedback";
 import ContractExtras from "./ContractExtras";
 import {
   Table,
@@ -107,7 +108,7 @@ export default function ContractDetailsPage({
     try {
       await delay(1000);
       // Simulate PDF download
-      alert(`Downloading PDF for ${contract.contractNumber}`);
+      SuccessToast(`Downloading PDF for ${contract.contractNumber}`);
       // Real implementation:
       // const res = await fetch(`/api/contracts/${contract._id}/pdf`)
       // const blob = await res.blob()
@@ -117,16 +118,19 @@ export default function ContractDetailsPage({
       // a.download = `${contract.contractNumber}.pdf`
       // a.click()
     } catch (err) {
-      alert("Failed to download PDF");
+      ErrorMessage("Failed to download PDF");
     } finally {
       setLoading((prev) => ({ ...prev, download: false }));
     }
   };
 
   const handleDelete = async () => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete contract ${contract.contractNumber}? This action cannot be undone.`,
-    );
+    const confirmed = await confirm({
+      title: `Are you sure you want to delete contract ${contract.contractNumber}?`,
+      text: "This action cannot be undone.",
+      confirmText: "Delete",
+      danger: true,
+    });
     if (!confirmed) return;
 
     setLoading((prev) => ({ ...prev, delete: true }));

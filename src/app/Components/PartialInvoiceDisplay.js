@@ -1,5 +1,5 @@
 "use client";
-import Swal from "sweetalert2";
+import { htmlDialog, closeWait } from "@/lib/feedback";
 import { PaperClipIcon } from "@heroicons/react/24/outline";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -236,15 +236,15 @@ export default function PartialInvoiceDisplay({ data, business, entry, original 
   
         if (win) {
           win.onload = () => {
-            Swal.close();
+            closeWait();
             win.print();
           };
         } else {
           doc.save(`${data.billReferenceNo || "return"}.pdf`);
-          Swal.close();
+          closeWait();
         }
       } catch (error) {
-        Swal.close();
+        closeWait();
         console.error("Error generating PDF:", error);
       }
     };
@@ -253,8 +253,8 @@ export default function PartialInvoiceDisplay({ data, business, entry, original 
   // 🧾 Show modal with altered line
   const showModal = () => {
 
-    Swal.fire({
-      title: escapeHtml(heading),
+    htmlDialog({
+      title: heading,
       html: `
         <table style="width:100%; border-collapse: collapse; font-size: 13px;">
           <thead style="background-color: #edf2f7;">
@@ -275,7 +275,7 @@ export default function PartialInvoiceDisplay({ data, business, entry, original 
             ${lines.map(
                 (line, index) => `
               <tr style="border-bottom: 1px solid #e2e8f0;">
-                <td style="padding: 6px;">${escapeHtml(index + 1)}</td>
+                <td style="padding: 6px; text-align: center;">${escapeHtml(index + 1)}</td>
                 <td style="padding: 6px; text-align: center;">${escapeHtml(line.item.Name)}</td>
                 <td style="padding: 6px; text-align: center;">${escapeHtml(line.returnId)}</td>
                 <td style="padding: 6px; text-align: center;">${escapeHtml(line.item.ADCcode || line.item.ACDcode)}</td>
@@ -309,11 +309,13 @@ export default function PartialInvoiceDisplay({ data, business, entry, original 
           </button>
         </div>
       `,
-      width: "70%",
-      showConfirmButton: false,
-      didOpen: () => {
+      // 70% of a wide screen; on a tablet or a phone 70% is too narrow for ten columns, so the
+      // pop-up takes the width it needs, up to the whole screen
+      width: "min(100%, max(70%, 720px))",
+      showConfirm: false,
+      onOpen: (root) => {
 
-        document.getElementById("downloadAgingExcel").onclick = () => {
+        root.querySelector("#downloadAgingExcel").onclick = () => {
           const excelBtn = generatePdf();
           if (excelBtn instanceof HTMLElement) {
             excelBtn.click();

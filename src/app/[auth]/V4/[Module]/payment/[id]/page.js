@@ -7,7 +7,7 @@ import { Separator } from "@/components/ui/separator"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import moment from "moment"
-import Swal from "sweetalert2"
+import { confirm, askFor } from "@/lib/feedback"
 import { plsWait, ErrorMessage, SuccessToast } from "../../../../../../../Functions/Mics"
 import api from "@/lib/api"
 import { useEffect, useState } from "react"
@@ -34,20 +34,22 @@ export default function SinglePaymentPage({ userInfo, payment, cust, bank }) {
   const refund = payment?.online?.refund || null
   const refundable = isPayLink && payment.collectionRef === "PMNT" && ["pending", "posted"].includes(payment.status) && refund?.status !== "refunded"
   const refundPayment = async () => {
-    const result = await Swal.fire({
+    const values = await askFor({
       title: "Refund this payment with Paystack?",
-      html: `Paystack returns <b>everything the customer paid</b> to their card or account.${payment.status === "posted" ? " The payment is reversed in the books: the customer owes it again." : " It was never posted, so nothing changes in the books except Paystack's charge."} Paystack keeps its charge; it is booked to Bank Charges.`,
-      input: "text",
-      inputLabel: "Reason (shown to the customer by Paystack)",
-      inputPlaceholder: "e.g. order cancelled",
+      content: (
+        <p>
+          Paystack returns <b>everything the customer paid</b> to their card or account.
+          {payment.status === "posted" ? " The payment is reversed in the books: the customer owes it again." : " It was never posted, so nothing changes in the books except Paystack's charge."} Paystack keeps its charge; it is booked to Bank Charges.
+        </p>
+      ),
+      fields: [{ name: "reason", label: "Reason (shown to the customer by Paystack)", type: "text", placeholder: "e.g. order cancelled" }],
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Refund",
-      confirmButtonColor: "#dc2626",
+      confirmText: "Refund",
+      danger: true,
     })
-    if (!result.isConfirmed) return
+    if (!values) return
     plsWait("Asking Paystack to refund…")
-    const r = await api.post(`/api/payments/${payment._id}/refund`, { reason: result.value || "" }, { headers: { "idempotency-key": `refund-${payment._id}-${Date.now()}` } })
+    const r = await api.post(`/api/payments/${payment._id}/refund`, { reason: values.reason || "" }, { headers: { "idempotency-key": `refund-${payment._id}-${Date.now()}` } })
     if (r.ok && r.data?.message) {
       SuccessToast(r.data.message)
       router.refresh()
@@ -58,7 +60,7 @@ export default function SinglePaymentPage({ userInfo, payment, cust, bank }) {
   }
 
   const paymentAction = async (id, action) => {
-    const result = await Swal.fire({
+    const ok = await confirm({
       title: `Set payment status to ${action}?`,
       text: isPayLink && action === "posted"
         ? "Paystack is checked first: it is posted only if Paystack confirms this payment for the same amount. This will also reflect in the customer's transaction ledger."
@@ -68,11 +70,10 @@ export default function SinglePaymentPage({ userInfo, payment, cust, bank }) {
             ? "This only undoes the posting in your books: it does NOT return the customer's money. To refund the customer, use Refund with Paystack instead."
           : "This will also reflect in the customer's transaction ledger.",
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Yes, proceed",
+      confirmText: "Yes, proceed",
     })
 
-    if (!result.isConfirmed) return
+    if (!ok) return
 
     try {
       plsWait("Processing...")

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Swal from "sweetalert2";
 import Image from "next/image";
 import moment from "moment";
 import jsPDF from "jspdf";
@@ -30,6 +29,7 @@ import {
   totalInWords,
 } from "../../../../../../../Functions/Functions";
 import api from "@/lib/api";
+import { askFor, closeWait, confirm, notice } from "@/lib/feedback";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -57,7 +57,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { escapeHtml } from "@/lib/security/escapeHtml";
 import { safeUrl } from "@/lib/security/safeUrl";
 
 // ──────────────────────────────────────────────
@@ -107,7 +106,7 @@ export default function DraftPurchasePage({
 
   const isUpdatingAnyLine = Boolean(updatingLineId);
 
-  Swal.close();
+  closeWait();
   const router = useRouter();
   const params = useParams();
 
@@ -164,31 +163,25 @@ export default function DraftPurchasePage({
 
   const uploadLPOFile = async () => {
     try {
-      const { value: files } = await Swal.fire({
+      const picked = await askFor({
         title: "Select Files",
-        input: "file",
-        inputAttributes: {
-          accept: "image/*",
-          "aria-label": "Upload your Files",
-          multiple: "multiple",
-        },
-        preConfirm: (fileInput) => {
+        confirmText: "OK",
+        fields: [{ name: "files", type: "file", accept: "image/*", multiple: true }],
+        validate: ({ files }) => {
           const maxSize = 1024 * 1024;
-          const files = fileInput instanceof FileList ? Array.from(fileInput) : [];
 
           for (const file of files) {
             if (file.size > maxSize) {
-              Swal.showValidationMessage(`File "${file.name}" exceeds 1MB limit.`);
-              return false;
+              return `File "${file.name}" exceeds 1MB limit.`;
             }
             if (file.type === "application/pdf") {
-              Swal.showValidationMessage(`PDF files are not allowed: "${file.name}".`);
-              return false;
+              return `PDF files are not allowed: "${file.name}".`;
             }
           }
-          return files;
+          return undefined;
         },
       });
+      const files = picked?.files;
 
       if (files && files.length > 0) {
         plsWait("Uploading...");
@@ -200,10 +193,17 @@ export default function DraftPurchasePage({
         const successfulUploads = results.filter((r) => r.success).length;
         const failedUploads = results.filter((r) => !r.success).length;
 
-        Swal.fire({
+        notice({
           title: "Upload Results",
-          html: `Successfully uploaded ${escapeHtml(successfulUploads)} file(s).<br>Failed to upload ${escapeHtml(failedUploads)} file(s).`,
+          content: (
+            <>
+              Successfully uploaded {successfulUploads} file(s).
+              <br />
+              Failed to upload {failedUploads} file(s).
+            </>
+          ),
           icon: successfulUploads > 0 ? "success" : "warning",
+          closeText: "OK",
         });
       }
     } catch (error) {
@@ -283,17 +283,15 @@ export default function DraftPurchasePage({
     if (isUpdatingAnyLine) return;
 
     try {
-      const result = await Swal.fire({
+      const ok = await confirm({
         title: "Are you sure?",
         text: "You won't be able to revert this!",
         icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, delete it!",
+        confirmText: "Yes, delete it!",
+        danger: true,
       });
 
-      if (!result.isConfirmed) return;
+      if (!ok) return;
 
       plsWait("");
       const url = `/api/Vendor/Bill/${encodeURIComponent(id)}`;
@@ -350,18 +348,15 @@ export default function DraftPurchasePage({
     if (isUpdatingAnyLine) return;
 
     try {
-      const result = await Swal.fire({
+      const ok = await confirm({
         title: "Are you sure?",
         text: "Do you want to proceed with updating this Request for Purchase?",
         icon: "question",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, update it!",
-        cancelButtonText: "Cancel",
+        confirmText: "Yes, update it!",
+        cancelText: "Cancel",
       });
 
-      if (!result.isConfirmed) return;
+      if (!ok) return;
 
       plsWait("Updating Request for Purchase");
       const url = `/api/VendorBillPost?po=${Singlebill._id}&user=${encodeURIComponent(
@@ -394,18 +389,15 @@ export default function DraftPurchasePage({
     if (isUpdatingAnyLine) return;
 
     try {
-      const result = await Swal.fire({
+      const ok = await confirm({
         title: "Are you sure?",
         text: "Do you want to proceed with updating this Request for Purchase?",
         icon: "question",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, update it!",
-        cancelButtonText: "Cancel",
+        confirmText: "Yes, update it!",
+        cancelText: "Cancel",
       });
 
-      if (!result.isConfirmed) return;
+      if (!ok) return;
 
       plsWait("Updating Request for Purchase");
       const url = `/api/VendorBillPost?po=${Singlebill._id}&user=${encodeURIComponent(
@@ -434,22 +426,38 @@ export default function DraftPurchasePage({
   const reversePO = async () => {
     if (isUpdatingAnyLine || !user.isAdmin) return;
 
-    const { value: reason, isConfirmed } = await Swal.fire({
+    const answer = await askFor({
       title: "Reverse this purchase?",
-      html: `This removes every product on <b>${escapeHtml(Singlebill.billReferenceNo)}</b> from the warehouse, reduces the vendor's balance by <b>${escapeHtml(Business.currency?.currency?.Symbol || "")}${escapeHtml(money(Singlebill.grandTotal))}</b> and reverses the purchase journal.<br/><br/>It cannot be posted again afterwards.`,
+      content: (
+        <>
+          This removes every product on <b>{Singlebill.billReferenceNo}</b> from the warehouse, reduces the vendor&apos;s balance by{" "}
+          <b>
+            {Business.currency?.currency?.Symbol || ""}
+            {money(Singlebill.grandTotal)}
+          </b>{" "}
+          and reverses the purchase journal.
+          <br />
+          <br />
+          It cannot be posted again afterwards.
+        </>
+      ),
       icon: "warning",
-      input: "textarea",
-      inputLabel: "Reason for reversal",
-      inputPlaceholder: "e.g. wrong quantities received",
-      inputValidator: (value) => (!value?.trim() ? "Please give a reason" : undefined),
-      showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
-      confirmButtonText: "Yes, reverse it",
-      cancelButtonText: "Cancel",
+      fields: [
+        {
+          name: "reason",
+          type: "textarea",
+          label: "Reason for reversal",
+          placeholder: "e.g. wrong quantities received",
+        },
+      ],
+      validate: (values) => (!values.reason ? "Please give a reason" : undefined),
+      danger: true,
+      confirmText: "Yes, reverse it",
+      cancelText: "Cancel",
     });
 
-    if (!isConfirmed) return;
+    if (!answer) return;
+    const reason = answer.reason;
 
     try {
       plsWait("Reversing purchase");
@@ -481,36 +489,29 @@ export default function DraftPurchasePage({
   const duplicatePO = async () => {
     if (isUpdatingAnyLine || !canDuplicate || Singlebill.status !== "Reversed") return;
 
-    const { value: form, isConfirmed } = await Swal.fire({
+    const answer = await askFor({
       title: "Duplicate this purchase?",
-      html: `
-        <p style="font-size:14px;margin-bottom:12px">A new draft is made from <b>${escapeHtml(Singlebill.billReferenceNo)}</b> with the same vendor, warehouse and products, at today's buying prices. Nothing is posted until it is approved.</p>
-        <label for="dup-ref" style="display:block;text-align:left;font-size:13px;margin-bottom:4px">New reference number</label>
-        <input id="dup-ref" class="swal2-input" style="margin:0 0 12px;width:100%" maxlength="60" placeholder="e.g. 1024" />
-        <label for="dup-date" style="display:block;text-align:left;font-size:13px;margin-bottom:4px">Date</label>
-        <input id="dup-date" type="date" class="swal2-input" style="margin:0;width:100%" value="${moment().format("YYYY-MM-DD")}" />
-      `,
+      content: (
+        <p>
+          A new draft is made from <b>{Singlebill.billReferenceNo}</b> with the same vendor, warehouse and products, at today&apos;s buying prices. Nothing is posted until it is approved.
+        </p>
+      ),
       icon: "question",
-      focusConfirm: false,
-      showCancelButton: true,
-      confirmButtonText: "Duplicate",
-      cancelButtonText: "Cancel",
-      preConfirm: () => {
-        const refNo = document.getElementById("dup-ref").value.trim();
-        const recievedDate = document.getElementById("dup-date").value;
-        if (!refNo) {
-          Swal.showValidationMessage("Please give the new reference number");
-          return false;
-        }
-        if (!recievedDate) {
-          Swal.showValidationMessage("Please choose a date");
-          return false;
-        }
-        return { refNo, recievedDate };
+      fields: [
+        { name: "refNo", label: "New reference number", maxLength: 60, placeholder: "e.g. 1024" },
+        { name: "recievedDate", label: "Date", type: "date", value: moment().format("YYYY-MM-DD") },
+      ],
+      validate: ({ refNo, recievedDate }) => {
+        if (!refNo) return "Please give the new reference number";
+        if (!recievedDate) return "Please choose a date";
+        return undefined;
       },
+      confirmText: "Duplicate",
+      cancelText: "Cancel",
     });
 
-    if (!isConfirmed || !form) return;
+    if (!answer) return;
+    const form = { refNo: answer.refNo, recievedDate: answer.recievedDate };
 
     try {
       plsWait("Duplicating purchase");
@@ -531,11 +532,23 @@ export default function DraftPurchasePage({
 
       const target = `/${params.auth}/V4/purchase/purchase/${data.newPurchase}`;
       if (Array.isArray(data.skipped) && data.skipped.length) {
-        await Swal.fire({
+        await notice({
           title: `${data.billReferenceNo} created`,
-          html: `These products were left out:<br/><br/>${data.skipped.map((s) => escapeHtml(s)).join("<br/>")}`,
+          content: (
+            <>
+              These products were left out:
+              <br />
+              <br />
+              {data.skipped.map((s, i) => (
+                <React.Fragment key={i}>
+                  {i > 0 ? <br /> : null}
+                  {String(s ?? "")}
+                </React.Fragment>
+              ))}
+            </>
+          ),
           icon: "warning",
-          confirmButtonText: "Open the draft",
+          closeText: "Open the draft",
         });
       } else {
         SuccessToast(`${data.billReferenceNo} created as a draft`);
@@ -870,16 +883,16 @@ export default function DraftPurchasePage({
 
       if (win) {
         win.onload = () => {
-          Swal.close();
+          closeWait();
           win.print();
         };
-        Swal.close();
+        closeWait();
       } else {
         doc.save(`PO-${bill.billReferenceNo || "purchase"}.pdf`);
-        Swal.close();
+        closeWait();
       }
     } catch (error) {
-      Swal.close();
+      closeWait();
       console.error("Error generating PDF:", error);
       ErrorMessage("Could not generate the PDF");
     }
@@ -1135,7 +1148,7 @@ export default function DraftPurchasePage({
                           isUpdating ? "opacity-60 pointer-events-none" : ""
                         }`}
                       >
-                        <TableCell className="text-center font-medium">
+                        <TableCell className="text-center font-medium whitespace-normal break-words min-w-[9rem]">
                           <Link
                             href={`/${params.auth}/V4/inventory/inventory/${line.item._id}`}
                             className="text-primary hover:underline text-xs sm:text-sm"

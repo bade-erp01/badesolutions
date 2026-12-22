@@ -11,20 +11,18 @@ import {
 } from "../../../../../../Functions/Functions";
 import { useState } from "react";
 import Image from "next/image";
-import Swal from "sweetalert2";
+import { closeWait, confirm } from "@/lib/feedback";
 
 // the same supplier entered twice in this business (backend lib/vendors/duplicates.js): ask first
 async function sameSupplierOk(r) {
   if (r.status !== 409 || r.data?.code !== "VENDOR_EXISTS") return false;
-  const { isConfirmed } = await Swal.fire({
+  return confirm({
     icon: "warning",
     title: "Same supplier?",
     text: `${r.data.error} Save it anyway?`,
-    showCancelButton: true,
-    confirmButtonText: "Save anyway",
-    cancelButtonText: "Cancel",
+    confirmText: "Save anyway",
+    cancelText: "Cancel",
   });
-  return isConfirmed;
 }
 
 export default function SingleVendorpage({
@@ -54,7 +52,7 @@ export default function SingleVendorpage({
       if (await sameSupplierOk(r)) {
         plsWait("Onboarding new supplier please wait...");
         r = await api.post("/api/Vendor/New", { ...formData, confirmDuplicate: true });
-      } else if (r.data?.code === "VENDOR_EXISTS") return Swal.close();
+      } else if (r.data?.code === "VENDOR_EXISTS") return closeWait();
       if (!r.ok) throw new Error(r.error);
       const { data } = r;
 

@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import Swal from "sweetalert2";
+import { confirm, notice, askFor, closeWait } from "@/lib/feedback";
 import moment from "moment";
 import Notch from "@/app/Components/Notch";
 import { Separator } from "@/components/ui/separator";
@@ -53,7 +53,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
   const isOlderThan24Hours = moment().diff(createdAt, "hours") < 24;
 
   useEffect(() => {
-    Swal.close();
+    closeWait();
   }, []);
 
   const checkExpiryDate = (createdAt) => {
@@ -88,17 +88,18 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
       await new Promise((resolve) => setTimeout(resolve, 800));
 
       await printQuotationPdf(business, customer, billData, {
-        onOpen: () => Swal.close(),
+        onOpen: () => closeWait(),
       });
     } catch (error) {
-      Swal.close();
+      closeWait();
 
       console.error("Error generating quotation PDF:", error);
 
-      Swal.fire({
+      notice({
         icon: "error",
         title: "Quotation Error",
         text: "Unable to generate the quotation PDF.",
+        closeText: "OK",
       });
     }
   };
@@ -136,17 +137,15 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
 
   const deleteDraftInvoice = async () => {
     try {
-      const result = await Swal.fire({
+      const result = await confirm({
         title: "Are you sure?",
         text: "You won't be able to revert this!",
         icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#3085d6",
-        cancelButtonColor: "#d33",
-        confirmButtonText: "Yes, delete it!",
+        confirmText: "Yes, delete it!",
+        danger: true,
       });
 
-      if (!result.isConfirmed) return;
+      if (!result) return;
 
       plsWait("Deleting draft. Please wait.");
       const url = `/api/Draft/order/Delete/${bill._id}`;
@@ -162,12 +161,12 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
         router.back();
       } else {
         ErrorMessage(data.error || response.error || "Failed to delete draft invoice.");
-        Swal.close();
+        closeWait();
         router.refresh();
       }
     } catch (error) {
       ErrorMessage(error.message || "Unexpected error occurred.");
-      Swal.close();
+      closeWait();
       router.refresh();
     }
   };
@@ -176,17 +175,16 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
   const duplicateDraftInvoice = async () => {
     try {
       const mine = user._id === Singlebill.invoicerId;
-      const result = await Swal.fire({
+      const result = await confirm({
         title: "Duplicate this draft?",
         text: mine
           ? "A new draft is made with the same customer, products, quantities and prices. This draft stays as it is."
           : `A new draft of your own is made from ${Singlebill.RaiseBy ? `${Singlebill.RaiseBy}'s` : "this"} draft, with the same customer, products, quantities and prices. Their draft stays as it is.`,
         icon: "question",
-        showCancelButton: true,
-        confirmButtonText: "Duplicate",
-        cancelButtonText: "Cancel",
+        confirmText: "Duplicate",
+        cancelText: "Cancel",
       });
-      if (!result.isConfirmed) return;
+      if (!result) return;
 
       plsWait("Duplicating draft. Please wait.");
       const response = await api.post(
@@ -243,17 +241,20 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
     isProcessing = true;
 
     try {
-      const { value: userInput } = await Swal.fire({
+      const opsAnswer = await askFor({
         title: "Enter your Operational Code",
-        input: "password",
-        inputLabel: "This action will Adjust Inventory of Billing location.",
-        inputPlaceholder: "Provide OPS CODE",
-        inputAutoFocus: true,
-        showCancelButton: true,
-        inputValidator: (value) => {
-          if (!value) return "You need to Enter your code!";
-        },
+        fields: [
+          {
+            name: "ops",
+            type: "password",
+            label: "This action will Adjust Inventory of Billing location.",
+            placeholder: "Provide OPS CODE",
+          },
+        ],
+        validate: (values) => (values.ops ? undefined : "You need to Enter your code!"),
+        confirmText: "OK",
       });
+      const userInput = opsAnswer?.ops;
 
       if (!userInput) {
         isProcessing = false;
@@ -507,8 +508,10 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               </button>
             )}
 
+          {/* an expired draft (business limits drafts to 24 hours) can't be duplicated */}
           {user.raiseInvoice &&
             isDraft &&
+            (!userInfo.business.InvoiceRestriction || isOlderThan24Hours) &&
             ["Erp", "Sales-app"].includes(Singlebill.means || "Erp") && (
               <button
                 title="Make a copy of this draft as your own draft"

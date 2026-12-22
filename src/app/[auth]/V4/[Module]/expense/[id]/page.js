@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import Swal from "sweetalert2";
+import { confirm, toastSuccess } from "@/lib/feedback";
 
 import {
   plsWait,
@@ -66,24 +66,22 @@ export default function Page({ data, Currentuser, business }) {
   };
 
   const DeleteExpense = async () => {
-    const confirm = await Swal.fire({
+    const ok = await confirm({
       title: "Delete Expense?",
       text: "This action cannot be undone.",
       icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
-      confirmButtonText: "Yes, Delete",
+      confirmText: "Yes, Delete",
+      danger: true,
     });
 
-    if (!confirm.isConfirmed) return;
+    if (!ok) return;
 
     try {
       plsWait("Deleting expense...");
       const res = await api.del(`/api/Expense/${expense._id}`);
 
       if (res.ok) {
-        Swal.fire("Deleted!", "Expense has been deleted successfully.", "success");
+        toastSuccess("Expense has been deleted successfully.");
         Router.back();
       } else {
         const error = res.data || {};
@@ -95,16 +93,15 @@ export default function Page({ data, Currentuser, business }) {
   };
 
   const ActionBTN = async (action) => {
-    const confirm = await Swal.fire({
+    const ok = await confirm({
       title: `Confirm ${action}`,
       text: `This will ${action.toLowerCase()} the expense and update ledger entries.`,
       icon: "question",
-      showCancelButton: true,
-      confirmButtonColor: action === "Approved" ? "#16a34a" : "#ef4444",
-      confirmButtonText: `Yes, ${action}`,
+      confirmText: `Yes, ${action}`,
+      danger: action !== "Approved",
     });
 
-    if (!confirm.isConfirmed) return;
+    if (!ok) return;
 
     try {
       setFormData((prev) => ({ ...prev, status: action }));
@@ -116,7 +113,8 @@ export default function Page({ data, Currentuser, business }) {
 
       plsWait(`${action}ing expense...`);
 
-      const res = await api.patch(`/api/Expense/${expense._id}`, formData);
+      // the action goes with this request: the state set above is not in `formData` until the next render
+      const res = await api.patch(`/api/Expense/${expense._id}`, { ...formData, status: action });
 
       const response = res.data || {};
 
