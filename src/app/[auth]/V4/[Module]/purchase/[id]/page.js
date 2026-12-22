@@ -17,6 +17,7 @@ import {
   ArrowTrendingUpIcon,
   PrinterIcon,
   ArrowUturnLeftIcon,
+  DocumentDuplicateIcon,
 } from "@heroicons/react/24/solid";
 import { Loader2 } from "lucide-react";
 
@@ -469,6 +470,78 @@ export default function DraftPurchasePage({
       } else {
         throw new Error(data.error || "Reversal failed");
       }
+    } catch (error) {
+      ErrorMessage(error.message || "Network error");
+    }
+  };
+
+  // Only a reversed purchase can be duplicated: a new Draft with the same vendor,
+  // warehouse and lines, under its own reference number.
+  const canDuplicate = Boolean(user.isAdmin || user.raiseLpo);
+  const duplicatePO = async () => {
+    if (isUpdatingAnyLine || !canDuplicate || Singlebill.status !== "Reversed") return;
+
+    const { value: form, isConfirmed } = await Swal.fire({
+      title: "Duplicate this purchase?",
+      html: `
+        <p style="font-size:14px;margin-bottom:12px">A new draft is made from <b>${escapeHtml(Singlebill.billReferenceNo)}</b> with the same vendor, warehouse and products, at today's buying prices. Nothing is posted until it is approved.</p>
+        <label for="dup-ref" style="display:block;text-align:left;font-size:13px;margin-bottom:4px">New reference number</label>
+        <input id="dup-ref" class="swal2-input" style="margin:0 0 12px;width:100%" maxlength="60" placeholder="e.g. 1024" />
+        <label for="dup-date" style="display:block;text-align:left;font-size:13px;margin-bottom:4px">Date</label>
+        <input id="dup-date" type="date" class="swal2-input" style="margin:0;width:100%" value="${moment().format("YYYY-MM-DD")}" />
+      `,
+      icon: "question",
+      focusConfirm: false,
+      showCancelButton: true,
+      confirmButtonText: "Duplicate",
+      cancelButtonText: "Cancel",
+      preConfirm: () => {
+        const refNo = document.getElementById("dup-ref").value.trim();
+        const recievedDate = document.getElementById("dup-date").value;
+        if (!refNo) {
+          Swal.showValidationMessage("Please give the new reference number");
+          return false;
+        }
+        if (!recievedDate) {
+          Swal.showValidationMessage("Please choose a date");
+          return false;
+        }
+        return { refNo, recievedDate };
+      },
+    });
+
+    if (!isConfirmed || !form) return;
+
+    try {
+      plsWait("Duplicating purchase");
+      const response = await api.post(
+        `/api/purchase/${encodeURIComponent(Singlebill._id)}/duplicate`,
+        form,
+        {
+          headers: {
+            "idempotency-key": `duplicate-${Singlebill._id}-${crypto.randomUUID()}`,
+          },
+        }
+      );
+
+      const data = response.data || { error: response.error };
+      if (!response.ok || !data.newPurchase) {
+        throw new Error(data.error || "The purchase could not be duplicated");
+      }
+
+      const target = `/${params.auth}/V4/purchase/purchase/${data.newPurchase}`;
+      if (Array.isArray(data.skipped) && data.skipped.length) {
+        await Swal.fire({
+          title: `${data.billReferenceNo} created`,
+          html: `These products were left out:<br/><br/>${data.skipped.map((s) => escapeHtml(s)).join("<br/>")}`,
+          icon: "warning",
+          confirmButtonText: "Open the draft",
+        });
+      } else {
+        SuccessToast(`${data.billReferenceNo} created as a draft`);
+      }
+      // a full load: this page keeps the order it was opened with in state
+      window.location.assign(target);
     } catch (error) {
       ErrorMessage(error.message || "Network error");
     }
@@ -998,6 +1071,19 @@ export default function DraftPurchasePage({
                 >
                   <ArrowUturnLeftIcon className="h-4 w-4" />
                   Reverse Purchase
+                </Button>
+              )}
+
+              {canDuplicate && isReversed && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={isUpdatingAnyLine}
+                  onClick={duplicatePO}
+                  className="gap-2"
+                >
+                  <DocumentDuplicateIcon className="h-4 w-4" />
+                  Duplicate
                 </Button>
               )}
             </div>

@@ -28,6 +28,7 @@ import {
   TrashIcon,
   PrinterIcon,
   ShoppingCartIcon,
+  DocumentDuplicateIcon,
 } from "@heroicons/react/24/solid";
 import { ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
 
@@ -168,6 +169,40 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
       ErrorMessage(error.message || "Unexpected error occurred.");
       Swal.close();
       router.refresh();
+    }
+  };
+
+  // Staff who raise invoices can copy any draft, whoever raised it: the copy is their own draft.
+  const duplicateDraftInvoice = async () => {
+    try {
+      const mine = user._id === Singlebill.invoicerId;
+      const result = await Swal.fire({
+        title: "Duplicate this draft?",
+        text: mine
+          ? "A new draft is made with the same customer, products, quantities and prices. This draft stays as it is."
+          : `A new draft of your own is made from ${Singlebill.RaiseBy ? `${Singlebill.RaiseBy}'s` : "this"} draft, with the same customer, products, quantities and prices. Their draft stays as it is.`,
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Duplicate",
+        cancelButtonText: "Cancel",
+      });
+      if (!result.isConfirmed) return;
+
+      plsWait("Duplicating draft. Please wait.");
+      const response = await api.post(
+        `/api/Draft/duplicate/${encodeURIComponent(bill._id)}`,
+        {},
+        { headers: { "idempotency-key": `duplicate-draft-${bill._id}-${crypto.randomUUID()}` } },
+      );
+      const data = response.data || {};
+      if (!response.ok || !data.result) {
+        throw new Error(data.error || response.error || "The draft could not be duplicated.");
+      }
+      SuccessToast("Draft duplicated");
+      // a full load: this page keeps the draft it was opened with in state
+      window.location.assign(`/${params.auth}/V4/Sales/Sales/Draft/${data.result}`);
+    } catch (error) {
+      ErrorMessage(error.message || "Unexpected error occurred.");
     }
   };
 
@@ -469,6 +504,19 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                 className="inline-flex items-center justify-center p-2.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition"
               >
                 <TrashIcon className="h-6 w-6 text-red-500" />
+              </button>
+            )}
+
+          {user.raiseInvoice &&
+            isDraft &&
+            ["Erp", "Sales-app"].includes(Singlebill.means || "Erp") && (
+              <button
+                title="Make a copy of this draft as your own draft"
+                onClick={duplicateDraftInvoice}
+                className="inline-flex items-center gap-2 px-3 py-2.5 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 font-semibold text-sm border border-border transition"
+              >
+                <DocumentDuplicateIcon className="h-5 w-5" />
+                <span className="hidden sm:inline">Duplicate</span>
               </button>
             )}
 
