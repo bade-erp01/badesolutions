@@ -612,7 +612,7 @@ export default function StorefrontSettings({ isAdmin, business }) {
           <CardDescription>Shoppers see this rule before they pay. Products you ship are not affected.</CardDescription>
         </CardHeader>
         <CardContent>
-          <fieldset className="space-y-2" disabled={ro}>
+          <fieldset className="relative space-y-2" disabled={ro}>
             <legend className="sr-only">Refunds of digital products</legend>
             {[
               ["none", "No refunds once paid"],

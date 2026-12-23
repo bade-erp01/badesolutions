@@ -229,3 +229,10 @@
     min-height: 44px;
   }
 }
+
+/* the ERP frame (Components/Wrapper.js) fills the window; only its main panel scrolls */
+html.erp-frame,
+html.erp-frame body {
+  height: 100%;
+  overflow: hidden;
+}

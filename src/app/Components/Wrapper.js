@@ -236,6 +236,14 @@ export default function Wrapper({ children }) {
     driverObj.drive();
   };
 
+  // the ERP fills the window and only its main panel scrolls: the page itself never does, so there is
+  // never a second scrollbar (something taller than the window outside the panel can't add one)
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("erp-frame");
+    return () => root.classList.remove("erp-frame");
+  }, []);
+
   // Auto start tour for first time users
   useEffect(() => {
     const hasSeenTour = localStorage.getItem("hasSeenTour");
@@ -308,7 +316,7 @@ export default function Wrapper({ children }) {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-var(--push-banner-h,0px))] bg-background">
+    <div className="flex h-[calc(100dvh-var(--push-banner-h,0px))] overflow-hidden bg-background">
       {/* Ctrl+K / ⌘K: go to any page the user may open (no button: shortcut only) */}
       {user?.business && user?.user && <RouteFinder />}
       {/* Desktop Sidebar */}
