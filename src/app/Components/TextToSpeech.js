@@ -228,9 +228,9 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from "@/components/ui/button";
-import {FileText } from "lucide-react";
+import { FileText, Loader2, Square } from "lucide-react";
 import api from "@/lib/api";
 
 // "Read summary": with `customerId`, reads the customer's briefing from the backend
@@ -240,6 +240,11 @@ import api from "@/lib/api";
 export default function TextToSpeechTrigger({ text, customerId }) {
   const [voice, setVoice] = useState(null);
   const [briefing, setBriefing] = useState("");
+  const [state, setState] = useState("idle"); // idle | loading | playing
+  const audioRef = useRef(null);
+  const noVoiceRef = useRef(false); // the Nigerian voice (Spitch) isn't set up: don't ask again
+
+  useEffect(() => () => { audioRef.current?.pause(); }, []);
 
   useEffect(() => {
     if (!customerId) return undefined;
@@ -255,20 +260,25 @@ export default function TextToSpeechTrigger({ text, customerId }) {
       const loadVoices = () => {
       const voices = window.speechSynthesis.getVoices();
 
+      // a Nigerian woman's voice: Microsoft Ezinne (Edge, Windows/Android with the Nigerian voice
+      // installed); else another Nigerian English voice that isn't the man's (Abeo); else the
+      // nearest woman's English voice the device has (Chrome has no Nigerian voice)
+      const name = (v) => v.name.toLowerCase();
+      const isNg = (v) => String(v.lang).replace("_", "-").toLowerCase() === "en-ng" || name(v).includes("nigeria");
+      const female = ["ezinne", "female", "zira", "libby", "sonia", "maisie", "hazel", "susan", "aria", "jenny", "leah", "luna", "samantha", "karen", "moira", "tessa", "serena", "victoria"];
+      const isFemale = (v) => female.some((n) => name(v).includes(n));
+      const male = ["abeo", "male", "david", "mark", "george", "ryan", "guy", "thomas", "daniel", "william"];
+      const isMale = (v) => !isFemale(v) && male.some((n) => name(v).includes(n));
+      const en = voices.filter((v) => String(v.lang).toLowerCase().startsWith("en"));
       const preferredVoice =
-        voices.find((v) =>
-          v.name.toLowerCase().includes('google uk english female')
-        ) ||
-        voices.find((v) =>
-          v.name.toLowerCase().includes('google uk english')
-        ) ||
-        voices.find((v) =>
-          v.lang === 'en-ZA' || v.name.toLowerCase().includes('south african')
-        ) ||
-        voices.find((v) =>
-          v.lang === 'en-NG' || v.name.toLowerCase().includes('nigerian')
-        ) ||
-        voices.find((v) => v.lang.startsWith('en-'));
+        en.find((v) => name(v).includes("ezinne")) ||
+        en.find((v) => isNg(v) && isFemale(v)) ||
+        en.find((v) => isNg(v) && !isMale(v)) ||
+        en.find((v) => name(v).includes("google uk english female")) ||
+        en.find((v) => /^en-(gb|za|ke|gh)/i.test(String(v.lang).replace("_", "-")) && isFemale(v)) ||
+        en.find((v) => isFemale(v)) ||
+        en.find((v) => !isMale(v)) ||
+        en[0];
 
       setVoice(preferredVoice || null);
     };
@@ -280,7 +290,8 @@ export default function TextToSpeechTrigger({ text, customerId }) {
     }
   }, []);
 
-  const speakText = () => {
+  // the browser's own voice (Ezinne in Edge, else the nearest woman's English voice)
+  const speakInBrowser = () => {
     if (!('speechSynthesis' in window) || !voice) return;
 
     const utterance = new SpeechSynthesisUtterance(briefing || text);
@@ -294,6 +305,38 @@ export default function TextToSpeechTrigger({ text, customerId }) {
     window.speechSynthesis.speak(utterance);
   };
 
+  const stop = () => {
+    audioRef.current?.pause();
+    audioRef.current = null;
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    setState("idle");
+  };
+
+  // the briefing in a Nigerian woman's voice (backend GET /api/customer/:id/briefing/audio, Spitch);
+  // the browser's voice when that isn't set up or doesn't answer
+  const speakText = async () => {
+    if (state !== "idle") return stop();
+    if (!customerId || noVoiceRef.current) return speakInBrowser();
+    setState("loading");
+    const r = await api.get(`/api/customer/${encodeURIComponent(customerId)}/briefing/audio`);
+    if (!r.ok || !r.data?.audio) {
+      if (r.data?.fallback && /isn't set up/.test(r.data?.error || "")) noVoiceRef.current = true;
+      setState("idle");
+      return speakInBrowser();
+    }
+    const audio = new Audio(`data:${r.data.type || "audio/mpeg"};base64,${r.data.audio}`);
+    audioRef.current = audio;
+    audio.onended = () => { if (audioRef.current === audio) { audioRef.current = null; setState("idle"); } };
+    try {
+      await audio.play();
+      setState("playing");
+    } catch {
+      audioRef.current = null;
+      setState("idle");
+      speakInBrowser();
+    }
+  };
+
   return (
     <Button
             variant="ghost"
@@ -302,8 +345,8 @@ export default function TextToSpeechTrigger({ text, customerId }) {
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
             onClick={speakText}
           >
-            <FileText className="w-4 h-4" />
-            <span className="text-xs">Read Summary</span>
+            {state === "loading" ? <Loader2 className="w-4 h-4 animate-spin" /> : state === "playing" ? <Square className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
+            <span className="text-xs">{state === "loading" ? "Preparing…" : state === "playing" ? "Stop" : "Read Summary"}</span>
     </Button>
   );
 }

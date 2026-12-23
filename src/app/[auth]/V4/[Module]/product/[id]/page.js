@@ -608,7 +608,7 @@ export default function SingleProductpage({
                     </div>
 
                     {showKind && (
-                      <div className="sm:col-span-2 lg:col-span-3">
+                      <div>
                         <label htmlFor="kind" className={infoLabelCls}>How is it supplied?</label>
                         <div className="mt-2">
                           <select
@@ -619,17 +619,16 @@ export default function SingleProductpage({
                             className={infoInputCls}
                           >
                             <option value="stock">Kept in stock</option>
-                            <option value="toOrder">Supplied to order by the vendor</option>
-                            <option value="digital">Digital (a download)</option>
+                            <option value="toOrder">Supplied to order by vendor (dropshipping)</option>
+                            <option value="digital">Digital product</option>
                           </select>
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {(formData.kind || "stock") === "toOrder"
-                            ? "You don't keep it. The vendor sends it when a customer orders, so no stock is counted."
+                            ? "The vendor sends it to the customer; no stock is counted."
                             : (formData.kind || "stock") === "digital"
-                              ? "A file the customer downloads after paying. Nothing is counted or shipped."
-                              : "Counted in your warehouses, as usual."}
-                          {" "}It can only be changed while there is no stock on hand and it is on no open bill, purchase order or transfer.
+                              ? "A download after payment; nothing is shipped."
+                              : "Counted in your warehouses."}
                         </p>
                       </div>
                     )}

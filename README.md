@@ -64,7 +64,7 @@ how it goes live.
 | Vendor page → Pickup address (for couriers) | See: as supplier orders; change: admins, purchase-order raisers; only with `business.features.productKinds` | `Components/SupplierOrders/PickupAddressCard.js`, `V4/[Module]/vendor/[id]/page.js` |
 | Merchant portal → Orders to send (accept, decline, mark sent with carrier and tracking, delivered; the supplier's own pickup address at the top) | Suppliers | `merchant/orders-to-send/`, `portals/merchant/components/PickupAddress.js` |
 | Pop-ups and messages: `src/lib/feedback.js` (toasts and dialogs; SweetAlert and browser alert/confirm are no longer used) | Everyone | `src/lib/feedback.js` |
-| Customer page → Read summary: reads the customer's briefing from the backend (what they buy, how often, what they owe and how overdue, credit used, stage, visit days, tickets, returns, birthday, advice) | Staff, Sales Portal reps | `Components/TextToSpeech.js` (CRM `[Module]/crm/[id]`, `SalesPortal/Customers/[id]`) |
+| Customer page → Read summary: plays the briefing in a Nigerian woman's voice (Spitch, from the backend) or, if that isn't set up, the browser's voice (Ezinne in Edge, else the nearest woman's English voice); press again to stop. Reads the customer's briefing from the backend (what they buy, how often, what they owe and how overdue, credit used, stage, visit days, tickets, returns, birthday, advice) | Staff, Sales Portal reps | `Components/TextToSpeech.js` (CRM `[Module]/crm/[id]`, `SalesPortal/Customers/[id]`) |
 | Sign-in pages unlock after 15 s if the bot check hangs | Everyone | `components/Turnstile.js` |
 
 ## Store ads

@@ -306,16 +306,16 @@ export default function ProductForm({
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="stock">Kept in stock</SelectItem>
-                          <SelectItem value="toOrder">Supplied to order by the vendor</SelectItem>
-                          <SelectItem value="digital">Digital (a download)</SelectItem>
+                          <SelectItem value="toOrder">Supplied to order by vendor (dropshipping)</SelectItem>
+                          <SelectItem value="digital">Digital product</SelectItem>
                         </SelectContent>
                       </Select>
                       <p className="text-sm text-muted-foreground">
                         {formData.kind === "toOrder"
-                          ? "You don't keep it. The vendor sends it when a customer orders, so no stock is counted."
+                          ? "The vendor sends it to the customer; no stock is counted."
                           : formData.kind === "digital"
-                            ? "A file the customer downloads after paying. Nothing is counted or shipped."
-                            : "Counted in your warehouses, as usual."}
+                            ? "A download after payment; nothing is shipped."
+                            : "Counted in your warehouses."}
                       </p>
                     </div>
                   )}
