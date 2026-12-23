@@ -44,8 +44,7 @@ import LoyaltyBanner from "./LoyaltyBanner";
 const KIND_LABEL = { toOrder: "To order", digital: "Digital" };
 
 // The ERP's phone tab bar (MobileShell) is fixed at the bottom, 4rem tall: the action bar sits on
-// top of it, and the floating invoice menu (Notch) moves above the action bar.
-const LIFT_NOTCH = "@media (max-width: 767px) { .sidePan { bottom: calc(10.5rem + env(safe-area-inset-bottom, 0px)) !important; } }";
+// top of it, and the floating invoice menu (Notch) moves above the action bar (BottomBar aboveTabs).
 
 // SendPayLink and DeliveryModal draw their own buttons; stretch them to the bar's 48px touch size.
 const FIT_BUTTON = "flex min-w-0 empty:hidden flex-1 [&>button]:h-12 [&>button]:w-full [&>button]:justify-center [&>button]:mr-0 [&>span]:w-full [&>span]:justify-center";
@@ -104,7 +103,6 @@ export default function InvoicePhone({
 
   return (
     <div className="sales-app erp-sp space-y-4 bg-sp-bg pb-28 text-sp-ink">
-      <style>{LIFT_NOTCH}</style>
 
       {/* ========== HEADER ========== */}
       <Card className="space-y-3 p-4">

@@ -272,9 +272,13 @@ export function Pager({ page, pages, onChange }) {
 
 // The fixed action bar at the bottom of a detail screen (thumb reach on a phone).
 // `aboveTabs`: the ERP's phone screens have their own tab bar (4rem) at the bottom, so the
-// bar sits just above it there.
+// bar sits just above it there, and the ERP's floating menu button (Notch, .sidePan) moves up
+// above this bar instead of covering its last button.
+const LIFT_NOTCH = "@media (max-width: 767px) { .sidePan { bottom: calc(10.5rem + env(safe-area-inset-bottom, 0px)) !important; } }";
 export function BottomBar({ children, aboveTabs = false }) {
   return (
+    <>
+    {aboveTabs && <style>{LIFT_NOTCH}</style>}
     <div
       className={`fixed inset-x-0 z-30 border-t border-sp-line bg-sp-surface/95 backdrop-blur ${aboveTabs ? "" : "bottom-0"}`}
       style={
@@ -285,6 +289,7 @@ export function BottomBar({ children, aboveTabs = false }) {
     >
       <div className="mx-auto flex max-w-xl gap-2 px-4 pt-3">{children}</div>
     </div>
+    </>
   );
 }
 
