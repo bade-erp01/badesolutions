@@ -54,7 +54,12 @@ export default function ProductForm({
     Manufacture_code: "",
     Nafdac: "",
     weightKg: "",
+    // how it is supplied (backend lib/products/kind.js): stock | toOrder | digital
+    kind: "stock",
   });
+  // products supplied to order and digital products: only where the business has them
+  // (session business.features.productKinds; the server checks it again)
+  const kindsOn = Boolean(business?.features?.productKinds);
 
   const [isLoading, setIsLoading] = useState(false);
   const [vendorMissing, setVendorMissing] = useState(false);
@@ -287,6 +292,33 @@ export default function ProductForm({
                       )
                     )}
                   </div>
+
+                  {kindsOn && (
+                    <div className="space-y-2">
+                      <Label htmlFor="kind">How is it supplied?</Label>
+                      <Select
+                        value={formData.kind}
+                        onValueChange={(value) => handleSelectChange("kind", value)}
+                        disabled={isLoading}
+                      >
+                        <SelectTrigger id="kind" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="stock">Kept in stock</SelectItem>
+                          <SelectItem value="toOrder">Supplied to order by the vendor</SelectItem>
+                          <SelectItem value="digital">Digital (a download)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-sm text-muted-foreground">
+                        {formData.kind === "toOrder"
+                          ? "You don't keep it. The vendor sends it when a customer orders, so no stock is counted."
+                          : formData.kind === "digital"
+                            ? "A file the customer downloads after paying. Nothing is counted or shipped."
+                            : "Counted in your warehouses, as usual."}
+                      </p>
+                    </div>
+                  )}
 
                   <div className="space-y-2">
                     <Label htmlFor="UOM">Unit of Measure</Label>

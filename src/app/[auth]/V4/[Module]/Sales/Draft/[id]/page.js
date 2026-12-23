@@ -343,12 +343,18 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
     }
   };
 
+  // a product not kept in stock (backend lib/products/kind.js): its stock figures mean nothing
+  const kindLabel = (product) =>
+    product?.kind === "toOrder" ? "To order" : product?.kind === "digital" ? "Digital" : ""
+
   // display inventory 
    const getInventoryValue = (id) => {
     try {
       const product = productList.find((p) => p.storeId === id || p.storeId?.toString() === id?.toString())
 
       if (!product) return "N/A"
+      const label = kindLabel(product)
+      if (label) return label
 
       return `C:${product.Case ?? 0} P:${product.pcs ?? 0}`
     } catch (err) {
@@ -874,8 +880,8 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     key={product.item._id}
                     value={product.item.ACDcode || product.item.ADCcode}
                   >
-                    {product.item.Name} [Case: {product.Case} | Pcs:{" "}
-                    {product.pcs}]
+                    {product.item.Name}{" "}
+                    {kindLabel(product) ? `[${kindLabel(product)}]` : `[Case: ${product.Case} | Pcs: ${product.pcs}]`}
                   </option>
                 ))}
               </select>
@@ -906,8 +912,8 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     key={product.item._id}
                     value={product.item.ACDcode || product.item.ADCcode}
                   >
-                    {product.item.Name} [Case: {product.Case} | Pcs:{" "}
-                    {product.pcs}]
+                    {product.item.Name}{" "}
+                    {kindLabel(product) ? `[${kindLabel(product)}]` : `[Case: ${product.Case} | Pcs: ${product.pcs}]`}
                   </option>
                 ))}
               </datalist>

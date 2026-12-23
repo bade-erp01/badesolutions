@@ -503,7 +503,7 @@ export default function CustomerForm({
               />
             )}
 
-            <TextToSpeechPlayer text={getCustomerSummary(cust)} />
+            <TextToSpeechPlayer text={getCustomerSummary(cust)} customerId={cust._id} />
 
             {cust.phone && (
               <Link

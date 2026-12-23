@@ -337,6 +337,7 @@ export default function StorefrontSettings({ isAdmin, business }) {
       social: f.social, seo: { title: f.seo.title, description: f.seo.description, keywords: f.keywords },
       closed: f.closed,
       allowBadeAds: f.allowBadeAds === true,
+      digitalRefunds: f.digitalRefunds === "beforeDownload" ? "beforeDownload" : "none",
     };
     const r = await api.put("/api/Storefront", body);
     setSaving(false);
@@ -601,6 +602,35 @@ export default function StorefrontSettings({ isAdmin, business }) {
           {!ro && !f.pages[page] && (
             <Button type="button" variant="outline" size="sm" onClick={() => setF((x) => ({ ...x, pages: { ...x.pages, [page]: starter(business?.companyName || "We")[page] } }))}>Use suggested text</Button>
           )}
+        </CardContent>
+      </Card>
+
+      {/* 5b. refunds of digital products */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Refunds of digital products</CardTitle>
+          <CardDescription>Shoppers see this rule before they pay. Products you ship are not affected.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <fieldset className="space-y-2" disabled={ro}>
+            <legend className="sr-only">Refunds of digital products</legend>
+            {[
+              ["none", "No refunds once paid"],
+              ["beforeDownload", "Refunds until the first download"],
+            ].map(([value, label]) => (
+              <label key={value} className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="sf-digital-refunds"
+                  value={value}
+                  checked={(f.digitalRefunds || "none") === value}
+                  onChange={() => set("digitalRefunds")(value)}
+                  className="h-4 w-4 accent-primary"
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
         </CardContent>
       </Card>
 

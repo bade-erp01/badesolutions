@@ -10,6 +10,8 @@ import Plotly from "plotly.js-dist-min";
 import { Dencrypt } from "../../../../../../../Functions/Functions";
 import Image from "next/image";
 import { closeWait, confirm } from "@/lib/feedback";
+import PickupAddressCard from "@/app/Components/SupplierOrders/PickupAddressCard";
+import { canActSupplierOrders, showSupplierOrdersMenu } from "@/app/Components/SupplierOrders/permissions";
 
 // the same supplier entered twice in this business (backend lib/vendors/duplicates.js): ask first
 async function sameSupplierOk(r) {
@@ -621,6 +623,13 @@ export default function SingleVendorpage({
             </Button>
           )}
         </form>
+
+        {/* products supplied to order: where couriers collect this supplier's parcels (outside the form above) */}
+        {showSupplierOrdersMenu(userInfo.user, userInfo.business) && (
+          <div className="mt-8">
+            <PickupAddressCard vendorId={Backdata._id} canEdit={canActSupplierOrders(userInfo.user)} />
+          </div>
+        )}
       </div>
     </>
   );

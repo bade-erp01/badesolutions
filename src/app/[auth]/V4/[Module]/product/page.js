@@ -7,6 +7,7 @@ import Link from "next/link";
 import ProductXLSXDownload from "@/app/Components/productListXLSX.js";
 import StockReportModal from "@/app/Components/Reports/StockReport";
 import StockandSalesReport from "@/app/Components/Reports/StockandSalesReport";
+import DigitalSalesReport from "@/app/Components/Reports/DigitalSalesReport";
 import { serverApi } from "@/lib/serverApi";
 import PurchaseDumpModal from "@/app/Components/Reports/PurchaseDump";
 import AddPriceListModal from "@/app/Components/PricelistCreate";
@@ -111,6 +112,11 @@ export default async function Productlayout({ children, params }) {
                 productList={productList}
               />
             </>
+          )}
+
+          {/* digital products sold and downloaded (the backend allows the same four roles) */}
+          {(userData?.user?.isAdmin || userData?.user?.editProduct || userData?.user?.isCFO || userData?.user?.isAccountant) && (
+            <DigitalSalesReport currency={userData?.business?.currency?.currency?.Symbol || "₦"} />
           )}
 
           {/* change many products at once from the filled template, ₦2,000 per upload */}

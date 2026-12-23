@@ -17,6 +17,7 @@ import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, C
 import { appHref, appMeta, hasApp } from "@/app/Components/mobile/apps";
 import { useErpBase } from "@/lib/useErpBase";
 import { hasActiveAddOn } from "@/lib/addons";
+import { showSupplierOrdersMenu } from "@/app/Components/SupplierOrders/permissions";
 
 const BASIC_APPS = [
   { Name: "CRM", url: "crm" },
@@ -35,7 +36,7 @@ const ACCOUNTING = [
   ["Chart of Accounts", "Chart-Of-Accounts", ["admin", "cfo"]],
   ["Bank Accounts", "Bank-Accounts", ["admin", "cfo", "accountant"]],
   ["Books Cut-over (opening balances)", "Books-Cutover", ["admin", "cfo", "accountant"]],
-  ["Payroll", "PayRoll", ["admin", "cfo", "accountant", "hrm"]],
+  ["Payroll", "PayRoll", ["admin", "hrm"]],
   ["Tax Report", "Tax-Report", ["admin", "cfo", "accountant"]],
   ["Credit Risk", "Credit-Risk", ["admin", "cfo", "accountant"]],
   ["Inventory Costing", "Inventory-Costing", ["admin", "cfo", "accountant"]],
@@ -96,6 +97,8 @@ export function routesFor({ auth, base = `/${auth}/V4`, user, business }) {
       add("Stores", "Product transfer", `${base}/product-transfer/product-transfer`, "move stock warehouse");
     }
   }
+  // products supplied to order: what each supplier sends straight to the customer
+  if (showSupplierOrdersMenu(user, business)) add("Stores", "Supplier orders", `${base}/supplier-orders/supplier-orders`, "supplied to order dropship dropshipping vendor sends customer");
   if (has.has("crm")) {
     add("Sales", "Sales invoices", `${base}/Sales/Sales`, "bills orders invoices");
     if (user.createCustomer) add("Create", "New customer", `${base}/Forms/crm`, "client add");

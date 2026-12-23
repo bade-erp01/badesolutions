@@ -104,6 +104,7 @@ export default function Wrapper({ children }) {
     !pathname.includes("Assistant") &&
     !pathname.includes("store") &&
     !pathname.includes("purchases") &&
+    !pathname.includes("supplier-orders") &&
     !pathname.includes("product-transfer") &&
     !pathname.includes("Forms") &&
     !pathname.includes("inventory") &&

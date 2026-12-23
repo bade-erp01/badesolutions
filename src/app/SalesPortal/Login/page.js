@@ -9,7 +9,7 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { loginSuccess, loginFailure } from "../../../../lib/SalesPortalUser";
 import { Dencrypt } from "../../../../Functions/Functions";
 import { Alert, Avatar, Button, Field, Input, LinkButton, PoweredByBade } from "../_ui/ui";
-import Turnstile, { TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import Turnstile, { TURNSTILE_SITE_KEY, SIGN_IN_UNLOCK_MS } from "@/components/Turnstile";
 import GoogleButton from "@/components/GoogleButton";
 
 export default function Login({ userInfo, businessInfo, url }) {
@@ -167,7 +167,7 @@ export default function Login({ userInfo, businessInfo, url }) {
             <Alert>You were signed out because this account signed in on another device. One device at a time: sign in here to use this one instead.</Alert>
           )}
           {error && <Alert>{error}</Alert>}
-          <Turnstile onToken={setHumanToken} onUnavailable={() => setHumanUnavailable(true)} resetKey={humanReset} />
+          <Turnstile onToken={setHumanToken} onUnavailable={() => setHumanUnavailable(true)} resetKey={humanReset} unlockAfterMs={SIGN_IN_UNLOCK_MS} />
           <Button type="submit" className="w-full" busy={busy} disabled={needHuman && !humanToken}>
             {busy ? "Signing in…" : "Sign in"}
           </Button>

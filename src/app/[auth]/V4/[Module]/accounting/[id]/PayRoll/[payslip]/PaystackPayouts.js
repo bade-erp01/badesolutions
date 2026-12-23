@@ -60,8 +60,9 @@ export default function PaystackPayouts({ payrollId, user, onPaid }) {
   const [ledger, setLedger] = useState("");
 
   const isAdmin = Boolean(user?.isAdmin);
-  const canPay = Boolean(user?.isAdmin || user?.isCFO);
-  const canAccounts = Boolean(user?.isAdmin || user?.isAccountant || user?.isCFO || user?.isHRM);
+  // payroll is for HR managers and admins only (the server enforces it)
+  const canPay = Boolean(user?.isAdmin || user?.isHRM);
+  const canAccounts = canPay;
 
   const load = useCallback(async () => {
     try {

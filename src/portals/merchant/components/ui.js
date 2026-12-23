@@ -97,6 +97,21 @@ export function OrderStateBadge({ state }) {
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${cls}`}>{label}</span>;
 }
 
+// orders to send (products supplied to order): new → accepted → sent → delivered; declined / cancelled
+const SUPPLY_STATE = {
+  new: ["New", "bg-p-warn-soft text-p-warn"],
+  accepted: ["Accepted", "bg-p-info-soft text-p-info"],
+  sent: ["Sent", "bg-p-info-soft text-p-info"],
+  delivered: ["Delivered", "bg-p-accent-soft text-p-accent"],
+  declined: ["Declined", "bg-p-bad-soft text-p-bad"],
+  cancelled: ["Cancelled", "bg-p-bg text-p-muted ring-1 ring-p-line"],
+};
+
+export function SupplyStateBadge({ state }) {
+  const [label, cls] = SUPPLY_STATE[state] || [state, "bg-p-bg text-p-muted"];
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${cls}`}>{label}</span>;
+}
+
 export function naira(n) {
   return `₦${(Number(n) || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 }

@@ -32,7 +32,7 @@ import {
 } from "../../../lib/User";
 import { Encrypt, Dencrypt } from "../../../Functions/Functions";
 import { logout as serverLogout } from "@/lib/api";
-import Turnstile, { TURNSTILE_SITE_KEY } from "@/components/Turnstile";
+import Turnstile, { TURNSTILE_SITE_KEY, SIGN_IN_UNLOCK_MS } from "@/components/Turnstile";
 import GoogleButton from "@/components/GoogleButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -459,7 +459,7 @@ export default function Login({ userInfo, businessInfo, url }) {
                         </div>
                       </div>
 
-                      <Turnstile onToken={setHumanToken} onUnavailable={() => setHumanUnavailable(true)} resetKey={humanReset} />
+                      <Turnstile onToken={setHumanToken} onUnavailable={() => setHumanUnavailable(true)} resetKey={humanReset} unlockAfterMs={SIGN_IN_UNLOCK_MS} />
 
                       <Button
                         type="submit"

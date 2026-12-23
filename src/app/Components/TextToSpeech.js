@@ -231,9 +231,24 @@
 import { useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import {FileText } from "lucide-react";
+import api from "@/lib/api";
 
-export default function TextToSpeechTrigger({ text }) {
+// "Read summary": with `customerId`, reads the customer's briefing from the backend
+// (GET /api/customer/:id/briefing, lib/customers/briefing.js: what they buy, how often, what they
+// owe and how overdue, credit used, stage, visit days, tickets, returns, birthday, advice);
+// `text` is read while it loads or if it can't be loaded.
+export default function TextToSpeechTrigger({ text, customerId }) {
   const [voice, setVoice] = useState(null);
+  const [briefing, setBriefing] = useState("");
+
+  useEffect(() => {
+    if (!customerId) return undefined;
+    let live = true;
+    api.get(`/api/customer/${encodeURIComponent(customerId)}/briefing`).then((r) => {
+      if (live && r.ok && r.data?.text) setBriefing(r.data.text);
+    });
+    return () => { live = false; };
+  }, [customerId]);
 
   useEffect(() => {
     if ('speechSynthesis' in window) {
@@ -268,7 +283,7 @@ export default function TextToSpeechTrigger({ text }) {
   const speakText = () => {
     if (!('speechSynthesis' in window) || !voice) return;
 
-    const utterance = new SpeechSynthesisUtterance(text);
+    const utterance = new SpeechSynthesisUtterance(briefing || text);
     utterance.voice = voice;
     utterance.lang = voice.lang;
     utterance.rate = 0.9;

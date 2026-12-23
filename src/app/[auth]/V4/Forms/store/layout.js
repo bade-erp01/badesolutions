@@ -5,7 +5,9 @@ import {
   UserGroupIcon,
   ShoppingCartIcon,
   ClipboardDocumentCheckIcon,
+  TruckIcon,
 } from "@heroicons/react/24/outline";
+import { showSupplierOrdersMenu } from "@/app/Components/SupplierOrders/permissions";
 import { fetchUser } from "../../../../../../Functions/useerDataRefresh";
 import BackButton from "@/app/Components/BackBotton";
 import StoreForm from "./page";
@@ -105,6 +107,17 @@ export default async function StoreLayout({ children, params }) {
               <small>Product Transfer Request</small>
             </Link>
           </>
+        )}
+
+        {/* products supplied to order: what each supplier sends straight to the customer */}
+        {showSupplierOrdersMenu(userData?.user, userData?.business) && (
+          <Link
+            href={`/${Params.auth}/V4/supplier-orders/supplier-orders`}
+            className="flex items-center gap-3 p-3 rounded-md hover:bg-gray-700 transition text-xs"
+          >
+            <TruckIcon className="h-6 w-6 text-gray-100" />
+            <small>Supplier Orders</small>
+          </Link>
         )}
       </Notch>
       {/* Main Content Area */}

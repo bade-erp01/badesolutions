@@ -45,7 +45,7 @@ export default function AccountingERP() {
     { label: "Charts of Account", id: "chart-of-account", icon: BookOpen, badge: "Beta", url:"Chart-Of-Accounts", allowedRoles: cfoAdminOnlyRoles },
     { label: "Bank Account", id:"Bank-Accounts", icon: Building, badge:"Core", url:"Bank-Accounts", allowedRoles: accountingRoles},
     { label: "Books Cut-over", id:"Books-Cutover", icon: CalendarCheck, badge:"New", url:"Books-Cutover", allowedRoles: accountingRoles},
-    { label: "Pay Roll", id:"Pay-Roll", icon: Coins, badge:"New", url:"PayRoll", allowedRoles: [...accountingRoles, "hrm"]},
+    { label: "Pay Roll", id:"Pay-Roll", icon: Coins, badge:"New", url:"PayRoll", allowedRoles: ["admin", "hrm"]}, // HR managers and admins only (the server enforces it)
     { label: "Tax Report", id:"Tax-Report", icon: Receipt, badge:"New", url:"Tax-Report", allowedRoles: accountingRoles},
     { label: "Credit Risk", id:"Credit-Risk", icon: ShieldAlert, badge:"New", url:"Credit-Risk", allowedRoles: accountingRoles},
     // paid add-on: shown only to a business that has it (App Store)

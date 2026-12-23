@@ -7,7 +7,9 @@ import {
   PlusCircleIcon,
   ShoppingCartIcon,
   ClipboardDocumentCheckIcon,
+  TruckIcon,
 } from "@heroicons/react/24/outline";
+import { showSupplierOrdersMenu } from "@/app/Components/SupplierOrders/permissions";
 import ExcelDownloadBtn from "@/app/Components/ExcelDownloadBtn";
 import BackButton from "@/app/Components/BackBotton";
 import Notch from "@/app/Components/Notch";
@@ -86,6 +88,16 @@ export default async function layout({ children, params }) {
               <small>Purchase Requests </small>
             </Link>
           ))}
+
+        {showSupplierOrdersMenu(userData?.user, userData?.business) && (
+          <Link
+            href={`/${Module.auth}/V4/supplier-orders/supplier-orders`}
+            className="flex items-center gap-3 p-3 rounded-md hover:bg-gray-700 transition"
+          >
+            <TruckIcon className="h-6 w-6 text-gray-100" />
+            <small>Supplier Orders</small>
+          </Link>
+        )}
 
         {userData?.user?.isAdmin && vendorList.length > 0 && (
           <ExcelDownloadBtn data={vendorList} page="Vendor list" />

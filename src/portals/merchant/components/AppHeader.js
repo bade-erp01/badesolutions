@@ -12,6 +12,7 @@ const NAV = [
   ["/merchant/products", "Products"],
   ["/merchant/invoices", "Invoices"],
   ["/merchant/purchase-orders", "Purchase orders"],
+  ["/merchant/orders-to-send", "Orders to send"],
   ["/merchant/reports", "Reports"],
 ];
 

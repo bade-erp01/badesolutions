@@ -7,7 +7,9 @@ import { serverApi } from "@/lib/serverApi";
 import {
   ShoppingCartIcon,
   WrenchScrewdriverIcon,
+  TruckIcon,
 } from "@heroicons/react/24/outline";
+import { showSupplierOrdersMenu } from "@/app/Components/SupplierOrders/permissions";
 import InventoryTable from "./InventoryTable"
 import Notch from "@/app/Components/Notch";
 
@@ -79,6 +81,17 @@ export default async function page({ children, params }) {
           >
             <ShoppingCartIcon className="h-6 w-6 " />
             <small>Purchase Order</small>
+          </Link>
+        )}
+
+        {/* products supplied to order: what each supplier sends straight to the customer */}
+        {showSupplierOrdersMenu(userData?.user, userData?.business) && (
+          <Link
+            href={`/${Params.auth}/V4/supplier-orders/supplier-orders`}
+            className="flex items-center gap-3 p-3 rounded-md  transition"
+          >
+            <TruckIcon className="h-6 w-6 " />
+            <small>Supplier Orders</small>
           </Link>
         )}
 

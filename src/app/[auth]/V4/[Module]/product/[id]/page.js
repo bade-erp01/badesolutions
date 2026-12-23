@@ -25,6 +25,7 @@ import DeleteButton from "@/app/Components/DeleteProduct";
 import AutoreplenishReminder, { canSetMonitor } from "@/app/Components/AutoreplenishReminder";
 import ExcelDownloadBtn from "@/app/Components/ExcelDownloadBtn";
 import StoreReviewsPanel from "@/app/Components/StoreReviewsPanel";
+import DigitalFiles from "@/app/Components/DigitalFiles";
 import Image from "next/image";
 import SuspenenseFallBack from "@/app/Components/SuspenenseFallBack";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -208,6 +209,11 @@ export default function SingleProductpage({
     }
   };
 
+  // products supplied to order and digital products (session business.features.productKinds);
+  // also shown on a product that already has one of those kinds, so it can go back to stock
+  const kindNow = Backdata.kind || "stock";
+  const showKind = (Boolean(businessInfo?.features?.productKinds) || kindNow !== "stock") && !Backdata.FOCID && !Backdata.isAservice;
+
   const handleSubmit = async (e) => {
     try {
       e.preventDefault();
@@ -232,6 +238,11 @@ export default function SingleProductpage({
         LeadTime: formData.LeadTime,
         // online-store returns (backend lib/store/returns.js): on unless switched off
         returnable: formData.returnable !== false,
+        // how it is supplied (backend lib/products/kindChange.js): sent only where the choice is shown;
+        // the server refuses a change while there is stock or an open bill, order or transfer
+        ...(showKind ? { kind: formData.kind || "stock" } : {}),
+        // supplied to order: whether a return goes back to the business or to the supplier
+        ...(showKind && formData.kind === "toOrder" ? { returnsTo: formData.returnsTo === "supplier" ? "supplier" : "business" } : {}),
       };
       const r = await api.patch(
         `/api/Products/${Backdata._id}/edit`,
@@ -325,6 +336,13 @@ export default function SingleProductpage({
               user={userInfo}
             />
           </Fold>
+          {/* a digital product's files for download (backend lib/digital/files.js); not inside the
+              reviews fold, which hides it behind "Reviews and ratings" on V5 phones */}
+          {Backdata.kind === "digital" && (
+            <div className="my-6">
+              <DigitalFiles productId={Backdata._id} canEdit={Boolean(user?.isAdmin || user?.editProduct)} />
+            </div>
+          )}
           {/* reviews: shoppers in the online store and the sales reps (components StoreReviewsPanel.js) */}
           <Fold title="Reviews and ratings" summary="From shoppers in your store and from your sales reps">
             <StoreReviewsPanel productId={Backdata._id} canHide={Boolean(user?.isAdmin || user?.editProduct)} repReviews={formData.comments} />
@@ -588,6 +606,52 @@ export default function SingleProductpage({
                         </span>
                       </label>
                     </div>
+
+                    {showKind && (
+                      <div className="sm:col-span-2 lg:col-span-3">
+                        <label htmlFor="kind" className={infoLabelCls}>How is it supplied?</label>
+                        <div className="mt-2">
+                          <select
+                            id="kind"
+                            name="kind"
+                            value={formData.kind || "stock"}
+                            onChange={handleChange}
+                            className={infoInputCls}
+                          >
+                            <option value="stock">Kept in stock</option>
+                            <option value="toOrder">Supplied to order by the vendor</option>
+                            <option value="digital">Digital (a download)</option>
+                          </select>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {(formData.kind || "stock") === "toOrder"
+                            ? "You don't keep it. The vendor sends it when a customer orders, so no stock is counted."
+                            : (formData.kind || "stock") === "digital"
+                              ? "A file the customer downloads after paying. Nothing is counted or shipped."
+                              : "Counted in your warehouses, as usual."}
+                          {" "}It can only be changed while there is no stock on hand and it is on no open bill, purchase order or transfer.
+                        </p>
+                      </div>
+                    )}
+
+                    {showKind && formData.kind === "toOrder" && (
+                      <div>
+                        <label htmlFor="returnsTo" className={infoLabelCls}>Returns go to</label>
+                        <div className="mt-2">
+                          <select
+                            id="returnsTo"
+                            name="returnsTo"
+                            value={formData.returnsTo === "supplier" ? "supplier" : "business"}
+                            onChange={handleChange}
+                            className={infoInputCls}
+                          >
+                            <option value="business">The business</option>
+                            <option value="supplier">The supplier</option>
+                          </select>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">Where a customer sends this product back.</p>
+                      </div>
+                    )}
 
                     <div>
                       <label htmlFor="LeadTime" className={infoLabelCls}>Lead Time</label>
@@ -993,6 +1057,7 @@ export default function SingleProductpage({
                 {businessInfo.subscriptionplan === "Standard" &&
                   user.isAdmin &&
                   !Backdata.FOCID &&
+                  kindNow === "stock" && // a free copy is taken from stock: not for the other kinds
                   !Backdata.isAservice && (
                     <CreateFocButton
                       productId={Backdata._id}

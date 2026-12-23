@@ -52,6 +52,20 @@ how it goes live.
 | Sign-up page: the optional bank step; home page reminder | New businesses, admins | `SetUp/[token]/SetupBank.js`, `Components/AddBankNotice.js` |
 | Payroll and expense payouts: is the Paystack balance enough, top-up details | Payers | `Components/FundPaystack.js` |
 | Vendor form: "a vendor with this phone or email already exists" | Staff | the vendor form and page |
+| Product form and page: "How is it supplied?" (stock, supplied to order, digital; only with `business.features.productKinds`); "Returns go to" for products supplied to order | Product editors | `V4/Forms/product/page.js`, `V4/[Module]/product/[id]/page.js` |
+| Product page: a digital product's files (upload with progress, new version and email buyers, download, remove, space used) | Product editors, admins | `Components/DigitalFiles.js` |
+| Invoice page: Downloads (open/closed, used and left per file, allow more, close, open again, email the link) | Staff; changes: admins, staff who cancel invoices | `Components/InvoiceDownloads.js` |
+| Invoice page: Supplied to order (its supplier orders and their actions, "Send to suppliers now") | See: admins, purchase-order and invoice raisers, accountants, CFO; act: admins, purchase-order raisers | `Components/SupplierOrdersPanel.js` |
+| Supplier orders (tabs by state, supplier filter, accept / sent / delivered / decline / cancel / give to another supplier) | Same | `V4/[Module]/supplier-orders/page.js`, `Components/SupplierOrders/` |
+| Supplier orders → Profit per supplier (sales, cost on the supplier order, profit, margin, by product; Excel) | Admins, CFO, accountants | `Components/SupplierOrders/SupplierProfitReport.js` |
+| Products page → Digital products sold (Excel) | Admins, product editors, CFO, accountants | `Components/Reports/DigitalSalesReport.js` |
+| Settings → Online store → Refunds of digital products | Admins | `V4/Settings/StorefrontSettings.js` |
+| Supplier order → Courier (from the supplier's pickup address, on the business's Terminal Africa account: check the customer's address, prices, how it's collected, book, track, label, cancel, check again; what the shopper paid for that part) | See: as supplier orders; book and cancel: admins, purchase-order raisers | `Components/SupplierOrders/SupplierCourier.js` (in the supplier order dialog, from the Supplier orders page and the invoice's Supplied to order panel) |
+| Vendor page → Pickup address (for couriers) | See: as supplier orders; change: admins, purchase-order raisers; only with `business.features.productKinds` | `Components/SupplierOrders/PickupAddressCard.js`, `V4/[Module]/vendor/[id]/page.js` |
+| Merchant portal → Orders to send (accept, decline, mark sent with carrier and tracking, delivered; the supplier's own pickup address at the top) | Suppliers | `merchant/orders-to-send/`, `portals/merchant/components/PickupAddress.js` |
+| Pop-ups and messages: `src/lib/feedback.js` (toasts and dialogs; SweetAlert and browser alert/confirm are no longer used) | Everyone | `src/lib/feedback.js` |
+| Customer page → Read summary: reads the customer's briefing from the backend (what they buy, how often, what they owe and how overdue, credit used, stage, visit days, tickets, returns, birthday, advice) | Staff, Sales Portal reps | `Components/TextToSpeech.js` (CRM `[Module]/crm/[id]`, `SalesPortal/Customers/[id]`) |
+| Sign-in pages unlock after 15 s if the bot check hangs | Everyone | `components/Turnstile.js` |
 
 ## Store ads
 

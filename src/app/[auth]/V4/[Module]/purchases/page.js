@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import {Encrypt} from "../../../../../../Functions/Functions"
+import { showSupplierOrdersMenu } from "@/app/Components/SupplierOrders/permissions";
 
 
 
@@ -165,6 +166,11 @@ export default function Storelayout({
               {filteredPurchases.length} total
             </Badge>
           </div>
+          {showSupplierOrdersMenu(userData?.user, userData?.business) && (
+            <Button variant="outline" size="sm" onClick={() => router.push(`/${params.auth}/V4/supplier-orders/supplier-orders`)}>
+              Supplier orders
+            </Button>
+          )}
         </div>
         <Separator />
         <BackButton />

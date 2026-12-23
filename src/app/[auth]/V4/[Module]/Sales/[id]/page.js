@@ -26,6 +26,9 @@ import { hasActiveAddOn } from "@/lib/addons";
 import moment from "moment";
 import { useRouter, useParams } from "next/navigation";
 import DeliveryPanel from "@/app/Components/DeliveryPanel";
+import InvoiceDownloads from "@/app/Components/InvoiceDownloads";
+import SupplierOrdersPanel from "@/app/Components/SupplierOrdersPanel";
+import { canActSupplierOrders, canSeeSupplierOrders } from "@/app/Components/SupplierOrders/shared";
 import SendPayLink from "@/app/Components/SendPayLink";
 import InvoicePayments from "@/app/Components/InvoicePayments";
 import PaystackPayLinkNotice from "@/app/Components/PaystackPayLinkNotice";
@@ -2239,6 +2242,24 @@ const generatePdf = async (business, customer, bill) => {
           billStatus={Singlebill.billStatus}
           canAssign={Boolean(userInfo.user.raiseInvoice || userInfo.user.isAdmin)}
         />
+
+        {/* ========== DOWNLOADS (digital products) ========== */}
+        {Singlebill.orders?.some((line) => line?.kind === "digital") && (
+          <InvoiceDownloads
+            billId={Singlebill._id}
+            canChange={Boolean(userInfo.user.isAdmin || userInfo.user.cancelInvoice)}
+          />
+        )}
+
+        {/* ========== SUPPLIED TO ORDER (the vendor sends it to the customer) ========== */}
+        {Singlebill.orders?.some((line) => line?.kind === "toOrder") && canSeeSupplierOrders(userInfo.user) && (
+          <SupplierOrdersPanel
+            billId={Singlebill._id}
+            billStatus={Singlebill.billStatus}
+            problems={Singlebill.supplierOrders?.problems || []}
+            canAct={canActSupplierOrders(userInfo.user)}
+          />
+        )}
 
         {/* ========== PRODUCT TABLE (Desktop) ========== */}
         <div className="hidden md:block overflow-x-auto rounded-lg border border-border bg-card mb-8 text-xs">

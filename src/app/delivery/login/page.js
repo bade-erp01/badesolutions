@@ -7,7 +7,7 @@ import { Alert, Button, Field, Input } from "@/portals/delivery/components/ui";
 import Image from "next/image";
 import { InstallButton } from "@/portals/delivery/components/Pwa";
 import PoweredByBade from "@/portals/delivery/components/PoweredByBade";
-import Turnstile, { TURNSTILE_SITE_KEY } from "@/portals/delivery/components/Turnstile";
+import Turnstile, { TURNSTILE_SITE_KEY, SIGN_IN_UNLOCK_MS } from "@/components/Turnstile";
 
 function LoginForm() {
   const params = useSearchParams();
@@ -17,6 +17,10 @@ function LoginForm() {
   const [error, setError] = useState("");
   // Cloudflare Turnstile: keeps bots off the sign-in (empty until the check passes)
   const [humanToken, setHumanToken] = useState("");
+  // the security check can't be used, or gave no answer in 15 s: sign-in goes on without it
+  // (the server decides whether that is accepted)
+  const [humanUnavailable, setHumanUnavailable] = useState(false);
+  const needHuman = Boolean(TURNSTILE_SITE_KEY) && !humanUnavailable;
   const [humanReset, setHumanReset] = useState(0);
   // the same login at several businesses: the businesses to choose from (backend accounts.login)
   const [choices, setChoices] = useState(null);
@@ -24,7 +28,7 @@ function LoginForm() {
   const submit = async (e, account) => {
     e?.preventDefault();
     if (busy) return;
-    if (TURNSTILE_SITE_KEY && !humanToken) {
+    if (needHuman && !humanToken) {
       setError("Please complete the security check.");
       return;
     }
@@ -60,7 +64,7 @@ function LoginForm() {
             <li key={c.account}>
               <button
                 type="button"
-                disabled={busy || (Boolean(TURNSTILE_SITE_KEY) && !humanToken)}
+                disabled={busy || (needHuman && !humanToken)}
                 onClick={() => submit(null, c.account)}
                 className="flex w-full items-center gap-3 rounded-xl border border-p-line bg-p-surface p-3 text-left font-medium hover:bg-p-bg disabled:opacity-50"
               >
@@ -75,7 +79,7 @@ function LoginForm() {
           ))}
         </ul>
         {error && <Alert>{error}</Alert>}
-        <Turnstile onToken={setHumanToken} resetKey={humanReset} />
+        <Turnstile onToken={setHumanToken} onUnavailable={() => setHumanUnavailable(true)} resetKey={humanReset} unlockAfterMs={SIGN_IN_UNLOCK_MS} />
         <Button type="button" variant="ghost" className="w-full" onClick={() => { setChoices(null); setPassword(""); }}>Back</Button>
       </div>
     );
@@ -93,8 +97,8 @@ function LoginForm() {
         <Alert>You were signed out because this account signed in on another phone. One phone per account: sign in here to use this phone instead.</Alert>
       )}
       {error && <Alert>{error}</Alert>}
-      <Turnstile onToken={setHumanToken} resetKey={humanReset} />
-      <Button type="submit" className="w-full" disabled={busy || (Boolean(TURNSTILE_SITE_KEY) && !humanToken)}>
+      <Turnstile onToken={setHumanToken} onUnavailable={() => setHumanUnavailable(true)} resetKey={humanReset} unlockAfterMs={SIGN_IN_UNLOCK_MS} />
+      <Button type="submit" className="w-full" disabled={busy || (needHuman && !humanToken)}>
         {busy ? "Signing in…" : "Sign in"}
       </Button>
     </form>

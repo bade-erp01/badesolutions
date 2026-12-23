@@ -129,7 +129,7 @@ export default function CustomerPage({ userInfo, data, cust }) {
           </div>
         </div>
         <div className="-mx-1 flex items-center justify-between text-sp-muted">
-          <TextToSpeechPlayer text={customerSummary(cust)} />
+          <TextToSpeechPlayer text={customerSummary(cust)} customerId={cust._id} />
         </div>
       </Card>
 
