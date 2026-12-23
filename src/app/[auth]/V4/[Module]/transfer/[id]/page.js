@@ -9,6 +9,7 @@ import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/api";
 import { closeWait, confirm } from "@/lib/feedback";
+import useLineSaver from "@/lib/useLineSaver";
 import {
   ErrorMessage,
   SuccessToast,
@@ -46,6 +47,7 @@ import {
   TrendingUp,
   Printer,
   AlertTriangle,
+  Loader2,
 } from "lucide-react";
 
 export default function TransferPage({
@@ -63,6 +65,21 @@ export default function TransferPage({
   const [productList] = useState(products);
   const router = useRouter();
 
+  // line changes and product adds save in the background, a spinner on the line (src/lib/useLineSaver.js);
+  // while anything is saving the action buttons are off
+  const lines = useLineSaver({
+    doc: Singlebill,
+    setDoc: setsingleBill,
+    fields: { Qty: "Qty" },
+    numbers: ["Qty"],
+    save: async (lineId, changes) => {
+      const res = await api.patch(`/api/Transfer/Line`, { id: Singlebill._id, lineId, changes });
+      if (!res.ok) throw new Error(res.data?.error || res.error || "Update failed");
+      return res.data;
+    },
+  });
+  const busy = lines.busy;
+
   const statusLower = (Singlebill?.status || "").toLowerCase();
   const currencySymbol = Business?.currency?.currency?.Symbol || "";
 
@@ -76,10 +93,8 @@ export default function TransferPage({
     return "secondary";
   };
 
-  const handleProductSelection = async (productId) => {
+  const handleProductSelection = (productId) => {
     if (!productId) return;
-    plsWait("Adding product to list");
-
     const cleanedProducts = productList.find(
       (product) =>
         product?.ACDcode === productId || product?.ADCcode === productId
@@ -90,24 +105,19 @@ export default function TransferPage({
       return;
     }
 
-    try {
-      const res = await api.put(`/api/TransferLineAdd/${Singlebill._id}?product=${cleanedProducts._id}`);
-
-      const data = res.data || {};
-
-      if (data.message) {
-        SuccessToast(data.message);
-        router.refresh();
-        window.location.reload();
-      } else {
-        throw new Error(data.error || res.error);
-      }
-    } catch (error) {
-      ErrorMessage(error.message);
-    }
+    lines.add({
+      code: productId,
+      label: cleanedProducts.productName || cleanedProducts.Name || productId,
+      request: async () => {
+        const res = await api.put(`/api/TransferLineAdd/${Singlebill._id}?product=${cleanedProducts._id}&fast=1`);
+        if (!res.ok || !res.data?.line) throw new Error(res.data?.error || res.error || "The product could not be added.");
+        return res.data.line;
+      },
+    });
   };
 
   const removeLineItem = async (id) => {
+    if (busy) return; // a change is still saving
     try {
       plsWait("Removing product from cart");
 
@@ -130,6 +140,7 @@ export default function TransferPage({
   };
 
   const DeleteDraftPo = async (id) => {
+    if (busy) return;
     try {
       const ok = await confirm({
         title: "Are you sure?",
@@ -161,34 +172,28 @@ export default function TransferPage({
     }
   };
 
-  const handleQtyChange = async (newQty, lineId, field) => {
-    try {
-      plsWait("updating...");
-
+  // a line's cases: saved in the background; the shipping fee and the remark: saved in turn, no reload
+  const handleQtyChange = (newQty, lineId, field) => {
+    if (field !== "ShipingFee" && field !== "Remarks") return lines.change(lineId, field, newQty);
+    const key = field === "ShipingFee" ? "shippingFee" : "Remarks";
+    if (String(Singlebill[key] ?? (field === "ShipingFee" ? 0 : "")) === String(newQty)) return;
+    lines.enqueue(async () => {
       const url = `/api/Virtual/Product/TransferForm/${encodeURIComponent(
         Singlebill._id
-      )}?${field}=${newQty}&lineId=${encodeURIComponent(
-        lineId
-      )}&update=${field}`;
-
+      )}?${field}=${encodeURIComponent(newQty)}&lineId=&update=${field}`;
       const response = await api.patch(url);
-
       const data = response.data || {};
-
       if (data.message) {
         SuccessToast(data.message);
-        location.reload();
+        setsingleBill((prev) => ({ ...prev, [key]: field === "ShipingFee" ? Math.round(Number(newQty) * 100) / 100 : String(newQty).slice(0, 1000) }));
       } else {
-        throw new Error(data.error || response.error || "Update failed");
+        ErrorMessage(data.error || response.error || "Update failed");
       }
-    } catch (error) {
-      ErrorMessage(error.message || "Network error");
-      router.refresh();
-      location.reload();
-    }
+    });
   };
 
   const updateRFP = async (status) => {
+    if (busy) return;
     try {
       const ok = await confirm({
         title: "Are you sure?",
@@ -511,6 +516,7 @@ export default function TransferPage({
                 <Button
                   size="sm"
                   onClick={() => updateRFP("Pending")}
+                  disabled={busy}
                   title="Process this draft to order"
                 >
                   <KeyRound className="h-4 w-4 mr-2" />
@@ -523,6 +529,7 @@ export default function TransferPage({
                   size="sm"
                   variant="secondary"
                   onClick={() => updateRFP("Draft")}
+                  disabled={busy}
                   title="Set this transfer back to draft"
                 >
                   <Pencil className="h-4 w-4 mr-2" />
@@ -534,6 +541,7 @@ export default function TransferPage({
                 <Button
                   size="sm"
                   onClick={() => updateRFP("approved")}
+                  disabled={busy}
                   title="Approve this transfer request"
                 >
                   <BadgeCheck className="h-4 w-4 mr-2" />
@@ -547,6 +555,7 @@ export default function TransferPage({
                     size="sm"
                     className="bg-teal-600 hover:bg-teal-500 text-white"
                     onClick={() => updateRFP("POSTED TO WAREHOUSE")}
+                  disabled={busy}
                     title="Update warehouse inventory items"
                   >
                     <TrendingUp className="h-4 w-4 mr-2" />
@@ -556,6 +565,7 @@ export default function TransferPage({
                     size="sm"
                     variant="destructive"
                     onClick={() => updateRFP("Declined")}
+                  disabled={busy}
                     title="Decline transfer request"
                   >
                     Decline Transfer
@@ -568,6 +578,7 @@ export default function TransferPage({
                   size="sm"
                   variant="destructive"
                   onClick={() => DeleteDraftPo(Singlebill._id)}
+                  disabled={busy}
                   title="Delete this draft"
                 >
                   <Trash2 className="h-4 w-4 mr-2" />
@@ -576,11 +587,17 @@ export default function TransferPage({
               )}
             </div>
 
+            {busy && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+                <Loader2 className="h-4 w-4 animate-spin" /> Saving changes…
+              </span>
+            )}
             {statusLower !== "draft" && (
               <Button
                 size="sm"
                 variant="secondary"
                 onClick={() => generatePdf({})}
+                  disabled={busy}
                 title={`Download and Print ${Singlebill.status}`}
                 className="w-full sm:w-auto"
               >
@@ -645,6 +662,7 @@ export default function TransferPage({
                         <Input
                           type="number"
                           step="any"
+                          key={`${line._id}-Qty-${line.Qty || 0}`}
                           defaultValue={line.Qty || 0}
                           className="w-16 h-8 text-center mx-auto"
                           onBlur={(e) => {
@@ -676,9 +694,18 @@ export default function TransferPage({
                     <TableCell className="text-center text-xs">
                       {line.buyingPrice}
                     </TableCell>
-                    <TableCell className="text-right font-semibold text-xs">
-                      {currencySymbol}
-                      {Number(line.total || 0).toFixed(2)}
+                    <TableCell className="text-right font-semibold text-xs whitespace-nowrap">
+                      {lines.savingLines.has(String(line._id)) ? (
+                        <span className="inline-flex items-center text-muted-foreground" role="status" title="Saving…">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span className="sr-only">Saving…</span>
+                        </span>
+                      ) : (
+                        <>
+                          {currencySymbol}
+                          {Number(line.total || 0).toFixed(2)}
+                        </>
+                      )}
                     </TableCell>
                     <TableCell>
                       {user.raiseInvoice && statusLower === "draft" && (
@@ -688,10 +715,20 @@ export default function TransferPage({
                           className="h-8 w-8 text-destructive"
                           title="Remove product from cart"
                           onClick={() => removeLineItem(line._id)}
+                          disabled={busy}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {lines.adding.map((a) => (
+                  <TableRow key={a.key}>
+                    <TableCell colSpan={11} className="text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-2" role="status">
+                        <Loader2 className="h-4 w-4 animate-spin" /> Adding {a.name}…
+                      </span>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -731,6 +768,7 @@ export default function TransferPage({
                         size="icon"
                         className="h-8 w-8 text-destructive shrink-0"
                         onClick={() => removeLineItem(line._id)}
+                          disabled={busy}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -762,6 +800,7 @@ export default function TransferPage({
                         <Input
                           type="number"
                           step="any"
+                          key={`${line._id}-Qty-${line.Qty || 0}`}
                           defaultValue={line.Qty || 0}
                           className="h-8 w-20 mt-0.5"
                           onBlur={(e) => {
@@ -791,11 +830,26 @@ export default function TransferPage({
 
                   <div className="flex justify-between items-center pt-1 border-t">
                     <span className="text-xs text-muted-foreground">Line total</span>
-                    <span className="font-bold">
-                      {currencySymbol}
-                      {Number(line.total || 0).toFixed(2)}
-                    </span>
+                    {lines.savingLines.has(String(line._id)) ? (
+                      <span className="inline-flex items-center gap-1.5 text-muted-foreground" role="status">
+                        <Loader2 className="h-4 w-4 animate-spin" /> Saving…
+                      </span>
+                    ) : (
+                      <span className="font-bold">
+                        {currencySymbol}
+                        {Number(line.total || 0).toFixed(2)}
+                      </span>
+                    )}
                   </div>
+                </CardContent>
+              </Card>
+            ))}
+            {lines.adding.map((a) => (
+              <Card key={a.key}>
+                <CardContent className="p-4 text-sm text-muted-foreground">
+                  <span className="inline-flex items-center gap-2" role="status">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Adding {a.name}…
+                  </span>
                 </CardContent>
               </Card>
             ))}
@@ -812,7 +866,7 @@ export default function TransferPage({
 
               {/* Mobile: Select */}
               <div className="md:hidden">
-                <Select onValueChange={(val) => handleProductSelection(val)}>
+                <Select value="" onValueChange={(val) => handleProductSelection(val)}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Choose product..." />
                   </SelectTrigger>
@@ -883,6 +937,7 @@ export default function TransferPage({
                   {Singlebill.status === "Draft" ? (
                     <Input
                       type="number"
+                      key={`ship-${Singlebill.shippingFee || 0}`}
                       defaultValue={Singlebill.shippingFee || 0}
                       className="w-24 h-8 text-right"
                       onBlur={(e) => {
@@ -907,6 +962,7 @@ export default function TransferPage({
                   {Singlebill.status === "Draft" ? (
                     <Textarea
                       className="min-h-[72px]"
+                      key={`remarks-${Singlebill.Remarks || ""}`}
                       defaultValue={Singlebill.Remarks || ""}
                       onBlur={(e) => {
                         handleQtyChange(e.target.value.trim(), "", "Remarks");

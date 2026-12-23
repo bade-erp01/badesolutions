@@ -28,6 +28,8 @@ import AgingReportDownloader from "@/app/Components/Reports/SingleAging";
 import GenerealSalesMargin from "@/app/Components/GenerealSalesMargin";
 import Fold from "@/components/erp/Fold";
 import LoyaltyCard from "./LoyaltyCard";
+import PhoneCustomer from "./PhoneCustomer";
+import useIsPhone from "@/lib/useIsPhone";
 
 // shadcn components
 import {
@@ -91,6 +93,8 @@ export default function CustomerForm({
   // invoice summaries (no order lines); the Sales Pipeline section loads those when opened
   const Sales = data.Bills || [];
   const [salesOpened, setSalesOpened] = useState(false);
+  // phones get the Sales Portal's phone design (PhoneCustomer.js); larger screens the layout below
+  const isPhone = useIsPhone();
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -367,6 +371,38 @@ export default function CustomerForm({
   const cardCls = "rounded-lg border bg-card text-card-foreground shadow-sm";
   const badgeCls =
     "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2";
+
+  if (isPhone) {
+    return (
+      <PhoneCustomer
+        userInfo={userInfo}
+        data={data}
+        cust={cust}
+        salesPerson={salesPerson}
+        PriceList={PriceList}
+        auth={router.auth}
+        customerParamId={router.id}
+        formData={formData}
+        handleChange={handleChange}
+        handleSubmit={handleSubmit}
+        BalanceData={BalanceData}
+        setBalanceData={setBalanceData}
+        creditLimit={creditLimit}
+        setcreditLimit={setcreditLimit}
+        UpdateCustomerBalance={UpdateCustomerBalance}
+        GenerateSummary={GenerateSummary}
+        handleCreateInvoice={handleCreateInvoice}
+        updateServiceLocation={updateServiceLocation}
+        registerDownPayment={() => postPayment(cust._id, `${userInfo.user.firstName} ${userInfo.user.lastName}`, config)}
+        summaryText={getCustomerSummary(cust)}
+        config={config}
+        Sales={Sales}
+        repName={repName}
+        NewTicket={CrmNewTicket}
+        helpdesk={hasActiveAddOn(userInfo.business, "helpdesk")}
+      />
+    );
+  }
 
   return (
     <form

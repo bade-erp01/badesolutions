@@ -16,6 +16,7 @@ import {
 } from "@heroicons/react/24/solid";
 import api from "@/lib/api";
 import { closeWait, confirm } from "@/lib/feedback";
+import useLineSaver from "@/lib/useLineSaver";
 import {
   ErrorMessage,
   SuccessToast,
@@ -45,6 +46,20 @@ export default function TransitPage({
   const [saving, setSaving] = useState(null);
   // bumped when a save fails, so the quantity boxes show the saved values again
   const [rev, setRev] = useState(0);
+  // cases and pieces save in the background, a spinner on the line (src/lib/useLineSaver.js); while
+  // anything is saving, the action buttons are off
+  const lines = useLineSaver({
+    doc: Singlebill,
+    setDoc: setSinglebill,
+    fields: { Qty: "Qty", Pcs: "pcs" },
+    numbers: ["Qty", "Pcs"],
+    save: async (lineId, changes) => {
+      const res = await api.patch(`/api/Transit/Line`, { id: Singlebill._id, lineId, changes });
+      if (!res.ok) throw new Error(res.data?.error || res.error || "Update failed");
+      return res.data;
+    },
+  });
+  const anyBusy = lines.busy || saving !== null;
   closeWait();
   const router = useRouter();
   const params = useParams();
@@ -54,18 +69,22 @@ export default function TransitPage({
     if (data?.updatedRequest) setSinglebill(Dencrypt(data.updatedRequest));
   };
 
-  const handleProductSelection = async (productId) => {
+  const handleProductSelection = (productId) => {
     const picked = productList.find((product) => product?.ACDcode === productId || product?.ADCcode === productId);
     if (!picked) return ErrorMessage("Product not found");
-    setSaving("add");
-    const res = await api.put(`/api/TransitOrderProductAdd/${Singlebill._id}?product=${picked._id}`);
-    setSaving(null);
-    if (!res.ok) return ErrorMessage(res.error);
-    apply(res.data);
-    SuccessToast(`${picked.productName || "Product"} added`);
+    lines.add({
+      code: productId,
+      label: picked.productName || productId,
+      request: async () => {
+        const res = await api.put(`/api/TransitOrderProductAdd/${Singlebill._id}?product=${picked._id}&fast=1`);
+        if (!res.ok || !res.data?.line) throw new Error(res.data?.error || res.error || "The product could not be added.");
+        return res.data.line;
+      },
+    });
   };
 
   const removeLineItem = async (id) => {
+    if (anyBusy) return; // a change is still saving
     setSaving(id);
     const res = await api.del(`/api/RemoveLineTransit/${Singlebill._id}?items=${encodeURIComponent(id)}`);
     setSaving(null);
@@ -74,24 +93,29 @@ export default function TransitPage({
   };
 
   const handleQtyChange = async (newQty, lineId, field) => {
-    // nothing changed: no request
-    if (field === "Remarks" ? newQty === (Singlebill.Remarks || "") : Singlebill.orders.find((l) => l._id === lineId)?.[field === "Qty" ? "Qty" : "pcs"] === newQty) return;
-    setSaving(field === "Remarks" ? "Remarks" : lineId);
-    const url = `/api/transitLine/${encodeURIComponent(Singlebill._id)}?${field}=${encodeURIComponent(newQty)}&lineId=${encodeURIComponent(lineId)}&update=${field}`;
-    const res = await api.patch(url);
-    setSaving(null);
-    if (!res.ok) {
-      ErrorMessage(res.error);
-      // put the inputs back to what is saved
-      setRev((n) => n + 1);
-      return;
-    }
-    apply(res.data);
+    if (field !== "Remarks") return lines.change(lineId, field, newQty);
+    // the remark: saved in turn with the lines; only the remark is taken from the answer, so a line
+    // change on its way isn't overwritten
+    if (newQty === (Singlebill.Remarks || "")) return;
+    lines.enqueue(async () => {
+      setSaving("Remarks");
+      const url = `/api/transitLine/${encodeURIComponent(Singlebill._id)}?Remarks=${encodeURIComponent(newQty)}&lineId=&update=Remarks`;
+      const res = await api.patch(url);
+      setSaving(null);
+      if (!res.ok) {
+        ErrorMessage(res.error);
+        setRev((n) => n + 1); // the box shows the saved remark again
+        return;
+      }
+      const saved = res.data?.updatedRequest ? Dencrypt(res.data.updatedRequest) : null;
+      setSinglebill((prev) => ({ ...prev, Remarks: saved ? saved.Remarks : newQty }));
+    });
   };
 
   // drafts only (the API refuses anything else); the idempotency key makes a double click or a
   // retry replay the first answer instead of failing
   const deleteRequest = async () => {
+    if (anyBusy) return;
     const ok = await confirm({
       title: `Delete ${Singlebill.billReferenceNo || "this purchase request"}?`,
       text: "This draft and its products will be removed. This can't be undone.",
@@ -113,6 +137,7 @@ export default function TransitPage({
   };
 
   const updateRFP = async (status) => {
+    if (anyBusy) return;
     try {
       const ok = await confirm({
         title: "Are you sure?",
@@ -181,6 +206,7 @@ export default function TransitPage({
 
   // 📄 Full PDF generator
   const generatePdf = async ({ business = Business, bill = Singlebill }) => {
+    if (anyBusy) return; // a change is still saving
     try {
       plsWait("Setting things up, Ensure your printer is connected ⌛...");
       await new Promise((resolve) => setTimeout(resolve, 3000));
@@ -468,36 +494,41 @@ export default function TransitPage({
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               {user.raiseLpo && isDraft && (
-                <Button variant="secondary" size="sm" onClick={() => updateRFP("Pending")} className="gap-2">
+                <Button variant="secondary" size="sm" onClick={() => updateRFP("Pending")} disabled={anyBusy} className="gap-2">
                   <LockClosedIcon className="h-4 w-4" />
                   Lock Request
                 </Button>
               )}
 
               {(user.raiseLpo || user.isAdmin) && isDraft && Singlebill.merchantRequest?.origin !== "merchant" && (
-                <Button variant="destructive" size="sm" onClick={deleteRequest} disabled={saving === "delete"} className="gap-2">
+                <Button variant="destructive" size="sm" onClick={deleteRequest} disabled={anyBusy} className="gap-2">
                   {saving === "delete" ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrashIcon className="h-4 w-4" />}
                   Delete
                 </Button>
               )}
 
               {user.allowInternalTransfers && (isPending || isDeclined) && (
-                <Button variant="secondary" size="sm" onClick={() => updateRFP("Draft")} className="gap-2">
+                <Button variant="secondary" size="sm" onClick={() => updateRFP("Draft")} disabled={anyBusy} className="gap-2">
                   <PencilIcon className="h-4 w-4" />
                   Set to Draft
                 </Button>
               )}
 
               {user.allowInternalTransfers && isPending && Singlebill.merchantRequest?.state !== "awaiting_merchant" && (
-                <Button size="sm" onClick={() => updateRFP("Converted")} className="gap-2">
+                <Button size="sm" onClick={() => updateRFP("Converted")} disabled={anyBusy} className="gap-2">
                   <ClipboardDocumentListIcon className="h-4 w-4" />
                   Convert to Purchase
                 </Button>
               )}
             </div>
 
+            {lines.busy && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+                <Loader2 className="h-4 w-4 animate-spin" /> Saving changes…
+              </span>
+            )}
             {!isDraft && (
-              <Button variant="secondary" size="sm" onClick={() => generatePdf({})} className="gap-2 w-full sm:w-auto">
+              <Button variant="secondary" size="sm" onClick={() => generatePdf({})} disabled={anyBusy} className="gap-2 w-full sm:w-auto">
                 <PrinterIcon className="h-4 w-4" />
                 Print
               </Button>
@@ -521,7 +552,7 @@ export default function TransitPage({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {Singlebill.orders.length === 0 && (
+                  {Singlebill.orders.length === 0 && lines.adding.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={canRemove ? 8 : 7} className="h-20 text-center text-sm text-muted-foreground">
                         {isDraft ? "No products yet. Add them below." : "No products on this request."}
@@ -529,9 +560,10 @@ export default function TransitPage({
                     </TableRow>
                   )}
                   {Singlebill.orders.map((line) => {
-                    const busy = saving === line._id;
+                    const removing = saving === line._id;
+                    const lineSaving = removing || lines.savingLines.has(String(line._id));
                     return (
-                    <TableRow key={line._id} className={`hover:bg-muted/40 transition-opacity ${busy ? "opacity-60" : ""}`} title={line.item?.productName}>
+                    <TableRow key={line._id} className={`hover:bg-muted/40 transition-opacity ${removing ? "opacity-60" : ""}`} title={line.item?.productName}>
                       <TableCell className="text-center font-medium whitespace-normal break-words min-w-[9rem]">
                         <Link
                           href={`/${params.auth}/V4/inventory/inventory/${line.item?._id}`}
@@ -560,7 +592,7 @@ export default function TransitPage({
                             type="number"
                             step="any"
                             min={0}
-                            disabled={busy}
+                            disabled={removing}
                             defaultValue={line.Qty || 0}
                             className="w-16 h-8 text-center text-base md:text-xs mx-auto"
                             onBlur={(e) => {
@@ -580,7 +612,7 @@ export default function TransitPage({
                             type="number"
                             step="any"
                             min={0}
-                            disabled={busy}
+                            disabled={removing}
                             defaultValue={line.pcs || 0}
                             className="w-16 h-8 text-center text-base md:text-xs mx-auto"
                             onBlur={(e) => {
@@ -596,7 +628,7 @@ export default function TransitPage({
                       <TableCell className="text-center text-xs">{line.buyingPrice}</TableCell>
 
                       <TableCell className="text-right font-semibold text-xs whitespace-nowrap">
-                        {busy ? <Loader2 className="h-4 w-4 animate-spin ml-auto text-muted-foreground" /> : money(line.total)}
+                        {lineSaving ? <Loader2 className="h-4 w-4 animate-spin ml-auto text-muted-foreground" role="status" aria-label="Saving…" /> : money(line.total)}
                       </TableCell>
 
                       {canRemove && (
@@ -606,16 +638,25 @@ export default function TransitPage({
                             size="icon"
                             title="Remove this product"
                             className="h-8 w-8 text-destructive hover:text-destructive"
-                            disabled={busy}
+                            disabled={anyBusy}
                             onClick={() => removeLineItem(line._id)}
                           >
-                            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrashIcon className="h-4 w-4" />}
+                            {removing ? <Loader2 className="h-4 w-4 animate-spin" /> : <TrashIcon className="h-4 w-4" />}
                           </Button>
                         </TableCell>
                       )}
                     </TableRow>
                     );
                   })}
+                  {lines.adding.map((a) => (
+                    <TableRow key={a.key}>
+                      <TableCell colSpan={canRemove ? 8 : 7} className="text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-2" role="status">
+                          <Loader2 className="h-4 w-4 animate-spin" /> Adding {a.name}…
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </div>
@@ -628,9 +669,9 @@ export default function TransitPage({
                 <label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                   Select from {productList.length} Products
                 </label>
-                <Select value="" onValueChange={handleProductSelection} disabled={saving === "add"}>
+                <Select value="" onValueChange={handleProductSelection}>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder={saving === "add" ? "Adding…" : "Choose a product..."} />
+                    <SelectValue placeholder={lines.adding.length ? "Adding…" : "Choose a product..."} />
                   </SelectTrigger>
                   <SelectContent>
                     {productList.map((product) => (
@@ -645,7 +686,7 @@ export default function TransitPage({
               <div className="hidden md:block">
                 <label htmlFor="productDatalist" className="text-sm font-medium text-muted-foreground mb-1.5 flex items-center gap-2">
                   Search from {productList.length} Products
-                  {saving === "add" && (
+                  {lines.adding.length > 0 && (
                     <span className="inline-flex items-center gap-1 text-xs">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" /> Adding…
                     </span>

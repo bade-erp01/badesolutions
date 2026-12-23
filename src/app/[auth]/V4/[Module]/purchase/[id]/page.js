@@ -30,6 +30,7 @@ import {
 } from "../../../../../../../Functions/Functions";
 import api from "@/lib/api";
 import { askFor, closeWait, confirm, notice } from "@/lib/feedback";
+import useLineSaver from "@/lib/useLineSaver";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -104,7 +105,20 @@ export default function DraftPurchasePage({
   const [productList] = useState(products);
   const [updatingLineId, setUpdatingLineId] = useState(null);
 
-  const isUpdatingAnyLine = Boolean(updatingLineId);
+  // line changes and product adds save in the background, a spinner on the line (src/lib/useLineSaver.js);
+  // updatingLineId is now only a line being removed. While anything is saving, the action buttons are off.
+  const lines = useLineSaver({
+    doc: Singlebill,
+    setDoc: setsingleBill,
+    fields: { Qty: "Qty", Pcs: "pcs", BatchNo: "BatchNo", ExpDate: "ExpDate" },
+    numbers: ["Qty", "Pcs"],
+    save: async (lineId, changes) => {
+      const res = await api.patch(`/api/PurchaseOrder/Line`, { id: Singlebill._id, lineId, changes });
+      if (!res.ok) throw new Error(res.data?.error || res.error || "Update failed");
+      return res.data;
+    },
+  });
+  const isUpdatingAnyLine = lines.busy || Boolean(updatingLineId);
 
   closeWait();
   const router = useRouter();
@@ -214,35 +228,27 @@ export default function DraftPurchasePage({
   // ──────────────────────────────────────────────
   // API handlers
   // ──────────────────────────────────────────────
-  const handleProductSelection = async (productId) => {
-    if (!productId || isUpdatingAnyLine) return;
-    plsWait("Adding product to list");
-
+  const handleProductSelection = (productId) => {
+    if (!productId) return;
     const cleanedProducts = productList.find(
       (product) =>
         product?.item?.ACDcode === productId || product?.item?.ADCcode === productId
     );
-
-    try {
-      const res = await api.put(
-        `/api/VendorProduct/lpo?product=${cleanedProducts.storeId}&po=${bill._id}`
-      );
-
-      const data = res.data || { error: res.error };
-      if (data.message) {
-        SuccessToast(data.message);
-        if (data.updatedInvoice) {
-          setsingleBill(data.updatedInvoice);
-        } else {
-          router.refresh();
-          window.location.reload();
-        }
-      } else {
-        throw new Error(data.error);
-      }
-    } catch (error) {
-      ErrorMessage(error);
+    if (!cleanedProducts) {
+      ErrorMessage("Product not found");
+      return;
     }
+    lines.add({
+      code: productId,
+      label: cleanedProducts.item?.Name || productId,
+      request: async () => {
+        const res = await api.put(
+          `/api/VendorProduct/lpo?product=${cleanedProducts.storeId}&po=${bill._id}&fast=1`
+        );
+        if (!res.ok || !res.data?.line) throw new Error(res.data?.error || res.error || "The product could not be added.");
+        return res.data.line;
+      },
+    });
   };
 
   const removeLineItem = async (id) => {
@@ -314,34 +320,9 @@ export default function DraftPurchasePage({
   // ──────────────────────────────────────────────
   // LINE ITEM UPDATE – loader + live UI update
   // ──────────────────────────────────────────────
-  const handleQtyChange = async (newQty, lineId, field) => {
-    if (updatingLineId) return;
-
-    try {
-      setUpdatingLineId(lineId);
-
-      const url = `/api/updateLinePo/?po=${encodeURIComponent(
-        Singlebill._id
-      )}&${field}=${newQty}&lineId=${encodeURIComponent(lineId)}&update=${field}`;
-
-      const response = await api.patch(url);
-
-      const data = response.data || { error: response.error };
-
-      if (data.message && data.updatedInvoice) {
-        setsingleBill(data.updatedInvoice);
-        SuccessToast(data.message);
-      } else if (data.message) {
-        SuccessToast(data.message);
-        router.refresh();
-      } else {
-        throw new Error(data.error || "Update failed");
-      }
-    } catch (error) {
-      ErrorMessage(error.message || "Network error");
-    } finally {
-      setUpdatingLineId(null);
-    }
+  const handleQtyChange = (newQty, lineId, field) => {
+    if (updatingLineId === lineId) return; // being removed
+    lines.change(lineId, field, newQty);
   };
 
   const updateRFP = async (status) => {
@@ -990,7 +971,12 @@ export default function DraftPurchasePage({
             </div>
           </div>
 
-          {/* Action Buttons – all disabled while any line is updating */}
+          {/* Action Buttons – all disabled while any line is saving */}
+          {lines.busy && (
+            <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+              <Loader2 className="h-4 w-4 animate-spin" /> Saving changes…
+            </p>
+          )}
           <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
               {user.raiseLpo && isDraft && (
@@ -1139,7 +1125,8 @@ export default function DraftPurchasePage({
                 </TableHeader>
                 <TableBody>
                   {Singlebill.orders.map((line) => {
-                    const isUpdating = updatingLineId === line._id;
+                    const isUpdating = updatingLineId === line._id; // being removed
+                    const lineSaving = isUpdating || lines.savingLines.has(String(line._id));
 
                     return (
                       <TableRow
@@ -1176,9 +1163,10 @@ export default function DraftPurchasePage({
                           {isDraft ? (
                             <div className="relative inline-flex items-center justify-center">
                               <Input
+                                key={`${line._id}-Qty-${line.Qty}`}
                                 type="number"
                                 defaultValue={line.Qty}
-                                disabled={isUpdating || isUpdatingAnyLine}
+                                disabled={isUpdating}
                                 className="w-16 h-8 text-center text-base md:text-xs"
                                 onBlur={(e) => {
                                   const val = parseFloat(e.target.value);
@@ -1204,9 +1192,10 @@ export default function DraftPurchasePage({
                             isDraft ? (
                               <div className="relative inline-flex items-center justify-center">
                                 <Input
+                                  key={`${line._id}-Pcs-${line.pcs || 0}`}
                                   type="number"
                                   defaultValue={line.pcs || 0}
-                                  disabled={isUpdating || isUpdatingAnyLine}
+                                  disabled={isUpdating}
                                   className="w-16 h-8 text-center text-base md:text-xs"
                                   onBlur={(e) => {
                                     const val = parseFloat(e.target.value);
@@ -1233,9 +1222,10 @@ export default function DraftPurchasePage({
                         <TableCell className="text-center">
                           {isDraft ? (
                             <Input
+                              key={`${line._id}-Batch-${line.BatchNo}`}
                               type="text"
                               defaultValue={line.BatchNo}
-                              disabled={isUpdating || isUpdatingAnyLine}
+                              disabled={isUpdating}
                               className="w-24 h-8 text-center text-base md:text-xs mx-auto"
                               onBlur={(e) =>
                                 handleQtyChange(e.target.value.trim(), line._id, "BatchNo")
@@ -1250,9 +1240,10 @@ export default function DraftPurchasePage({
                         <TableCell className="text-center">
                           {isDraft ? (
                             <Input
+                              key={`${line._id}-Exp-${line.ExpDate}`}
                               type="date"
                               defaultValue={line.ExpDate}
-                              disabled={isUpdating || isUpdatingAnyLine}
+                              disabled={isUpdating}
                               className="w-32 h-8 text-center text-base md:text-xs mx-auto"
                               onBlur={(e) =>
                                 handleQtyChange(e.target.value, line._id, "ExpDate")
@@ -1268,7 +1259,7 @@ export default function DraftPurchasePage({
                         </TableCell>
 
                         <TableCell className="text-right font-semibold text-xs">
-                          {isUpdating ? (
+                          {lineSaving ? (
                             <Loader2 className="h-4 w-4 animate-spin ml-auto text-muted-foreground" />
                           ) : (
                             <>
@@ -1298,6 +1289,15 @@ export default function DraftPurchasePage({
                       </TableRow>
                     );
                   })}
+                  {lines.adding.map((a) => (
+                    <TableRow key={a.key}>
+                      <TableCell colSpan={12} className="text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-2" role="status">
+                          <Loader2 className="h-4 w-4 animate-spin" /> Adding {a.name}…
+                        </span>
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </div>
@@ -1310,10 +1310,7 @@ export default function DraftPurchasePage({
                 <label className="text-sm font-medium text-muted-foreground mb-1.5 block">
                   Select from {productList.length} Products
                 </label>
-                <Select
-                  onValueChange={handleProductSelection}
-                  // disabled={isUpdatingAnyLine}
-                >
+                <Select value="" onValueChange={handleProductSelection}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Choose a product..." />
                   </SelectTrigger>

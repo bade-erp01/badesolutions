@@ -48,6 +48,8 @@ import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { safeUrl } from "@/lib/security/safeUrl";
 import { printReceipt } from "@/lib/pos/printReceipt";
+import useIsPhone from "@/lib/useIsPhone";
+import InvoicePhone from "./InvoicePhone";
 
 // a confirmed sale on the POS roll printer (80 mm), like a POS receipt (src/lib/pos/printReceipt.js),
 // for businesses that print invoices on 80mm (Settings → Business account → Invoice paper)
@@ -101,6 +103,7 @@ export default function InvoicePage({
   const [Singlebill, setSinglebill] = useState(SinglebillItem);
   const [nrsSubmitting, setNrsSubmitting] = useState(false);
   const cancelRunning = useRef(false);
+  const isPhone = useIsPhone(); // phones get the Sales Portal-style layout (InvoicePhone.js)
   const isCancelled = Singlebill.billStatus?.toUpperCase() === "CANCELLED";
   const cancellationReason = String(
     Singlebill.Cancelreason || Singlebill.cancelReason || Singlebill.cancellationReason || "",
@@ -1905,6 +1908,72 @@ const generatePdf = async (business, customer, bill) => {
       setNrsSubmitting(false);
     }
   };
+
+  // ========== PHONES (below 768px): the same checks and handlers, laid out like the Sales Portal ==========
+  if (isPhone) {
+    const STATUS = String(Singlebill.billStatus || "").toUpperCase();
+    const { user, business } = userInfo;
+    const canCancel = (STATUS === "INVOICE" || STATUS === "ORDER") && Boolean(user.cancelInvoice);
+    const can = {
+      nrsState: STATUS === "INVOICE" && canReportToNrs,
+      reportNrs: STATUS === "INVOICE" && canReportToNrs && !["submitted", "submitting", "failed"].includes(nrsStatus),
+      cancel: canCancel,
+      partialReturn:
+        canCancel &&
+        business.subscriptionplan === "Standard" &&
+        Boolean(Singlebill.orders?.some((o) => o.service !== true && (Number(o.Qty) > 0 || Number(o.pcsReq) > 0))),
+      payLink:
+        ["INVOICE", "ORDER"].includes(STATUS) &&
+        Singlebill.means !== "Subscription" &&
+        Boolean(user.postPayment || user.isAdmin) &&
+        Boolean(business?.paystackCollection?.enabled) &&
+        Number(Singlebill.grandTotal || 0) - Number(Singlebill.paymentMethod || 0) > 0,
+      generateInvoice: STATUS === "ORDER",
+      lock: STATUS === "RECALLED" && (user._id === Singlebill.invoicerId || Boolean(user.cancelInvoice)),
+      revertToDraft: Boolean(user.raiseInvoice) && Singlebill.billStatus === "Requisition",
+      approve: Boolean(user.cancelInvoice) && STATUS === "LOCKED",
+      decline: Boolean(user.cancelInvoice) && STATUS === "LOCKED",
+      waybill: STATUS === "INVOICE",
+      rebill: business.subscriptionplan === "Standard" && Boolean(user.raiseInvoice) && !Singlebill.reBilled && STATUS === "CANCELLED",
+      print: STATUS !== "PROCESSING",
+      editReturns: STATUS === "RECALLED" && (user._id === Singlebill.invoicerId || Boolean(user.cancelInvoice)),
+      downloads: Boolean(Singlebill.orders?.some((line) => line?.kind === "digital")),
+      changeDownloads: Boolean(user.isAdmin || user.cancelInvoice),
+      supplierOrders: Boolean(Singlebill.orders?.some((line) => line?.kind === "toOrder")) && canSeeSupplierOrders(user),
+      actSupplierOrders: canActSupplierOrders(user),
+    };
+    const actions = {
+      approve: () => ActionBtn(Singlebill._id, "Approved"),
+      decline: () => ActionBtn(Singlebill._id, "Declined"),
+      lock: () => cancelSales(Singlebill._id, "Locked"),
+      revertToDraft: () => REQToDRAFT(Singlebill._id, "Draft"),
+      rebill: Rebill,
+      print: () =>
+        business?.invoicePaper === "80mm" && !NO_RECEIPT.includes(STATUS)
+          ? printSaleReceipt(Singlebill, business, userInfo)
+          : generatePdf(business, Singlebill.customer, Singlebill),
+      printWaybill: () => printWayBill(business, Singlebill.customer, Singlebill),
+      reportNrs: reportInvoiceToNrs,
+      partialReturn: () => cancelSales(Singlebill._id, "Recalled"),
+      cancel: () => cancelSales(Singlebill._id),
+      returnQty: (line, value, field) =>
+        handleQtyChange(line._id, value, field, Singlebill._id, line.storeProductId, business.companyName),
+    };
+    return (
+      <InvoicePhone
+        bill={Singlebill}
+        setBill={setSinglebill}
+        userInfo={userInfo}
+        auth={path.auth}
+        can={can}
+        nrsStatus={nrsStatus}
+        nrsSubmitting={nrsSubmitting}
+        cancellationReason={cancellationReason}
+        getInventoryValue={getInventoryValue}
+        actions={actions}
+      />
+    );
+  }
 
   return (
     <>

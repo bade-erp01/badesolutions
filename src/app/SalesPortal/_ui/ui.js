@@ -271,11 +271,17 @@ export function Pager({ page, pages, onChange }) {
 }
 
 // The fixed action bar at the bottom of a detail screen (thumb reach on a phone).
-export function BottomBar({ children }) {
+// `aboveTabs`: the ERP's phone screens have their own tab bar (4rem) at the bottom, so the
+// bar sits just above it there.
+export function BottomBar({ children, aboveTabs = false }) {
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-sp-line bg-sp-surface/95 backdrop-blur"
-      style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))" }}
+      className={`fixed inset-x-0 z-30 border-t border-sp-line bg-sp-surface/95 backdrop-blur ${aboveTabs ? "" : "bottom-0"}`}
+      style={
+        aboveTabs
+          ? { bottom: "calc(4rem + env(safe-area-inset-bottom, 0px))", paddingBottom: "12px" }
+          : { paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))" }
+      }
     >
       <div className="mx-auto flex max-w-xl gap-2 px-4 pt-3">{children}</div>
     </div>

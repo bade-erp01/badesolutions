@@ -25,6 +25,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
 import { confirm } from "@/lib/feedback";
 import OwnPaystack from "./OwnPaystack";
+import KycReview from "./KycReview";
 
 const naira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString("en-NG")}`;
 const day = (d) => (d ? new Date(d).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" }) : "");
@@ -206,6 +207,7 @@ export default function BadeCollectsPage() {
           Businesses BADE takes online payments for, through BADE&apos;s Paystack. Paystack pays each business directly; BADE answers for refunds and chargebacks, so approve a business only after checking it.
         </p>
       </div>
+      <KycReview />
       <Collects />
       <OwnPaystack />
     </div>

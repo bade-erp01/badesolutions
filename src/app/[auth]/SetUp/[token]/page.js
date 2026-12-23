@@ -32,6 +32,7 @@ function WatchHowItWorks({ className = "" }) {
   );
 }
 import SetupBank from "./SetupBank";
+import VerifyBusiness from "@/app/[auth]/V4/Settings/VerifyBusiness";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -507,6 +508,15 @@ export default function BusinessSetup() {
           )}
 
           <SetupBank token={token} bank={saved.bank} onSaved={(bank) => setSaved((s) => ({ ...s, bank }))} />
+
+          {/* KYC (backend lib/payments/kyc.js): optional now; needed before online payments through BADE start */}
+          {saved.bank && (
+            <Card className="border shadow-sm">
+              <CardContent className="pt-6">
+                <VerifyBusiness apiBase={`/api/v1/setup/${token}/kyc`} intro="Optional now, but online payments through BADE start only once your business is verified. You can also do it later in Settings → Online payments." />
+              </CardContent>
+            </Card>
+          )}
 
           {saved.prices && (
             <Card className="relative overflow-hidden border shadow-sm">

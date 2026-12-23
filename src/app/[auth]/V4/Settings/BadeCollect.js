@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { safeUrl } from "@/lib/security/safeUrl";
+import VerifyBusiness from "./VerifyBusiness";
 import { ErrorMessage, SuccessToast } from "../../../../../Functions/Mics";
 
 const naira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString("en-NG")}`;
@@ -90,6 +91,9 @@ export default function BadeCollect({ view, ledgerBanks = [], onChange }) {
           </p>
         </div>
       </div>
+
+      {/* KYC before collecting (backend lib/payments/kyc.js): shown only while the rules are on */}
+      <VerifyBusiness />
 
       {!bade && view?.settingUp && !editing && (
         <p className="rounded-md bg-muted/40 p-3 text-sm">We&apos;re setting up the bank account you gave at sign-up. This usually takes a few minutes.</p>

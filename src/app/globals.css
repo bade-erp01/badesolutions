@@ -98,6 +98,28 @@
   html.sp-dark .sales-app {
     color-scheme: dark;
   }
+  /* ERP pages that use the Sales Portal's phone design (class erp-sp) follow the ERP's own
+     dark mode (html.dark), not the Sales Portal's choice */
+  html.dark .erp-sp {
+    --color-sp-bg: #0b0f14;
+    --color-sp-surface: #151b23;
+    --color-sp-ink: #f3f4f6;
+    --color-sp-muted: #9ca3af;
+    --color-sp-line: #2a323d;
+    --color-sp-accent: #059669;
+    --color-sp-accent-soft: #063d2e;
+    --color-sp-warn: #fbbf24;
+    --color-sp-warn-soft: #3d2a06;
+    --color-sp-bad: #f87171;
+    --color-sp-bad-soft: #3f1212;
+    --color-sp-info: #60a5fa;
+    --color-sp-info-soft: #172a4d;
+    --color-sp-on-ink: #111827;
+  }
+  html.dark .erp-sp,
+  html.dark .erp-sp .sales-app {
+    color-scheme: dark;
+  }
 }
 
 .sales-app :is(button, a, input, select, textarea) {

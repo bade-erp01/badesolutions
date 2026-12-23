@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { confirm, notice, askFor, closeWait } from "@/lib/feedback";
+import { Loader2 } from "lucide-react";
+import { confirm, notice, askFor, closeWait, toastError } from "@/lib/feedback";
 import moment from "moment";
 import Notch from "@/app/Components/Notch";
 import { Separator } from "@/components/ui/separator";
@@ -31,6 +32,8 @@ import {
   DocumentDuplicateIcon,
 } from "@heroicons/react/24/solid";
 import { ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
+import useIsPhone from "@/lib/useIsPhone";
+import DraftPhone from "./DraftPhone";
 
 export default function DraftInvoicePage({ Business, bill, products, user }) {
   const router = useRouter();
@@ -39,6 +42,61 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
   const [inputValue, setInputValue] = useState("");
   const [productList] = useState(products || []);
   const [Singlebill, setSinglebill] = useState(bill);
+  const isPhone = useIsPhone(); // phones get the Sales Portal's design (DraftPhone.js)
+
+  // ===== Background saves (23 Dec 2026) =====
+  // A change to a line's cases / pieces / price shows at once and is saved in the background, with a
+  // spinner on that line, instead of a pop-up that blocks the page. Quick changes are combined (one save
+  // per line ~0.4 s after the last change) and every save and product add goes one after another, so
+  // two of them never clash. The line's total and the bill's totals always come from the server.
+  // While anything is still saving, the action buttons (checkout, delete, duplicate, print, remove a
+  // line, discount) are off, so nothing is done with figures that aren't saved yet.
+  const [savingLines, setSavingLines] = useState(() => new Set()); // line ids with a change not yet saved
+  const [adding, setAdding] = useState([]); // products on their way onto the order: [{ key, code, name }]
+  const busy = savingLines.size > 0 || adding.length > 0;
+  const billRef = useRef(Singlebill);
+  billRef.current = Singlebill;
+  const pendingRef = useRef(new Map()); // lineId → { storeId, changes: { Qty?, pcs?, ROLQTY?, priceListPrice? } }
+  const savedRef = useRef(new Map()); // lineId → the line's last saved figures, to go back to if a save fails
+  const chainRef = useRef(Promise.resolve());
+  const timerRef = useRef(null);
+
+  const LINE_FIELD = { Qty: "Qty", pcs: "pcsReq", ROLQTY: "ROLQTY", priceListPrice: "priceListPrice" };
+  const figuresOf = (line) => ({
+    Qty: Number(line.Qty) || 0,
+    pcsReq: Number(line.pcsReq) || 0,
+    ROLQTY: Number(line.ROLQTY) || 0,
+    priceListPrice: Number(line.priceListPrice) || 0,
+  });
+  const setLineSaving = (lineId, on) =>
+    setSavingLines((prev) => {
+      const key = String(lineId);
+      if (on === prev.has(key)) return prev;
+      const next = new Set(prev);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  const patchLine = (lineId, fields) =>
+    setSinglebill((prev) => ({
+      ...prev,
+      orders: (prev.orders || []).map((o) => (String(o._id) === String(lineId) ? { ...o, ...fields } : o)),
+    }));
+  const enqueue = (task) => {
+    chainRef.current = chainRef.current.then(task).catch(() => {});
+    return chainRef.current;
+  };
+
+  // leaving the page with a change not saved yet: the browser asks first
+  useEffect(() => {
+    if (!busy) return undefined;
+    const warn = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy]);
 
   const userInfo = {
     user,
@@ -83,6 +141,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
   // ==================== PDF GENERATOR ====================
   // The layout lives in src/lib/pdf/quotationPdf.js (shared with the Sales Portal).
   const generatePdf = async (business, customer, billData) => {
+    if (busy) return; // a change is still saving
     try {
       plsWait("Preparing quotation ⌛...");
       await new Promise((resolve) => setTimeout(resolve, 800));
@@ -105,37 +164,39 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
   };
 
   // ==================== HANDLERS ====================
-  const handleProductSelection = async (productId) => {
-    try {
-      plsWait("Adding product...");
-      const cleanedProducts = products.find(
-        (product) =>
-          product.item?.ACDcode === productId ||
-          product.item?.ADCcode === productId,
-      );
-
-      if (!cleanedProducts) throw new Error("Product not found");
-
-      const url = `/api/Draft/add/order/${bill._id}?productId=${productId}&priceList=${Singlebill.priceList}`;
-
-      const res = await api.put(url, { product: cleanedProducts.storeId });
-
-      const data = res.data || {};
-      if (data.message) {
-        SuccessToast(data.message);
-        setInputValue("");
-        setSinglebill(data.updatedBill);
-      } else {
-        throw new Error(data.error || res.error || "Unknown error occurred.");
-      }
-    } catch (error) {
-      ErrorMessage(error.message);
-      setInputValue("");
-      router.refresh();
+  // The product shows at once as "Adding …" (a row with a spinner); the page stays usable. The server
+  // answers with the new line only (?fast=1), which is put at the end of the list.
+  const handleProductSelection = (productId) => {
+    setInputValue("");
+    const code = String(productId || "").trim();
+    const picked = products.find(
+      (product) => product.item?.ACDcode === code || product.item?.ADCcode === code,
+    );
+    if (!picked) {
+      toastError("Product not found");
+      return;
     }
+    // the same product picked again while the first is on its way
+    if (adding.some((a) => a.code === code)) return;
+    const key = `${code}-${Date.now()}`;
+    setAdding((prev) => [...prev, { key, code, name: picked.item?.Name || code }]);
+    enqueue(async () => {
+      try {
+        const url = `/api/Draft/add/order/${bill._id}?productId=${encodeURIComponent(code)}&priceList=${encodeURIComponent(billRef.current.priceList || "")}&fast=1`;
+        const res = await api.put(url, { product: picked.storeId });
+        const data = res.data || {};
+        if (!res.ok || !data.line) throw new Error(data.error || res.error || "The product could not be added.");
+        setSinglebill((prev) => ({ ...prev, orders: [...(prev.orders || []), data.line] }));
+      } catch (error) {
+        toastError(error.message || "The product could not be added.");
+      } finally {
+        setAdding((prev) => prev.filter((a) => a.key !== key));
+      }
+    });
   };
 
   const deleteDraftInvoice = async () => {
+    if (busy) return; // a change is still saving
     try {
       const result = await confirm({
         title: "Are you sure?",
@@ -173,6 +234,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
 
   // Staff who raise invoices can copy any draft, whoever raised it: the copy is their own draft.
   const duplicateDraftInvoice = async () => {
+    if (busy) return; // a change is still saving
     try {
       const mine = user._id === Singlebill.invoicerId;
       const result = await confirm({
@@ -204,40 +266,93 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
     }
   };
 
-  const handleQtyChange = async (
-    lineId,
-    value,
-    toUpdate,
-    billId,
-    storeId,
-    userId,
-    companyName,
-  ) => {
+  // One line's combined changes, saved by PATCH /api/Invoice/Cart/Line (backend controllers/draftLine.js).
+  const saveLineNow = async (lineId, { storeId, changes }) => {
+    const key = String(lineId);
     try {
-      plsWait("Updating cart...");
-
-      const url = `/api/Invoice/Cart/Update?user=${userId}`;
-
-      const response = await api.put(url, { lineId, value, toUpdate, billId, storeId });
-
+      const response = await api.patch(`/api/Invoice/Cart/Line`, { billId: bill._id, lineId, storeId, changes });
       const data = response.data || {};
-
-      if (data.message) {
-        SuccessToast(data.message);
-        setSinglebill(Dencrypt(data.Updatedinvoice));
-      } else {
-        throw new Error(data.error || response.error || "An unknown error occurred.");
+      if (!response.ok) throw new Error(data.error || response.error || "The change could not be saved.");
+      const totals = data.totals || {};
+      if (data.removed) {
+        // more cases than in stock: the server took the line off, and says so
+        savedRef.current.delete(key);
+        pendingRef.current.delete(key);
+        setSinglebill((prev) => ({
+          ...prev,
+          ...totals,
+          orders: (prev.orders || []).filter((o) => String(o._id) !== key),
+        }));
+        notice({ icon: "warning", title: "Removed from the order", text: data.message, closeText: "OK" });
+        return;
       }
+      const line = data.line || {};
+      savedRef.current.set(key, figuresOf(line));
+      // a change made while this one was on its way keeps what was typed (it is saved next)
+      const newer = pendingRef.current.get(key)?.changes || {};
+      const fromServer = { vat: line.vat, total: line.total };
+      for (const [field, lineField] of Object.entries(LINE_FIELD)) {
+        if (newer[field] === undefined) fromServer[lineField] = line[lineField];
+      }
+      setSinglebill((prev) => ({
+        ...prev,
+        ...totals,
+        orders: (prev.orders || []).map((o) => (String(o._id) === key ? { ...o, ...fromServer } : o)),
+      }));
     } catch (err) {
-      ErrorMessage(err.message);
-      router.refresh();
+      // back to the last saved figures (except a field changed again since: that is saved next)
+      const saved = savedRef.current.get(key);
+      const newer = pendingRef.current.get(key)?.changes || {};
+      if (saved) {
+        const back = {};
+        for (const field of Object.keys(changes)) {
+          if (newer[field] === undefined) back[LINE_FIELD[field]] = saved[LINE_FIELD[field]];
+        }
+        patchLine(key, back);
+      }
+      toastError(err.message || "The change could not be saved.");
     }
+  };
+
+  // Saves every line with changes waiting, one after another.
+  const flushLines = async () => {
+    const batch = [...pendingRef.current.entries()];
+    pendingRef.current.clear();
+    for (const [lineId, entry] of batch) {
+      await saveLineNow(lineId, entry);
+      // still saving if it was changed again meanwhile
+      if (!pendingRef.current.has(lineId)) setLineSaving(lineId, false);
+    }
+  };
+
+  const handleQtyChange = (lineId, value, toUpdate, _billId, storeId) => {
+    const lineField = LINE_FIELD[toUpdate];
+    const n = Number(value);
+    if (!lineField || value === "" || value === null || !Number.isFinite(n) || n < 0) return;
+    const key = String(lineId);
+    const line = (billRef.current.orders || []).find((o) => String(o._id) === key);
+    if (!line) return;
+    const waiting = pendingRef.current.get(key);
+    // unchanged and nothing waiting for this field: no save
+    if ((Number(line[lineField]) || 0) === n && waiting?.changes?.[toUpdate] === undefined) return;
+    if (!savedRef.current.has(key)) savedRef.current.set(key, figuresOf(line));
+    pendingRef.current.set(key, {
+      storeId: storeId || line.storeProductId,
+      changes: { ...(waiting?.changes || {}), [toUpdate]: n },
+    });
+    patchLine(key, { [lineField]: n }); // shows at once
+    setLineSaving(key, true);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
+      enqueue(flushLines);
+    }, 400);
   };
 
   let isProcessing = false;
 
   const processInvoice = async () => {
-    if (isProcessing) return;
+    if (isProcessing || busy) return;
     isProcessing = true;
 
     try {
@@ -298,6 +413,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
   };
 
   const removeLineItem = async (lineId) => {
+    if (busy) return; // a change is still saving
     try {
       plsWait("Removing item from order...");
 
@@ -321,6 +437,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
   };
 
   const updateDiscount = async (billId, value) => {
+    if (busy) return; // a change is still saving
     try {
       plsWait("Updating Discount");
 
@@ -360,6 +477,39 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
     } catch (err) {
       return "N/A"
     }
+  }
+
+  if (isPhone) {
+    return (
+      <DraftPhone
+        auth={params.auth}
+        Business={Business}
+        user={user}
+        Singlebill={Singlebill}
+        products={products || []}
+        isDraft={isDraft}
+        isCancelled={isCancelled}
+        isOlderThan24Hours={isOlderThan24Hours}
+        priceListName={pricelistSetter(Singlebill.priceList, Business)}
+        totalWords={totalInWords(Singlebill.grandTotal ? Singlebill.grandTotal : 0, userInfo.business.currency?.currency)}
+        kindLabel={kindLabel}
+        getInventoryValue={getInventoryValue}
+        onAddProduct={handleProductSelection}
+        savingLines={savingLines}
+        adding={adding}
+        busy={busy}
+        onQtyChange={(lineId, value, field, storeId) =>
+          handleQtyChange(lineId, value, field, Singlebill._id, storeId, userInfo.user._id, userInfo.business.companyName)
+        }
+        onRemoveLine={removeLineItem}
+        onDiscount={(value) => updateDiscount(Singlebill._id, value)}
+        onCheckout={processInvoice}
+        onDelete={deleteDraftInvoice}
+        onDuplicate={duplicateDraftInvoice}
+        onPrint={() => generatePdf(Business, Singlebill.customer, Singlebill)}
+        onBack={() => router.back()}
+      />
+    );
   }
 
   return (
@@ -495,7 +645,8 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <button
                 title="Process this draft to order"
                 onClick={processInvoice}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-foreground text-background font-semibold text-sm hover:opacity-90 transition"
+                disabled={busy}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-foreground text-background font-semibold text-sm hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ShoppingCartIcon className="h-5 w-5" />
                 <span>Checkout Cart</span>
@@ -508,7 +659,8 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <button
                 title="Delete this draft"
                 onClick={deleteDraftInvoice}
-                className="inline-flex items-center justify-center p-2.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+                disabled={busy}
+                className="inline-flex items-center justify-center p-2.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <TrashIcon className="h-6 w-6 text-red-500" />
               </button>
@@ -522,18 +674,26 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <button
                 title="Make a copy of this draft as your own draft"
                 onClick={duplicateDraftInvoice}
-                className="inline-flex items-center gap-2 px-3 py-2.5 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 font-semibold text-sm border border-border transition"
+                disabled={busy}
+                className="inline-flex items-center gap-2 px-3 py-2.5 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/80 font-semibold text-sm border border-border transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <DocumentDuplicateIcon className="h-5 w-5" />
                 <span className="hidden sm:inline">Duplicate</span>
               </button>
             )}
 
+          {busy && (
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+              <Loader2 className="h-4 w-4 animate-spin" /> Saving changes…
+            </span>
+          )}
+
           {isDraft && (
             <button
               title={`Download and Print ${Singlebill.billStatus}`}
               onClick={() => generatePdf(Business, Singlebill.customer, Singlebill)}
-              className="inline-flex items-center gap-2 px-3 py-2.5 rounded-lg bg-foreground text-background font-semibold text-sm hover:opacity-90 transition ml-auto"
+              disabled={busy}
+              className="inline-flex items-center gap-2 px-3 py-2.5 rounded-lg bg-foreground text-background font-semibold text-sm hover:opacity-90 transition ml-auto disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <PrinterIcon className="h-5 w-5" />
               <span className="hidden sm:inline">Print Quotation</span>
@@ -611,6 +771,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     isDraft ? (
                       <input
                         type="number"
+                        key={`${billItem._id}-Qty-${billItem.Qty || 0}`}
                         defaultValue={billItem.Qty || 0}
                         min={0}
                         onBlur={(e) => {
@@ -638,6 +799,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     isDraft ? (
                       <input
                         type="number"
+                        key={`${billItem._id}-pcs-${billItem.pcsReq || 0}`}
                         defaultValue={billItem.pcsReq || 0}
                         className="w-16 px-2 py-1 border border-border rounded text-center bg-background"
                         onBlur={(e) => {
@@ -664,6 +826,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     isDraft ? (
                       <input
                         type="number"
+                        key={`${billItem._id}-price-${billItem.priceListPrice || 0}`}
                         defaultValue={billItem.priceListPrice || 0}
                         className="w-20 px-2 py-1 border border-border rounded text-center bg-background"
                         onBlur={(e) => {
@@ -693,9 +856,18 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                       ? billItem.item.VAT.$numberDecimal
                       : 0}
                   </td>
-                  <td className="px-4 py-2 font-bold text-right text-xs">
-                    {userInfo.business.currency?.currency.Symbol}
-                    {billItem.total?.toFixed(2)}
+                  <td className="px-4 py-2 font-bold text-right text-xs whitespace-nowrap">
+                    {savingLines.has(String(billItem._id)) ? (
+                      <span className="inline-flex items-center gap-1.5 text-muted-foreground" role="status" title="Saving…">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span className="sr-only">Saving…</span>
+                      </span>
+                    ) : (
+                      <>
+                        {userInfo.business.currency?.currency.Symbol}
+                        {billItem.total?.toFixed(2)}
+                      </>
+                    )}
                   </td>
                   <td className="px-4 py-2 text-center">
                     {user._id === Singlebill.invoicerId &&
@@ -704,10 +876,21 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                         <button
                           title={`Remove ${billItem.item?.ADCcode?.toLowerCase()} from cart`}
                           onClick={() => removeLineItem(billItem._id)}
+                          disabled={busy}
+                          className="disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <TrashIcon className="w-5 h-5 text-red-500 hover:text-red-600" />
                         </button>
                       )}
+                  </td>
+                </tr>
+              ))}
+              {adding.map((a) => (
+                <tr key={a.key} className="border-t border-border bg-muted/20">
+                  <td colSpan={12} className="px-4 py-3 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-2" role="status">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Adding {a.name}…
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -751,7 +934,12 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                 {user._id === Singlebill.invoicerId &&
                   user.raiseInvoice &&
                   isDraft && (
-                    <button onClick={() => removeLineItem(billItem._id)}>
+                    <button
+                      onClick={() => removeLineItem(billItem._id)}
+                      disabled={busy}
+                      className="disabled:opacity-40 disabled:cursor-not-allowed"
+                      aria-label={`Remove ${billItem.item?.Name || "product"}`}
+                    >
                       <TrashIcon className="w-5 h-5 text-red-500" />
                     </button>
                   )}
@@ -765,7 +953,8 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                   isDraft ? (
                     <input
                       type="number"
-                      defaultValue={billItem.Qty || 0}
+                      key={`${billItem._id}-Qty-${billItem.Qty || 0}`}
+                        defaultValue={billItem.Qty || 0}
                       min={0}
                       onBlur={(e) => {
                         let val = e.target.value;
@@ -794,7 +983,8 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                   isDraft ? (
                     <input
                       type="number"
-                      defaultValue={billItem.pcsReq || 0}
+                      key={`${billItem._id}-pcs-${billItem.pcsReq || 0}`}
+                        defaultValue={billItem.pcsReq || 0}
                       onBlur={(e) => {
                         let val = e.target.value;
                         if (val < 0) return;
@@ -822,7 +1012,8 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                   isDraft ? (
                     <input
                       type="number"
-                      defaultValue={billItem.priceListPrice || 0}
+                      key={`${billItem._id}-price-${billItem.priceListPrice || 0}`}
+                        defaultValue={billItem.priceListPrice || 0}
                       onBlur={(e) => {
                         let val = e.target.value;
                         if (val < 0) return;
@@ -848,12 +1039,25 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
 
                 <div>
                   <p className="text-xs text-muted-foreground">Total</p>
-                  <p className="font-bold">
-                    {userInfo.business.currency?.currency.Symbol}
-                    {billItem.total?.toFixed(2)}
-                  </p>
+                  {savingLines.has(String(billItem._id)) ? (
+                    <p className="inline-flex items-center gap-1.5 text-muted-foreground" role="status">
+                      <Loader2 className="h-4 w-4 animate-spin" /> Saving…
+                    </p>
+                  ) : (
+                    <p className="font-bold">
+                      {userInfo.business.currency?.currency.Symbol}
+                      {billItem.total?.toFixed(2)}
+                    </p>
+                  )}
                 </div>
               </div>
+            </div>
+          ))}
+          {adding.map((a) => (
+            <div key={a.key} className="border border-border rounded-lg bg-muted/20 p-4 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-2" role="status">
+                <Loader2 className="h-4 w-4 animate-spin" /> Adding {a.name}…
+              </span>
             </div>
           ))}
         </div>
@@ -870,6 +1074,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                 onChange={(e) => {
                   if (e.target.value !== "") {
                     handleProductSelection(e.target.value);
+                    e.target.value = ""; // the same product can be picked again
                   }
                 }}
                 className="w-full px-4 py-2.5 border border-border rounded-md bg-background text-foreground text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring"
@@ -943,8 +1148,11 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                 {user._id === Singlebill.invoicerId && isDraft ? (
                   <input
                     type="number"
+                    key={`discount-${Singlebill.discount || 0}`}
                     defaultValue={Singlebill.discount || 0}
-                    className="w-24 px-2 py-1 border border-border rounded text-center bg-background text-base sm:text-sm"
+                    disabled={busy}
+                    title={busy ? "Wait until the changes are saved" : undefined}
+                    className="w-24 px-2 py-1 border border-border rounded text-center bg-background text-base sm:text-sm disabled:opacity-50"
                     onBlur={(e) => {
                       const val = parseFloat(e.target.value);
                       if (val < 0) return;
