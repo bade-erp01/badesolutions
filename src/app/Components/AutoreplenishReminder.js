@@ -136,9 +136,10 @@ export default function ReplenishFeature({
           </DialogTitle>
 
           <DialogDescription>
-            When stock in this warehouse falls to the minimum level, admins, purchase
-            officers, invoicers and the storekeeper get a low-stock alert (checked every
-            hour). Set the level to 0 to switch monitoring off.
+            Checked every hour. When stock in this warehouse falls to the minimum level, the
+            team gets a low-stock alert and, if a replenish quantity is set, a draft purchase
+            order for it is made for the product&apos;s vendor (once until stock recovers).
+            Set the level to 0 to switch monitoring off.
           </DialogDescription>
         </DialogHeader>
 
@@ -197,6 +198,9 @@ export default function ReplenishFeature({
               }
               placeholder="Enter replenish quantity"
             />
+            <p className="text-xs text-muted-foreground">
+              Cases to order in the draft purchase order. 0: just alert, no draft.
+            </p>
           </div>
         </div>
 
