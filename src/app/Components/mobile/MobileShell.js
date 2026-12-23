@@ -4,7 +4,7 @@
 // style of the Sales Portal. Rendered by Wrapper next to the desktop frame; everything here is
 // md:hidden, so tablets and desktops keep exactly the layout they had.
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
@@ -14,6 +14,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ThemeToggle from "@/components/theme-toggle.jsx";
 import NotificationBell from "@/app/Components/NotificationBell";
+import GettingStarted from "@/app/Components/onboarding/GettingStarted";
 import { logoutOneSignal } from "@/app/Components/OneSignalProvider";
 import { resetPostHog } from "@/app/Components/PostHogProvider";
 import { logout as serverLogout } from "@/lib/api";
@@ -79,6 +80,7 @@ export function MobileHeader({ user, apps, search, onOpenMenu }) {
             {searching ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
           </button>
         )}
+        <Suspense fallback={null}><GettingStarted base={base} buttonOnly /></Suspense>
         <div className="text-muted-foreground">
           <NotificationBell />
         </div>

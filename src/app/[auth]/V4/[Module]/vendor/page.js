@@ -94,7 +94,7 @@ export default async function Vendorlayout({ params }) {
       {/* Vendors Table */}
       <div className="w-full">
         <div className="rounded-md border">
-          <Table>
+          <Table data-tour="vendors-list">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-12">#</TableHead>

@@ -68,6 +68,7 @@ export default function AccountingERP() {
         {visibleModules.map((item) => (
           <Button
             key={item.id}
+            data-tour={`accounting-${item.id}`}
             variant="outline"
             onClick={() => router.push(`/${Params.auth}/V4/accounting/accounting/${item.url}/${item.url}`)}
             className="flex flex-col items-start justify-between h-28 rounded-xl p-4 text-left

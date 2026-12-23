@@ -1,8 +1,6 @@
 "use client";
 
-import { driver } from "driver.js";
 import { planLabel } from "@/lib/niches";
-import "driver.js/dist/driver.css";
 import { escapeHtml } from "@/lib/security/escapeHtml";
 import {
   DropdownMenu,
@@ -38,11 +36,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useEffect, useState, useMemo } from "react";
+import { Suspense, useEffect, useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import ThemeToggle from "@/components/theme-toggle.jsx";
+import GettingStarted from "@/app/Components/onboarding/GettingStarted";
 import { useUser } from "@/components/UserProvider";
 import CookiesPolicyAlert from "@/app/Components/Cookies";
 import PrivacyIdleOverlay from "@/app/Components/PrivacyOverlay";
@@ -156,86 +155,6 @@ export default function Wrapper({ children }) {
     return match ? toId(match.tenantIds._id) : undefined;
   }, [activeTenants, user?.business?.tenantId, user?.business?._id]);
 
-  // Driver.js Tour
-  const startTour = () => {
-    const driverObj = driver({
-      showProgress: true,
-      animate: true,
-      nextBtnText: "Next →",
-      prevBtnText: "← Prev",
-      doneBtnText: "Finish Tour",
-      allowClose: true,
-      overlayClickBehavior: "close",
-      onDestroyed: () => {
-        localStorage.setItem("hasSeenTour", "true");
-      },
-    });
-
-    driverObj.setSteps([
-      {
-        element: ".sidebar-logo",
-        popover: {
-          title: `How'dy ${escapeHtml(user.user.firstName)}, Welcome to Bade`,
-          description:
-            "I’m Reg, your personal tour assistant. You’re exploring Bade ERP, version 4.1 — let’s make this journey effortless and exciting.",
-          side: "right",
-        },
-      },
-      {
-        element: "nav",
-        popover: {
-          title: "Business Modules",
-          description: "Access all your apps and modules from here.",
-          side: "right",
-        },
-      },
-      {
-        element: ".tenant-switch",
-        popover: {
-          title: "Switch Tenants",
-          description: "Manage and switch between different companies.",
-          side: "bottom",
-        },
-      },
-      {
-        element: ".search-form",
-        popover: {
-          title: "Smart Search",
-          description: "Search across the current module instantly.",
-          side: "bottom",
-        },
-      },
-      {
-        element: ".theme-toggle",
-        popover: {
-          title: "Theme Toggle",
-          description: "Switch between light and dark mode.",
-          side: "left",
-        },
-      },
-      {
-        element: ".view",
-        popover: {
-          title: "Display",
-          description:
-            "All content will be displayed right here at this target.",
-          side: "top",
-        },
-      },
-      {
-        element: ".user-profile",
-        popover: {
-          title: "Profile & Settings",
-          description:
-            "Access your Notifications, Read T&C of use, settings, and logout.",
-          side: "top",
-        },
-      },
-    ]);
-
-    driverObj.drive();
-  };
-
   // the ERP fills the window and only its main panel scrolls: the page itself never does, so there is
   // never a second scrollbar (something taller than the window outside the panel can't add one)
   useEffect(() => {
@@ -243,17 +162,6 @@ export default function Wrapper({ children }) {
     root.classList.add("erp-frame");
     return () => root.classList.remove("erp-frame");
   }, []);
-
-  // Auto start tour for first time users
-  useEffect(() => {
-    const hasSeenTour = localStorage.getItem("hasSeenTour");
-    if (!hasSeenTour && user?.user && ERP_ROOT.test(pathname || "")) {
-      const timer = setTimeout(() => {
-        startTour();
-      }, 1500);
-      return () => clearTimeout(timer);
-    }
-  }, [user, pathname]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -322,7 +230,7 @@ export default function Wrapper({ children }) {
       {/* Desktop Sidebar */}
       <div className="hidden lg:flex w-64 shrink-0 border-r bg-card flex-col">
         {/* Logo */}
-        <div className="p-5 border-b sidebar-logo">
+        <div className="p-5 border-b sidebar-logo" data-tour="logo">
           <div className="flex items-center gap-3">
             {/* 15–31 December: a Christmas hat on the logo, signed-in users only (ChristmasHat.js) */}
             <div className="relative shrink-0">
@@ -348,7 +256,7 @@ export default function Wrapper({ children }) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1 overflow-auto">
+        <nav className="flex-1 p-4 space-y-1 overflow-auto" data-tour="nav">
           {user.business && user.user && !isDashboard && (
             <BackButton />
           )}
@@ -410,7 +318,7 @@ export default function Wrapper({ children }) {
           
         </nav>
 
-        <div className="p-1 border-t w-full user-profile">
+        <div className="p-1 border-t w-full user-profile" data-tour="profile">
           <UserProfile user={user.user} biz={user.business} />
         </div>
       </div>
@@ -543,7 +451,7 @@ export default function Wrapper({ children }) {
               {/* Tenant Switch - Desktop */}
               {activeTenants.length > 0 && (
                 <div className="hidden lg:flex items-center">
-                  <div className="tenant-switch space-y-0.5">
+                  <div className="tenant-switch space-y-0.5" data-tour="tenant-switch">
                     <div className="text-xs text-muted-foreground">
                       Switch Tenants
                     </div>
@@ -576,6 +484,7 @@ export default function Wrapper({ children }) {
                   <form
                     onSubmit={handleSearch}
                     className="flex items-center gap-2 w-full max-w-md search-form"
+                    data-tour="search"
                   >
                     <div className="relative flex-1">
                       <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -603,16 +512,14 @@ export default function Wrapper({ children }) {
 
               <div className="hidden lg:flex items-center gap-3">
                 <LastUpdated />
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={startTour}
-                  className="text-xs h-8"
-                >
-                  Take a Tour
-                </Button>
               </div>
+
+              {/* getting started: the person's checklist and task tours (Components/onboarding) */}
+              {user?.user && user?.business && (
+                <Suspense fallback={null}>
+                  <GettingStarted base={base} isAdmin={user.user.isAdmin === true} isHome={isDashboard} />
+                </Suspense>
+              )}
             </div>
           </div>
         </div>

@@ -123,6 +123,7 @@ export default async function crmLayout({ params, searchParams }) {
           {userData.user.createCustomer && (
             <Link
               href={`/${moduleParams.auth}/V4/Forms/crm`}
+              data-tour="crm-new"
               className="flex items-center gap-3 p-3 rounded-md hover:bg-accent hover:text-accent-foreground transition-colors"
             >
               <div className="relative">

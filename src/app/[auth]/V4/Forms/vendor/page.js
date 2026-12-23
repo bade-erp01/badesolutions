@@ -114,7 +114,7 @@ export default function SingleVendorpage({
             </p>
 
             <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
-              <div className="sm:col-span-3">
+              <div className="sm:col-span-3" data-tour="vendor-name">
                 <label
                   htmlFor="Name"
                   className="block text-sm/6 font-medium "
@@ -164,7 +164,7 @@ export default function SingleVendorpage({
                 </div>
               </div>
 
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-2" data-tour="vendor-contact">
                 <label
                   htmlFor="email"
                   className="block text-sm/6 font-medium "
@@ -328,6 +328,7 @@ export default function SingleVendorpage({
 
           {user.user.createVendor && (
             <button
+              data-tour="vendor-save"
               type="submit"
               className="rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-md hover:bg-blue-500 focus-visible:outline-indigo-600 transition erp-save"
             >

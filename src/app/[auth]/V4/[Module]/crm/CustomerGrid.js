@@ -43,7 +43,7 @@ export default function CustomerGrid({ customerList, moduleParams }) {
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" data-tour="crm-list">
       <div className="flex gap-2">
         <button
           onClick={() => setView("grid")}

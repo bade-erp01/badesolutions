@@ -371,7 +371,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
     <form onSubmit={handleSubmit} className="space-y-4">
       {/* Header Card */}
       <Card>
-        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6">
+        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6" data-tour="settings-logo">
           <BusinessLogoUpload
             logo={formData.companyLogo}
             name={formData.companyName}
@@ -402,6 +402,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
             type="submit"
             size="lg"
             className="shrink-0"
+            data-tour="settings-save"
             disabled={isSubmitting}
           >
             {isSubmitting ? (
@@ -420,7 +421,7 @@ function CompanyProfileForm({ data, userData, customerList, storeList }) {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4 min-w-0">
         {/* Company Information */}
-        <Card>
+        <Card data-tour="settings-details">
           <CardHeader>
             <CardTitle>Company Information</CardTitle>
           </CardHeader>
@@ -1170,7 +1171,7 @@ function UsersPermissionsPage({ users }) {
             Add an existing BADE user
           </Button>
           <AddExistingUser key={existingEmail || "new"} open={existingOpen} onOpenChange={setExistingOpen} initialEmail={existingEmail} isAdmin={me.isAdmin === true} onAdded={() => router.refresh()} />
-          <Button onClick={() => setIsModalOpen(true)}>
+          <Button onClick={() => setIsModalOpen(true)} data-tour="users-add">
             <UserPlus className="w-4 h-4 mr-2" />
             Add New User
           </Button>
@@ -1209,7 +1210,7 @@ function UsersPermissionsPage({ users }) {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px]">
+            <table className="w-full min-w-[600px]" data-tour="users-list">
               <thead>
                 <tr className="border-b">
                   <th className="text-left py-4 px-4 sm:px-6 font-medium">

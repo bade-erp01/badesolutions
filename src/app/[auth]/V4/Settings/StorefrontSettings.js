@@ -385,7 +385,7 @@ export default function StorefrontSettings({ isAdmin, business }) {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-2">
+          <div className="space-y-2" data-tour="store-address">
             <Label htmlFor="sf-name">Store address</Label>
             <div className="flex max-w-xl items-center rounded-md border">
               <span className="pl-3 text-sm text-muted-foreground">https://</span>
@@ -470,7 +470,7 @@ export default function StorefrontSettings({ isAdmin, business }) {
       />
 
       {/* 2. look */}
-      <Card>
+      <Card data-tour="store-look">
         <CardHeader>
           <CardTitle className="text-base">Look</CardTitle>
           <CardDescription>Your logo, colour and home page layout.</CardDescription>
@@ -677,7 +677,7 @@ export default function StorefrontSettings({ isAdmin, business }) {
 
       {isAdmin && (
         <div className="sticky bottom-4 z-10 flex justify-end">
-          <Button size="lg" onClick={save} disabled={saving || (nameCheck && nameCheck.available === false)} className="shadow-lg">
+          <Button size="lg" onClick={save} disabled={saving || (nameCheck && nameCheck.available === false)} className="shadow-lg" data-tour="store-save">
             {saving ? "Saving…" : "Save store settings"}
           </Button>
         </div>

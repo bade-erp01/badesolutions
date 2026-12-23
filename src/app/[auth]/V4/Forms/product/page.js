@@ -182,7 +182,7 @@ export default function ProductForm({
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                  <div className="space-y-2">
+                  <div className="space-y-2" data-tour="product-name">
                     <Label htmlFor="Name">Product Name</Label>
                     <Input
                       id="Name"
@@ -207,7 +207,7 @@ export default function ProductForm({
                     />
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2" data-tour="product-price">
                     <Label htmlFor="BuyingPrice">Buying price (per carton)</Label>
                     <Input
                       id="BuyingPrice"
@@ -234,7 +234,7 @@ export default function ProductForm({
                     />
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2" data-tour="product-units">
                     <Label htmlFor="Pieces">Pieces in Carton</Label>
                     <Input
                       id="Pieces"
@@ -248,7 +248,7 @@ export default function ProductForm({
                     />
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2" data-tour="product-vendor">
                     <Label htmlFor="Vendor">Vendor</Label>
                     <Select
                       value={formData.Vendor}
@@ -294,7 +294,7 @@ export default function ProductForm({
                   </div>
 
                   {kindsOn && (
-                    <div className="space-y-2">
+                    <div className="space-y-2" data-tour="product-kind">
                       <Label htmlFor="kind">How is it supplied?</Label>
                       <Select
                         value={formData.kind}
@@ -459,7 +459,7 @@ export default function ProductForm({
               {/* Submit Button with Loading */}
               <div className="flex justify-end pt-6 border-t">
                 {user.createProduct && (
-                  <Button type="submit" size="lg" disabled={isLoading} className="w-full sm:w-auto erp-save">
+                  <Button type="submit" size="lg" disabled={isLoading} className="w-full sm:w-auto erp-save" data-tour="product-save">
                     {isLoading ? (
                       <>
                         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
