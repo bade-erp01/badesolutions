@@ -10,6 +10,8 @@ import Link from "next/link";
 import api from "@/lib/api";
 import { closeWait, confirm } from "@/lib/feedback";
 import useLineSaver from "@/lib/useLineSaver";
+import useIsPhone from "@/lib/useIsPhone";
+import TransferPhone from "./TransferPhone";
 import {
   ErrorMessage,
   SuccessToast,
@@ -64,6 +66,7 @@ export default function TransferPage({
   const [cust] = useState(customer);
   const [productList] = useState(products);
   const router = useRouter();
+  const isPhone = useIsPhone(); // phones get the Sales Portal's design (TransferPhone.js)
 
   // line changes and product adds save in the background, a spinner on the line (src/lib/useLineSaver.js);
   // while anything is saving the action buttons are off
@@ -458,6 +461,34 @@ export default function TransferPage({
       closeWait();
     }
   };
+
+  if (isPhone) {
+    // the same handlers and rules as the layout below
+    return (
+      <TransferPhone
+        auth={routeParams.auth}
+        user={user}
+        Business={Business}
+        Singlebill={Singlebill}
+        products={productList}
+        totalWords={totalInWords(Singlebill.grandTotal, Business.currency?.currency)}
+        savingLines={lines.savingLines}
+        adding={lines.adding}
+        busy={busy}
+        onAddProduct={handleProductSelection}
+        onLineChange={handleQtyChange}
+        onRemoveLine={removeLineItem}
+        onLock={() => updateRFP("Pending")}
+        onSetDraft={() => updateRFP("Draft")}
+        onApprove={() => updateRFP("approved")}
+        onPost={() => updateRFP("POSTED TO WAREHOUSE")}
+        onDecline={() => updateRFP("Declined")}
+        onDelete={() => DeleteDraftPo(Singlebill._id)}
+        onPrint={() => generatePdf({})}
+        onBack={() => router.back()}
+      />
+    );
+  }
 
   return (
     <div className="w-full px-3 sm:px-6 py-6 sm:py-10">

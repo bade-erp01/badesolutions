@@ -31,6 +31,8 @@ import {
 import api from "@/lib/api";
 import { askFor, closeWait, confirm, notice } from "@/lib/feedback";
 import useLineSaver from "@/lib/useLineSaver";
+import useIsPhone from "@/lib/useIsPhone";
+import PurchasePhone from "./PurchasePhone";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -104,6 +106,7 @@ export default function DraftPurchasePage({
   const [cust] = useState(customer);
   const [productList] = useState(products);
   const [updatingLineId, setUpdatingLineId] = useState(null);
+  const isPhone = useIsPhone(); // phones get the Sales Portal's design (PurchasePhone.js)
 
   // line changes and product adds save in the background, a spinner on the line (src/lib/useLineSaver.js);
   // updatingLineId is now only a line being removed. While anything is saving, the action buttons are off.
@@ -884,6 +887,59 @@ export default function DraftPurchasePage({
   const isApproved = Singlebill.status?.toLowerCase() === "approved";
   const isPosted = Singlebill.status === "POSTED TO WAREHOUSE";
   const isReversed = Singlebill.status === "Reversed";
+
+  if (isPhone) {
+    // the same handlers and rules as the layout below
+    const toAmount = (v) => {
+      const val = parseFloat(v);
+      return isNaN(val) || val < 0 ? 0 : val;
+    };
+    return (
+      <PurchasePhone
+        auth={params.auth}
+        user={user}
+        Business={Business}
+        vendor={cust}
+        Whouse={Whouse}
+        Singlebill={Singlebill}
+        products={productList}
+        totalWords={totalInWords(Singlebill.grandTotal, Business.currency?.currency)}
+        isDraft={isDraft}
+        isPending={isPending}
+        isApproved={isApproved}
+        isPosted={isPosted}
+        isReversed={isReversed}
+        canDuplicate={canDuplicate}
+        savingLines={lines.savingLines}
+        adding={lines.adding}
+        removingId={updatingLineId}
+        busy={isUpdatingAnyLine}
+        onAddProduct={handleProductSelection}
+        onLineChange={handleQtyChange}
+        onRemoveLine={removeLineItem}
+        onDiscount={(v) => setsingleBill({ ...Singlebill, discount: toAmount(v) })}
+        onShipping={(v) => setsingleBill({ ...Singlebill, shippingFee: toAmount(v) })}
+        onRemarks={(v) => setsingleBill({ ...Singlebill, Remarks: v })}
+        onLock={() =>
+          LockRFP({
+            status: "Pending",
+            Remarks: Singlebill.Remarks,
+            discount: Singlebill.discount,
+            shippingFee: Singlebill.shippingFee,
+          })
+        }
+        onUpload={uploadLPOFile}
+        onDelete={() => DeleteDraftPo(Singlebill._id)}
+        onSetDraft={() => updateRFP("Draft")}
+        onApprove={() => updateRFP("approved")}
+        onPost={() => updateRFP("POSTED TO WAREHOUSE")}
+        onReverse={reversePO}
+        onDuplicate={duplicatePO}
+        onPrint={() => generatePdf({})}
+        onBack={() => router.back()}
+      />
+    );
+  }
 
   return (
     <div className="w-full sm:px-6 sm:py-10">

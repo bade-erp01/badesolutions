@@ -33,6 +33,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import MerchantRequestPanel from "./MerchantRequestPanel";
+import useIsPhone from "@/lib/useIsPhone";
+import TransitPhone from "./TransitPhone";
 
 export default function TransitPage({
   user,
@@ -62,6 +64,7 @@ export default function TransitPage({
   const anyBusy = lines.busy || saving !== null;
   closeWait();
   const router = useRouter();
+  const isPhone = useIsPhone(); // phones get the Sales Portal's design (TransitPhone.js)
   const params = useParams();
 
   // the API answers line changes with the whole updated request (same shape as the page load)
@@ -426,6 +429,35 @@ export default function TransitPage({
   const money = (n) => `${symbol}${Number(n || 0).toFixed(2)}`;
   const canRemove = user.raiseInvoice && isDraft;
   const lineSum = Singlebill.orders.reduce((s, l) => s + (Number(l.total) || 0), 0);
+
+  if (isPhone) {
+    // the same handlers and rules as the layout below
+    return (
+      <TransitPhone
+        auth={params.auth}
+        user={user}
+        Business={Business}
+        Singlebill={Singlebill}
+        products={productList}
+        totalWords={totalInWords(Singlebill.grandTotal, Business.currency?.currency)}
+        merchantPanel={<MerchantRequestPanel request={Singlebill} user={user} />}
+        savingLines={lines.savingLines}
+        adding={lines.adding}
+        saving={saving}
+        rev={rev}
+        busy={anyBusy}
+        onAddProduct={handleProductSelection}
+        onLineChange={handleQtyChange}
+        onRemoveLine={removeLineItem}
+        onLock={() => updateRFP("Pending")}
+        onDelete={deleteRequest}
+        onSetDraft={() => updateRFP("Draft")}
+        onConvert={() => updateRFP("Converted")}
+        onPrint={() => generatePdf({})}
+        onBack={() => router.back()}
+      />
+    );
+  }
 
   return (
     <div className="w-full sm:px-6 sm:py-10">
