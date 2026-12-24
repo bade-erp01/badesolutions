@@ -180,20 +180,36 @@ export default function CustomerForm({
   // ==================== HANDLERS ====================
   const UpdateCustomerBalance = async (value, field) => {
     try {
-      const ok = await confirm({
-        title: "Confirm Sensitive Operation",
-        content: (
-          <div className="text-sm space-y-2 text-left">
-            <p>You are about to update a customer&apos;s financial balance.</p>
-            <p>This action is <strong>irreversible</strong> and may affect financial records.</p>
-          </div>
-        ),
-        icon: "warning",
-        confirmText: "Yes, Proceed!",
-        cancelText: "Cancel",
-      });
-
-      if (!ok) return;
+      // a balance change is booked in the accounts (statement line + journal), so it needs a reason;
+      // a credit limit is only a setting
+      let reason = "";
+      if (field === "Debt") {
+        const answer = await askFor({
+          title: "Change this customer's balance",
+          fields: [
+            {
+              name: "reason",
+              type: "text",
+              label: "The difference is recorded on the customer's statement and in the accounts (Customer Balance Adjustments). Why is the balance being changed?",
+              placeholder: "For example: opening balance corrected",
+            },
+          ],
+          validate: (values) => (String(values.reason || "").trim().length >= 5 ? undefined : "Give a reason (at least 5 characters)."),
+          confirmText: "Change balance",
+          cancelText: "Cancel",
+        });
+        if (!answer) return;
+        reason = String(answer.reason).trim();
+      } else {
+        const ok = await confirm({
+          title: "Change the credit limit?",
+          text: "The customer's credit limit will be updated.",
+          icon: "question",
+          confirmText: "Yes, change it",
+          cancelText: "Cancel",
+        });
+        if (!ok) return;
+      }
 
       plsWait("Please wait...This should only take a bit.");
 
@@ -202,6 +218,7 @@ export default function CustomerForm({
         {
           id: cust._id,
           [field]: value,
+          ...(reason ? { reason } : {}),
         },
       );
 
