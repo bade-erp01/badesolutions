@@ -1,6 +1,6 @@
 "use client";
 import React, { useState } from "react";
-import moment from "moment";
+import { daysSincePayDate, showPayDate } from "@/lib/payDate";
 import {
   Card,
   CardHeader,
@@ -42,8 +42,8 @@ export default function CustomersPage({ data, users = [] }) {
   const badDebtThreshold = 180; // Change this value as needed (e.g., 90, 120, 365)
   
   const badDebtors = debtors.filter((cust) => {
-    const daysSince = moment().diff(moment(cust.lastPayDate, "M/D/YYYY"), "days");
-    return daysSince > badDebtThreshold;
+    const daysSince = daysSincePayDate(cust.lastPayDate); // null: no payment date on record
+    return daysSince !== null && daysSince > badDebtThreshold;
   });
 
   const totalBadDebt = badDebtors.reduce((sum, cust) => sum + cust.Debt, 0);
@@ -126,8 +126,8 @@ export default function CustomersPage({ data, users = [] }) {
             </TableHeader>
             <TableBody>
               {paginatedDebtors.map((cust) => {
-                const daysSince = moment().diff(moment(cust.lastPayDate, "M/D/YYYY"), "days");
-                const isBadDebt = daysSince > badDebtThreshold;
+                const daysSince = daysSincePayDate(cust.lastPayDate);
+                const isBadDebt = daysSince !== null && daysSince > badDebtThreshold;
                 
                 return (
                   <TableRow key={cust._id} className={isBadDebt ? "bg-red-50 dark:bg-red-950/30" : ""}>
@@ -150,9 +150,9 @@ export default function CustomersPage({ data, users = [] }) {
                     <TableCell className="text-right font-medium">
                       ₦{cust.Debt.toLocaleString()}
                     </TableCell>
-                    <TableCell>{cust.lastPayDate}</TableCell>
+                    <TableCell className="whitespace-nowrap">{showPayDate(cust.lastPayDate)}</TableCell>
                     <TableCell className={isBadDebt ? "text-red-600 font-medium" : ""}>
-                      {daysSince} days
+                      {daysSince === null ? "—" : `${daysSince} days`}
                     </TableCell>
                   </TableRow>
                 );
