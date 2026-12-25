@@ -754,6 +754,7 @@ export default function DraftPurchasePage({
       const totalsRows = [
         ["Subtotal", money(bill.subTotal || lineTotal)],
         ...(discount ? [["Discount", `- ${money(discount)}`]] : []),
+        ...(Number(bill.taxRate) > 0 ? [[`VAT${Number(bill.vatRate) ? ` (${Number(bill.vatRate)}%)` : ""}`, money(bill.taxRate)]] : []),
         ["Shipping & Offloading", money(shipping)],
       ];
       autoTable(doc, {
@@ -888,6 +889,16 @@ export default function DraftPurchasePage({
   const isPosted = Singlebill.status === "POSTED TO WAREHOUSE";
   const isReversed = Singlebill.status === "Reversed";
 
+  // Totals on screen. A draft is worked out here as it will be saved when it is sent for approval
+  // (goods − discount, plus the vendor's VAT on that); afterwards the saved figures are shown.
+  const poLines = (Singlebill.orders || []).reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
+  const poVatRate = Math.min(Math.max(Number(Singlebill.vatRate) || 0, 0), 100);
+  const poNet = poLines - (Number(Singlebill.discount) || 0);
+  const poDraftVat = poNet > 0 ? Math.round(poNet * poVatRate) / 100 : 0;
+  const shownSubTotal = isDraft ? poLines : Number(Singlebill.subTotal) || 0;
+  const shownVat = isDraft ? poDraftVat : Number(Singlebill.taxRate) || 0;
+  const shownTotal = isDraft ? Math.round((poNet + poDraftVat) * 100) / 100 : Number(Singlebill.grandTotal) || 0;
+
   if (isPhone) {
     // the same handlers and rules as the layout below
     const toAmount = (v) => {
@@ -903,7 +914,12 @@ export default function DraftPurchasePage({
         Whouse={Whouse}
         Singlebill={Singlebill}
         products={productList}
-        totalWords={totalInWords(Singlebill.grandTotal, Business.currency?.currency)}
+        totalWords={totalInWords(shownTotal, Business.currency?.currency)}
+        shownSubTotal={shownSubTotal}
+        shownVat={shownVat}
+        shownTotal={shownTotal}
+        vatRate={poVatRate}
+        onVat={(v) => setsingleBill({ ...Singlebill, vatRate: Math.min(toAmount(v), 100) })}
         isDraft={isDraft}
         isPending={isPending}
         isApproved={isApproved}
@@ -926,6 +942,7 @@ export default function DraftPurchasePage({
             Remarks: Singlebill.Remarks,
             discount: Singlebill.discount,
             shippingFee: Singlebill.shippingFee,
+            vatRate: Singlebill.vatRate,
           })
         }
         onUpload={uploadLPOFile}
@@ -1047,6 +1064,7 @@ export default function DraftPurchasePage({
                         Remarks: Singlebill.Remarks,
                         discount: Singlebill.discount,
                         shippingFee: Singlebill.shippingFee,
+                        vatRate: Singlebill.vatRate,
                       })
                     }
                     className="gap-2"
@@ -1425,7 +1443,7 @@ export default function DraftPurchasePage({
                   <span className="text-muted-foreground">Subtotal</span>
                   <strong>
                     {Business.currency?.currency?.Symbol}
-                    {(Singlebill.subTotal - (Singlebill.taxRate || 0)).toFixed(2)}
+                    {shownSubTotal.toFixed(2)}
                   </strong>
                 </div>
 
@@ -1449,6 +1467,42 @@ export default function DraftPurchasePage({
                     <strong>
                       {Business.currency?.currency?.Symbol}
                       {Number(Singlebill.discount || 0).toFixed(2)}
+                    </strong>
+                  )}
+                </div>
+
+                <div className="flex justify-between items-center gap-2">
+                  <span className="text-muted-foreground">
+                    VAT charged by vendor{isDraft ? " (%)" : poVatRate ? ` (${poVatRate}%)` : ""}
+                  </span>
+                  {isDraft ? (
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min={0}
+                        max={100}
+                        step="0.01"
+                        defaultValue={Singlebill.vatRate || 0}
+                        disabled={isUpdatingAnyLine}
+                        className="w-24 h-8 text-center"
+                        aria-label="VAT percent charged by the vendor"
+                        onBlur={(e) => {
+                          const val = parseFloat(e.target.value);
+                          setsingleBill({
+                            ...Singlebill,
+                            vatRate: isNaN(val) || val < 0 ? 0 : Math.min(val, 100),
+                          });
+                        }}
+                      />
+                      <span className="tabular-nums text-muted-foreground">
+                        {Business.currency?.currency?.Symbol}
+                        {shownVat.toFixed(2)}
+                      </span>
+                    </div>
+                  ) : (
+                    <strong>
+                      {Business.currency?.currency?.Symbol}
+                      {shownVat.toFixed(2)}
                     </strong>
                   )}
                 </div>
@@ -1499,7 +1553,7 @@ export default function DraftPurchasePage({
                   <span>Grand Total</span>
                   <span>
                     {Business.currency?.currency?.Symbol}
-                    {Number(Singlebill.grandTotal || 0).toFixed(2)}
+                    {shownTotal.toFixed(2)}
                   </span>
                 </div>
               </CardContent>
@@ -1511,7 +1565,7 @@ export default function DraftPurchasePage({
               </CardHeader>
               <CardContent>
                 <p className="italic text-sm sm:text-base text-primary">
-                  {totalInWords(Singlebill.grandTotal, Business.currency?.currency)}
+                  {totalInWords(shownTotal, Business.currency?.currency)}
                 </p>
               </CardContent>
             </Card>

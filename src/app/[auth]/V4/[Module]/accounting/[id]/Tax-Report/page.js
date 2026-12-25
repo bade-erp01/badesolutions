@@ -143,6 +143,8 @@ export default function TaxReport() {
       ["VAT reversed on returns", s.vatReversed],
       ["Other Tax Payable adjustments", s.adjustments],
       ["Net VAT", s.netVat],
+      ["VAT vendors charged on purchases", s.vatOnPurchases || 0],
+      ["VAT to pay after purchases", s.vatToRemit ?? s.netVat],
       ["VAT on invoices not posted to the ledger", s.vatNotInLedger],
       ["Invoices", s.invoices],
       ["Returns", s.returns],
@@ -243,6 +245,12 @@ export default function TaxReport() {
               <Stat label="VAT reversed (returns)" value={naira(s.vatReversed)} hint={`${s.returns} return(s)`} />
               <Stat label="Net VAT" value={naira(s.netVat)} strong />
             </div>
+            {(s.vatOnPurchases || 0) !== 0 && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Stat label="VAT on purchases" value={naira(s.vatOnPurchases)} hint={`${report.purchases?.length || 0} purchase entry(ies)`} />
+                <Stat label="VAT to pay after purchases" value={naira(s.vatToRemit ?? s.netVat)} hint="Net VAT less VAT on purchases" strong />
+              </div>
+            )}
             {s.vatNotInLedger > 0 && (
               <p className="text-xs text-amber-700">
                 {naira(s.vatNotInLedger)} of this VAT is on invoices but was never posted to the Tax Payable ledger (marked
@@ -297,6 +305,8 @@ export default function TaxReport() {
                         <TableHead className="text-right">VAT on sales</TableHead>
                         <TableHead className="text-right">Reversed</TableHead>
                         <TableHead className="text-right">Net VAT</TableHead>
+                        <TableHead className="text-right">VAT on purchases</TableHead>
+                        <TableHead className="text-right">To pay</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -307,6 +317,8 @@ export default function TaxReport() {
                           <TableCell className="text-right">{naira(m.vatOnSales)}</TableCell>
                           <TableCell className="text-right">{naira(m.vatReversed)}</TableCell>
                           <TableCell className="text-right font-medium">{naira(m.netVat)}</TableCell>
+                          <TableCell className="text-right">{naira(m.vatOnPurchases || 0)}</TableCell>
+                          <TableCell className="text-right font-medium">{naira(m.vatToRemit ?? m.netVat)}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>

@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import Plotly from "plotly.js-dist-min";
 import { Dencrypt } from "../../../../../../../Functions/Functions";
 import Image from "next/image";
-import { closeWait, confirm } from "@/lib/feedback";
+import { closeWait, confirm, askFor } from "@/lib/feedback";
 import PickupAddressCard from "@/app/Components/SupplierOrders/PickupAddressCard";
 import { canActSupplierOrders, showSupplierOrdersMenu } from "@/app/Components/SupplierOrders/permissions";
 
@@ -60,6 +60,37 @@ export default function SingleVendorpage({
   const router = useRouter();
   const path = useParams()
   const [formData, setFormData] = useState({ ...Backdata });
+
+  // What the business owes this vendor. The CFO or an administrator can set it by hand; the
+  // difference goes on the vendor's ledger and into the accounts (backend lib/accounting/vendorBalance.js).
+  const [balance, setBalance] = useState(Number(Backdata.Balance || 0));
+  const canChangeBalance = Boolean(userInfo?.user?.isAdmin || userInfo?.user?.isCFO);
+  const changeBalance = async () => {
+    const answer = await askFor({
+      title: "Change this vendor's balance",
+      text: "The difference is recorded on the vendor's ledger and in the accounts (Accounts Payable and Vendor Balance Adjustments).",
+      fields: [
+        { name: "Balance", type: "number", step: "0.01", label: "New balance (what you owe this vendor)", value: String(balance), required: true },
+        { name: "reason", type: "text", label: "Why is the balance being changed?", placeholder: "For example: agreed with the vendor's statement", maxLength: 160 },
+      ],
+      validate: (v) =>
+        v.Balance === "" || !Number.isFinite(Number(v.Balance))
+          ? "Enter the new balance as a number."
+          : String(v.reason || "").trim().length < 5
+            ? "Give a reason (at least 5 characters)."
+            : undefined,
+      confirmText: "Change balance",
+      cancelText: "Cancel",
+    });
+    if (!answer) return;
+    plsWait("Updating the balance");
+    const response = await api.patch(`/api/vendor/${encodeURIComponent(Backdata._id)}/balance`, { Balance: Number(answer.Balance), reason: answer.reason });
+    closeWait();
+    const out = response.data || {};
+    if (response.ok === false || out.error || response.error) return ErrorMessage(out.error || response.error || "Couldn't change the balance.");
+    if (typeof out.balance === "number") setBalance(out.balance);
+    SuccessToast(out.message || "Vendor balance updated");
+  };
 
   // Form Handlers
   const handleChange = (e) => {
@@ -263,8 +294,15 @@ export default function SingleVendorpage({
             <h4 className="text-xl sm:text-2xl font-bold break-words min-w-0">
               {Backdata.Name?.charAt(0).toUpperCase() + Backdata.Name?.slice(1)}
             </h4>
-            <div className="px-6 py-2 rounded-full font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-              ₦{Number(Backdata.Balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="px-6 py-2 rounded-full font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                ₦{Number(balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </div>
+              {canChangeBalance && (
+                <Button type="button" variant="outline" size="sm" onClick={changeBalance}>
+                  Change balance
+                </Button>
+              )}
             </div>
           </div>
 

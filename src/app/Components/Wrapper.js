@@ -57,7 +57,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { BarChart3, BookOpenCheck, Gift, Menu, RotateCcw, ShieldCheck, Smartphone, Wallet } from "lucide-react";
+import { BarChart3, Gift, Menu, RotateCcw, ShieldCheck, Smartphone, Wallet } from "lucide-react";
 import ChristmasHat from "@/app/Components/ChristmasHat";
 import { useDispatch } from "react-redux";
 import { logout as logoutAction } from "../../../lib/User";
@@ -722,14 +722,6 @@ export function UserProfile({ user, biz }) {
           <DropdownMenuItem onClick={() => router.push(`${base}/Loyalty-Points`)}>
             <Gift className="mr-2 h-4 w-4" />
             Loyalty points
-          </DropdownMenuItem>
-        )}
-
-        {/* journal entries with CFO approval (backend controllers/journalEntries.js) */}
-        {(user.isAdmin === true || user.isAccountant === true || user.isCFO === true) && (
-          <DropdownMenuItem onClick={() => router.push(`${base}/Journal-Entries`)}>
-            <BookOpenCheck className="mr-2 h-4 w-4" />
-            Journal entries
           </DropdownMenuItem>
         )}
 

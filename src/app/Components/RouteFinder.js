@@ -34,6 +34,7 @@ const ACCOUNTING = [
   ["Balance Sheet", "BalanceSheet", ["admin", "cfo"]],
   ["Income Statement (P&L)", "P&L", ["admin", "cfo"]],
   ["Chart of Accounts", "Chart-Of-Accounts", ["admin", "cfo"]],
+  ["Journal Entries", "Journal-Entries", ["admin", "cfo", "accountant"]],
   ["Bank Accounts", "Bank-Accounts", ["admin", "cfo", "accountant"]],
   ["Books Cut-over (opening balances)", "Books-Cutover", ["admin", "cfo", "accountant"]],
   ["Payroll", "PayRoll", ["admin", "hrm"]],
@@ -73,7 +74,6 @@ export function routesFor({ auth, base = `/${auth}/V4`, user, business }) {
   if (user.isAdmin) out.push({ group: "Go to", label: "Request a custom app", href: `${base}/Custom-Apps`, keywords: "custom app build develop request feature" });
   const add = (group, label, href, keywords = "") => out.push({ group, label, href, keywords });
   if (user.isAdmin) add("Go to", "Audit trail", `${base}/Audit-Trail`, "audit trail log history who changed deleted exported security roles keys");
-  if (user.isAdmin || user.isAccountant || user.isCFO) add("Go to", "Journal entries", `${base}/Journal-Entries`, "journal entries general journal adjusting entry accrual correction cfo approval failed entries post accounting");
   if (user.isAdmin || user.isAccountant || user.isCFO) add("Go to", "My money", `${base}/My-Money`, "money payouts paystack online payments settlements bank fees collected");
   if ((user.isAdmin || user.cancelInvoice) && business?.features?.onlineStore === true) add("Go to", "Return requests", `${base}/Store-Returns`, "returns return requests refund online store shopper rma");
   if ((user.isAdmin || user.isCFO || user.raiseInvoice) && business?.features?.onlineStore === true) add("Go to", "Store analytics", `${base}/Store-Analytics`, "analytics visitors traffic conversion funnel searches online store report");

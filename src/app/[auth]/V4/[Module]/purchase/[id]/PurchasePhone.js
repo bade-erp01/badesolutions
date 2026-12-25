@@ -78,6 +78,11 @@ export default function PurchasePhone({
   onRemoveLine,
   onDiscount,
   onShipping,
+  onVat,
+  vatRate = 0,
+  shownSubTotal,
+  shownVat,
+  shownTotal,
   onRemarks,
   onLock,
   onUpload,
@@ -292,7 +297,7 @@ export default function PurchasePhone({
       <Card className="divide-y divide-sp-line">
         <TotalLine
           label="Subtotal"
-          value={money2((Number(Singlebill.subTotal) || 0) - (Number(Singlebill.taxRate) || 0), currency)}
+          value={money2(shownSubTotal ?? Singlebill.subTotal, currency)}
         />
         <div className="flex items-center justify-between gap-4 px-4 py-3 text-[15px]">
           <span className="text-sp-muted">Discount received</span>
@@ -310,6 +315,28 @@ export default function PurchasePhone({
             />
           ) : (
             <span className="tabular-nums">{money2(Singlebill.discount, currency)}</span>
+          )}
+        </div>
+        <div className="flex items-center justify-between gap-4 px-4 py-3 text-[15px]">
+          <span className="text-sp-muted">
+            VAT charged by vendor{isDraft ? " (%)" : vatRate ? ` (${vatRate}%)` : ""}
+            {isDraft && <span className="block text-xs tabular-nums">{money2(shownVat, currency)}</span>}
+          </span>
+          {isDraft ? (
+            <Input
+              key={`vat-${Singlebill.vatRate || 0}`}
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={100}
+              defaultValue={Singlebill.vatRate || 0}
+              disabled={busy}
+              onBlur={(e) => onVat && onVat(e.target.value)}
+              className="!h-10 w-32 text-right"
+              aria-label="VAT percent charged by the vendor"
+            />
+          ) : (
+            <span className="tabular-nums">{money2(shownVat, currency)}</span>
           )}
         </div>
         <div className="flex items-center justify-between gap-4 px-4 py-3 text-[15px]">
@@ -343,7 +370,7 @@ export default function PurchasePhone({
             <p className="text-sm">{Singlebill.Remarks || "—"}</p>
           )}
         </div>
-        <TotalLine label="Grand total" value={money2(Singlebill.grandTotal, currency)} strong />
+        <TotalLine label="Grand total" value={money2(shownTotal ?? Singlebill.grandTotal, currency)} strong />
         <p className="px-4 py-3 text-sm italic text-sp-muted">{totalWords}</p>
       </Card>
 
