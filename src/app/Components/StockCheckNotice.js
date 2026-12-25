@@ -5,6 +5,8 @@
 // back, or a partial return doesn't match its stock movements, with "Redo stock adjustment" for
 // administrators and invoicers (signed with the ops code).
 // Also says when the automatic check fixed it.
+// Right after posting, cancelling or a return the stock is still being updated (`pending`): nothing
+// is shown, and it asks again until that is over.
 
 import { useCallback, useEffect, useState } from "react";
 import { ExclamationTriangleIcon, CheckCircleIcon, ArrowPathIcon } from "@heroicons/react/24/solid";
@@ -13,6 +15,7 @@ import { askFor, closeWait, confirm } from "@/lib/feedback";
 import { ErrorMessage, SuccessToast, plsWait } from "../../../Functions/Mics";
 
 const CHECKED = ["ORDER", "INVOICE", "CANCELLED", "LOCKED"];
+const RECHECK_MS = 30 * 1000;
 const day = (d) => (d ? new Date(d).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" }) : "");
 
 export default function StockCheckNotice({ bill, onFixed }) {
@@ -29,6 +32,12 @@ export default function StockCheckNotice({ bill, onFixed }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!state?.pending) return;
+    const timer = setTimeout(load, RECHECK_MS);
+    return () => clearTimeout(timer);
+  }, [state, load]);
 
   const askOps = async () => {
     const values = await askFor({
