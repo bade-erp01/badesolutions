@@ -242,7 +242,7 @@ export default function TextToSpeechTrigger({ text, customerId }) {
   const [briefing, setBriefing] = useState("");
   const [state, setState] = useState("idle"); // idle | loading | playing
   const audioRef = useRef(null);
-  const noVoiceRef = useRef(false); // the Nigerian voice (Spitch) isn't set up: don't ask again
+  const noVoiceRef = useRef(false); // the backend voice (Azure Speech, Jenny) isn't set up: don't ask again
 
   useEffect(() => () => { audioRef.current?.pause(); }, []);
 
@@ -312,7 +312,7 @@ export default function TextToSpeechTrigger({ text, customerId }) {
     setState("idle");
   };
 
-  // the briefing in a Nigerian woman's voice (backend GET /api/customer/:id/briefing/audio, Spitch);
+  // the briefing read aloud in Jenny's voice (backend GET /api/customer/:id/briefing/audio, Azure Speech);
   // the browser's voice when that isn't set up or doesn't answer
   const speakText = async () => {
     if (state !== "idle") return stop();
