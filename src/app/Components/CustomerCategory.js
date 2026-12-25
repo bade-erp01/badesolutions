@@ -68,7 +68,7 @@ function CustomerCategoryPieChart({ customersList, invoiceList, userData }) {
           },
           {
             title: "Total Debt",
-            value: `${userData.business.currency?.currency.Symbol}${customers
+            value: `${userData.business.currency?.currency?.Symbol || "₦"}${customers
               .filter((c) => c.Debt > 0)
               .reduce((acc, curr) => acc + curr.Debt, 0)
               .toLocaleString()}`,
@@ -112,7 +112,7 @@ function CustomerCategoryPieChart({ customersList, invoiceList, userData }) {
               <div key={debtor._id} className="w-full text-center mt-3">
                 <span className="mx-1 text-black bg-gray-100 px-2 py-1 rounded text-xs">
                   {debtor.Username} owes:
-                  {userData.business.currency?.currency.Symbol}
+                  {userData.business.currency?.currency?.Symbol || "₦"}
                   {debtor.Debt.toLocaleString()}
                 </span>
                 <span className="mx-2 text-black">|</span>

@@ -2348,7 +2348,7 @@ const generatePdf = async (business, customer, bill) => {
                   "Price",
                   "Promo",
                   "VAT",
-                  `Total (${userInfo.business.currency?.currency.Symbol})`,
+                  `Total (${userInfo.business.currency?.currency?.Symbol || "₦"})`,
                 ].map((th, i) => (
                   <th
                     key={i}
@@ -2476,11 +2476,11 @@ const generatePdf = async (business, customer, bill) => {
                     )}
                   </td>
                   <td className="px-4 py-2 text-center text-xs">
-                    {userInfo.business.currency.currency.Symbol}
+                    {userInfo.business.currency?.currency?.Symbol || "₦"}
                     {bill.priceListPrice?.toFixed(2) || 0}
                   </td>
                   <td className="px-4 py-2 text-center text-xs">
-                    {userInfo.business.currency.currency.Symbol}
+                    {userInfo.business.currency?.currency?.Symbol || "₦"}
                     {bill.promotionData?.toFixed(2) || 0}
                   </td>
                   <td className="px-4 py-2 text-center text-xs">
@@ -2489,7 +2489,7 @@ const generatePdf = async (business, customer, bill) => {
                       : 0}
                   </td>
                   <td className="px-4 py-2 font-bold text-right text-xs">
-                    {userInfo.business.currency.currency.Symbol}
+                    {userInfo.business.currency?.currency?.Symbol || "₦"}
                     {bill.total?.toFixed(2) || 0}
                   </td>
                 </tr>
@@ -2538,14 +2538,14 @@ const generatePdf = async (business, customer, bill) => {
                 <div>
                   <p className="text-xs text-muted-foreground">Price</p>
                   <p className="font-medium">
-                    {userInfo.business.currency.currency.Symbol}
+                    {userInfo.business.currency?.currency?.Symbol || "₦"}
                     {bill.priceListPrice?.toFixed(2) || 0}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Promo</p>
                   <p className="font-medium">
-                    {userInfo.business.currency.currency.Symbol}
+                    {userInfo.business.currency?.currency?.Symbol || "₦"}
                     {bill.promotionData?.toFixed(2) || 0}
                   </p>
                 </div>
@@ -2560,7 +2560,7 @@ const generatePdf = async (business, customer, bill) => {
                 <div>
                   <p className="text-xs text-muted-foreground">Total</p>
                   <p className="font-bold">
-                    {userInfo.business.currency.currency.Symbol}
+                    {userInfo.business.currency?.currency?.Symbol || "₦"}
                     {bill.total?.toFixed(2) || 0}
                   </p>
                 </div>
@@ -2638,35 +2638,35 @@ const generatePdf = async (business, customer, bill) => {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal:</span>
                 <strong>
-                  {userInfo.business.currency.currency.Symbol}
+                  {userInfo.business.currency?.currency?.Symbol || "₦"}
                   {Singlebill.subTotal?.toFixed(2)}
                 </strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Discount:</span>
                 <strong>
-                  {userInfo.business.currency.currency.Symbol}
+                  {userInfo.business.currency?.currency?.Symbol || "₦"}
                   {Singlebill.discount?.toFixed(2) || 0}
                 </strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Tax Rate:</span>
                 <strong>
-                  {userInfo.business.currency.currency.Symbol}
+                  {userInfo.business.currency?.currency?.Symbol || "₦"}
                   {(Number(Singlebill.taxRate) || 0).toFixed(2)}
                 </strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Shipping Fee:</span>
                 <strong>
-                  {userInfo.business.currency.currency.Symbol}
+                  {userInfo.business.currency?.currency?.Symbol || "₦"}
                   {(Number(Singlebill.shippingFee) || 0).toFixed(2)}
                 </strong>
               </div>
               <div className="flex justify-between text-base sm:text-lg font-bold mt-4 border-t border-border pt-3">
                 <span>Grand Total:</span>
                 <span>
-                  {userInfo.business.currency.currency.Symbol}
+                  {userInfo.business.currency?.currency?.Symbol || "₦"}
                   {Singlebill.grandTotal?.toFixed(2)}
                 </span>
               </div>

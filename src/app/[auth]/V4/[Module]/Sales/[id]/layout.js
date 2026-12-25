@@ -172,7 +172,7 @@ async function StoreLayoutContent({ params }) {
             Total Payment Recorded
           </span>
           <h5 className="mt-1 text-2xl font-semibold text-black">
-            {userInfo.business.currency?.currency.Symbol}
+            {userInfo.business.currency?.currency?.Symbol || "₦"}
             {Number(Inv?.paymentMethod)?.toLocaleString(undefined, {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,

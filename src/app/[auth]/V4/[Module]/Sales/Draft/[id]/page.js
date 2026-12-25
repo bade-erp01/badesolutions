@@ -717,7 +717,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                   "Price",
                   "Promo",
                   "VAT",
-                  `Total (${userInfo.business.currency?.currency.Symbol})`,
+                  `Total (${userInfo.business.currency?.currency?.Symbol || "₦"})`,
                   " ",
                 ].map((th, i) => (
                   <th
@@ -848,7 +848,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     )}
                   </td>
                   <td className="px-4 py-2 text-center text-xs">
-                    {userInfo.business.currency?.currency.Symbol}
+                    {userInfo.business.currency?.currency?.Symbol || "₦"}
                     {billItem.promotionData || 0}
                   </td>
                   <td className="px-4 py-2 text-center text-xs">
@@ -864,7 +864,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                       </span>
                     ) : (
                       <>
-                        {userInfo.business.currency?.currency.Symbol}
+                        {userInfo.business.currency?.currency?.Symbol || "₦"}
                         {billItem.total?.toFixed(2)}
                       </>
                     )}
@@ -1031,7 +1031,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     />
                   ) : (
                     <p className="font-medium">
-                      {userInfo.business.currency?.currency.Symbol}
+                      {userInfo.business.currency?.currency?.Symbol || "₦"}
                       {billItem.priceListPrice}
                     </p>
                   )}
@@ -1045,7 +1045,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     </p>
                   ) : (
                     <p className="font-bold">
-                      {userInfo.business.currency?.currency.Symbol}
+                      {userInfo.business.currency?.currency?.Symbol || "₦"}
                       {billItem.total?.toFixed(2)}
                     </p>
                   )}
@@ -1136,7 +1136,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal:</span>
                 <strong>
-                  {userInfo.business.currency?.currency.Symbol}
+                  {userInfo.business.currency?.currency?.Symbol || "₦"}
                   {(
                     (Singlebill?.subTotal ?? 0) - (Singlebill?.taxRate ?? 0)
                   ).toFixed(2)}
@@ -1164,7 +1164,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                   />
                 ) : (
                   <strong>
-                    {userInfo.business.currency?.currency.Symbol}
+                    {userInfo.business.currency?.currency?.Symbol || "₦"}
                     {Singlebill.discount ? Singlebill.discount.toFixed(2) : 0}
                   </strong>
                 )}
@@ -1173,7 +1173,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Tax Rate:</span>
                 <strong>
-                  {userInfo.business.currency?.currency.Symbol}
+                  {userInfo.business.currency?.currency?.Symbol || "₦"}
                   {Singlebill.taxRate ? Singlebill.taxRate.toFixed(2) : "0.00"}
                 </strong>
               </div>
@@ -1181,7 +1181,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Shipping Fee:</span>
                 <strong>
-                  {userInfo.business.currency?.currency.Symbol}
+                  {userInfo.business.currency?.currency?.Symbol || "₦"}
                   {Singlebill.shippingFee?.toFixed(2)}
                 </strong>
               </div>
@@ -1189,7 +1189,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <div className="flex justify-between text-base font-bold mt-4 border-t border-border pt-3">
                 <span>GRAND TOTAL:</span>
                 <span>
-                  {userInfo.business.currency?.currency.Symbol}
+                  {userInfo.business.currency?.currency?.Symbol || "₦"}
                   {Singlebill.grandTotal
                     ? Singlebill.grandTotal?.toFixed(2)
                     : 0}
