@@ -20,6 +20,7 @@ import {
   formatAmount,
   toNumber,
 } from "@/app/Components/Reports/IncomeStatementPdf";
+import { Head, incomeStatementHelp } from "@/app/Components/Reports/IncomeStatementHead";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -175,6 +176,14 @@ export default function Page({ baseUrl, userData, data }) {
   const selectedMonth =
     monthIndex === "" ? null : snapshotsByMonth.get(Number(monthIndex) + 1) || null;
   const totals = selectedMonth?.totals || {};
+  // what each head is and how its value is worked out (shown on hover)
+  const help = incomeStatementHelp({
+    totals,
+    meta: selectedMonth?.meta,
+    currency,
+    salesExVat: salesExVat(totals),
+    profitBeforeTax: profitBeforeTax(totals),
+  });
 
   // Graph data from the available monthly snapshots.
   const chartData = useMemo(() => {
@@ -447,14 +456,14 @@ export default function Page({ baseUrl, userData, data }) {
                 <TableBody>
                   {/* sales net of VAT, less returns and revenue deferred to when the goods are delivered */}
                   <TableRow>
-                    <TableCell>Sales (excluding VAT)</TableCell>
+                    <TableCell><Head help={help.sales}>Sales (excluding VAT)</Head></TableCell>
                     <TableCell className="text-right">
                       <Amount value={salesExVat(totals)} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="pl-6 text-muted-foreground">Less: Returns and allowances</TableCell>
+                    <TableCell className="pl-6 text-muted-foreground"><Head help={help.returns}>Less: Returns and allowances</Head></TableCell>
                     <TableCell className="text-right text-muted-foreground">
                       <Amount value={totals.salesReturns} currency={currency} />
                     </TableCell>
@@ -462,7 +471,7 @@ export default function Page({ baseUrl, userData, data }) {
 
                   {Number(totals.revenueDeferred) > 0 && (
                     <TableRow>
-                      <TableCell className="pl-6 text-muted-foreground">Less: Orders not yet delivered (deferred)</TableCell>
+                      <TableCell className="pl-6 text-muted-foreground"><Head help={help.deferred}>Less: Orders not yet delivered (deferred)</Head></TableCell>
                       <TableCell className="text-right text-muted-foreground">
                         <Amount value={totals.revenueDeferred} currency={currency} />
                       </TableCell>
@@ -470,7 +479,7 @@ export default function Page({ baseUrl, userData, data }) {
                   )}
 
                   <TableRow>
-                    <TableCell className="font-semibold">[A] Revenue</TableCell>
+                    <TableCell className="font-semibold"><Head help={help.revenue}>[A] Revenue</Head></TableCell>
                     <TableCell className="text-right font-semibold">
                       <Amount value={totals.revenue} currency={currency} />
                     </TableCell>
@@ -478,7 +487,7 @@ export default function Page({ baseUrl, userData, data }) {
 
                   <TableRow>
                     {/* First cell: the label */}
-                    <TableCell>[B] Cost of goods sold</TableCell>
+                    <TableCell><Head help={help.cogs}>[B] Cost of goods sold</Head></TableCell>
 
                     {/* Second cell: accordion with value + expandable details */}
                     <TableCell className="text-right">
@@ -490,15 +499,15 @@ export default function Page({ baseUrl, userData, data }) {
                           <AccordionContent>
                             <dl className="ml-auto max-w-xs space-y-2 text-sm">
                               {[
-                                ["Opening inventory", totals.OpeningInvntry],
-                                ["+ Net purchases", totals.netPurchase],
-                                ["Goods available for sale", totals.COGAS, "font-bold"],
-                                ["− Closing inventory", totals.closingInvntry],
-                                ...(Number(totals.undeliveredCost) > 0 ? [["(includes goods awaiting delivery)", totals.undeliveredCost, "text-muted-foreground"]] : []),
-                                ...(Number(totals.gitTotal) > 0 ? [["Goods in transit (not included)", totals.gitTotal, "text-muted-foreground"]] : []),
-                              ].map(([label, value, cls]) => (
+                                ["Opening inventory", totals.OpeningInvntry, "", "opening"],
+                                ["+ Net purchases", totals.netPurchase, "", "purchases"],
+                                ["Goods available for sale", totals.COGAS, "font-bold", "available"],
+                                ["− Closing inventory", totals.closingInvntry, "", "closing"],
+                                ...(Number(totals.undeliveredCost) > 0 ? [["(includes goods awaiting delivery)", totals.undeliveredCost, "text-muted-foreground", "undelivered"]] : []),
+                                ...(Number(totals.gitTotal) > 0 ? [["Goods in transit (not included)", totals.gitTotal, "text-muted-foreground", "transit"]] : []),
+                              ].map(([label, value, cls, key]) => (
                                 <div key={label} className={`flex justify-between gap-4 ${cls || ""}`}>
-                                  <dt className="text-left">{label}</dt>
+                                  <dt className="text-left"><Head help={help[key]}>{label}</Head></dt>
                                   <dd>
                                     <Amount value={value} currency={currency} />
                                   </dd>
@@ -512,49 +521,49 @@ export default function Page({ baseUrl, userData, data }) {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[C] Gross profit (A − B)</TableCell>
+                    <TableCell><Head help={help.gross}>[C] Gross profit (A − B)</Head></TableCell>
                     <TableCell className="text-right">
                       <Amount value={totals.grossProfit} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[D] Operating expenses</TableCell>
+                    <TableCell><Head help={help.opex}>[D] Operating expenses</Head></TableCell>
                     <TableCell className="text-right font-semibold">
                       <Amount value={totals.operatingExpenses} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[E] Operating profit (C − D)</TableCell>
+                    <TableCell><Head help={help.ebit}>[E] Operating profit (C − D)</Head></TableCell>
                     <TableCell className="text-right">
                       <Amount value={totals.ebit} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[F] Other income</TableCell>
+                    <TableCell><Head help={help.otherIncome}>[F] Other income</Head></TableCell>
                     <TableCell className="text-right">
                       <Amount value={totals.otherIncome} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[G] Finance costs</TableCell>
+                    <TableCell><Head help={help.finance}>[G] Finance costs</Head></TableCell>
                     <TableCell className="text-right">
                       <Amount value={totals.interest} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="font-semibold">Profit before tax (E + F − G)</TableCell>
+                    <TableCell className="font-semibold"><Head help={help.pbt}>Profit before tax (E + F − G)</Head></TableCell>
                     <TableCell className="text-right font-semibold">
                       <Amount value={profitBeforeTax(totals)} currency={currency} />
                     </TableCell>
                   </TableRow>
 
                   <TableRow>
-                    <TableCell>[H] Income tax{Number(totals.incomeTaxProvision) ? " (provision)" : ""}</TableCell>
+                    <TableCell><Head help={help.tax}>[H] Income tax{Number(totals.incomeTaxProvision) ? " (provision)" : ""}</Head></TableCell>
                     <TableCell className="text-right font-semibold">
                       <Amount value={totals.taxes} currency={currency} />
                     </TableCell>
@@ -562,7 +571,7 @@ export default function Page({ baseUrl, userData, data }) {
 
                   <TableRow>
                     <TableCell className="font-bold text-base sm:text-lg">
-                      Net Profit
+                      <Head help={help.net}>Net Profit</Head>
                     </TableCell>
                     <TableCell className="text-right font-bold text-base sm:text-lg">
                       <Amount value={totals.netIncome} currency={currency} />
