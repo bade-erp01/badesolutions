@@ -1008,7 +1008,7 @@ export default function CustomerForm({
                       onChange={handleChange}
                       className="h-4 w-4 rounded border-input text-primary focus:ring-2 focus:ring-ring"
                     />
-                    <span className={labelCls}>Send quarterly statement</span>
+                    <span className={labelCls}>Send monthly statement</span>
                   </label>
                 )}
                 <label className="flex items-center gap-2 cursor-pointer">

@@ -456,8 +456,7 @@ export default function BusinessDatas({ data, userInfo, baseUrl }) {
                 }
               />
               <Label htmlFor="dailyReport" className="cursor-pointer">
-                Send Daily Business Report to {formData.email?.substring(0, 6)}
-                ***
+                Daily Business Report (an in-app notification will be sent to admin users)
               </Label>
             </div>
 

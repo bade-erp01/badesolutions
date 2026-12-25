@@ -408,7 +408,7 @@ function DetailsForm({ cust, states, canEdit, onGeo }) {
         {cust.Email && (
           <label className="flex items-center gap-3 rounded-xl border border-sp-line px-4 py-3 text-[15px]">
             <input type="checkbox" name="NewsFeedSubscription" checked={Boolean(form.NewsFeedSubscription)} onChange={set} disabled={!canEdit} className="h-5 w-5 accent-sp-ink" />
-            Send a quarterly statement by email
+            Send a monthly statement by email
           </label>
         )}
       </fieldset>

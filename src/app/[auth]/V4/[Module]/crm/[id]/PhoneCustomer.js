@@ -392,7 +392,7 @@ export default function PhoneCustomer({
           {cust.Email && (
             <label className="flex items-center gap-3 rounded-xl border border-sp-line px-4 py-3 text-[15px]">
               <input type="checkbox" name="NewsFeedSubscription" checked={!!formData.NewsFeedSubscription} onChange={handleChange} className="h-5 w-5 accent-sp-ink" />
-              Send quarterly statement
+              Send monthly statement
             </label>
           )}
           <label className="flex items-center gap-3 rounded-xl border border-sp-line px-4 py-3 text-[15px]">

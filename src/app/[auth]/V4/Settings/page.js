@@ -1558,7 +1558,7 @@ function NotificationSettings({ data, userData, onSubmit }) {
                 Daily Business Report
               </label>
               <p className="text-sm text-muted-foreground">
-                Send report to {data?.email?.substring(0, 6)}***
+                An in-app notification will be sent to admin users
               </p>
             </div>
             <Switch
