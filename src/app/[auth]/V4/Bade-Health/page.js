@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme } from "next-themes";
-import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, MinusCircle, RefreshCw, XCircle } from "lucide-react";
 import { CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import api from "@/lib/api";
 import { useUser } from "@/components/UserProvider";
@@ -27,6 +27,41 @@ const LONG = { g: "green", a: "amber", r: "red" };
 const RANGES = [{ key: "24h", label: "Last 24 hours", ms: 24 * 3600e3 }, { key: "7d", label: "Last 7 days", ms: 7 * 24 * 3600e3 }];
 const hhmm = (t) => new Date(t).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
 const dayTime = (t) => new Date(t).toLocaleString("en-NG", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+// the three Redis databases (backend lib/redis.js databases()), in the order they are tried
+const REDIS_STATE = {
+  "in-use": { label: "In use", Icon: CheckCircle2, color: "#0aac23" },
+  standby: { label: "Working, on standby", Icon: CheckCircle2, color: "#0aac23" },
+  exhausted: { label: "Exhausted", Icon: AlertTriangle, color: "#fbb315" },
+  unreachable: { label: "Unreachable", Icon: XCircle, color: "#dc3c3d" },
+  duplicate: { label: "Same as an earlier one", Icon: AlertTriangle, color: "#fbb315" },
+  memory: { label: "In-memory", Icon: MinusCircle },
+  "not-set": { label: "Not set", Icon: MinusCircle },
+};
+
+function RedisDatabases({ list }) {
+  if (!list?.length) return null;
+  return (
+    <ul className="space-y-1.5 border-t pt-2">
+      {list.map((d) => {
+        const s = REDIS_STATE[d.state] || REDIS_STATE["not-set"];
+        return (
+          <li key={d.setting} className="text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium">{d.setting}</span>
+              <span className="inline-flex items-center gap-1">
+                <s.Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" style={s.color ? { color: s.color } : undefined} aria-hidden="true" />
+                {s.label}
+              </span>
+            </div>
+            {d.host && <p className="break-all text-muted-foreground">{d.host}{d.checkedAt ? ` · checked ${hhmm(d.checkedAt)}` : ""}</p>}
+            {d.reason && <p className="break-words text-muted-foreground">{d.reason}</p>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 function StatusBadge({ status }) {
   const s = STATUS[status] || STATUS.red;
@@ -128,6 +163,7 @@ export default function BadeHealthPage() {
                   <p className="text-xs text-muted-foreground">
                     {Object.entries(p.metrics || {}).filter(([, v]) => v !== null && v !== undefined && typeof v !== "object").slice(0, 4).map(([k, v]) => `${k}: ${v}`).join(" · ")}
                   </p>
+                  {p.key === "redis" && <RedisDatabases list={p.metrics?.databases} />}
                 </CardContent>
               </Card>
             ))}
