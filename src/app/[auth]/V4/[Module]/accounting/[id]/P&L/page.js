@@ -18,6 +18,8 @@ import Notch from "@/app/Components/Notch";
 import {
   downloadIncomeStatement,
   formatAmount,
+  formatShare,
+  operatingExpenseLines,
   toNumber,
 } from "@/app/Components/Reports/IncomeStatementPdf";
 import { Head, incomeStatementHelp } from "@/app/Components/Reports/IncomeStatementHead";
@@ -176,6 +178,8 @@ export default function Page({ baseUrl, userData, data }) {
   const selectedMonth =
     monthIndex === "" ? null : snapshotsByMonth.get(Number(monthIndex) + 1) || null;
   const totals = selectedMonth?.totals || {};
+  // the accounts behind operating expenses ([] for months that didn't save them)
+  const expenseLines = operatingExpenseLines(selectedMonth);
   // what each head is and how its value is worked out (shown on hover)
   const help = incomeStatementHelp({
     totals,
@@ -183,6 +187,7 @@ export default function Page({ baseUrl, userData, data }) {
     currency,
     salesExVat: salesExVat(totals),
     profitBeforeTax: profitBeforeTax(totals),
+    hasExpenseLines: expenseLines.length > 0,
   });
 
   // Graph data from the available monthly snapshots.
@@ -299,6 +304,7 @@ export default function Page({ baseUrl, userData, data }) {
       setDownloading(true);
       await downloadIncomeStatement({
         totals,
+        expenseLines,
         year: reportYear,
         monthIndex: Number(monthIndex),
         range: selectedMonth.meta?.range,
@@ -530,7 +536,32 @@ export default function Page({ baseUrl, userData, data }) {
                   <TableRow>
                     <TableCell><Head help={help.opex}>[D] Operating expenses</Head></TableCell>
                     <TableCell className="text-right font-semibold">
-                      <Amount value={totals.operatingExpenses} currency={currency} />
+                      {expenseLines.length ? (
+                        <Accordion type="single" collapsible>
+                          <AccordionItem value="opex">
+                            <AccordionTrigger className="justify-end font-semibold">
+                              <Amount value={totals.operatingExpenses} currency={currency} />
+                            </AccordionTrigger>
+                            <AccordionContent>
+                              <dl className="ml-auto max-w-md space-y-2 text-sm font-normal">
+                                {expenseLines.map((e, i) => (
+                                  <div key={i} className="flex justify-between gap-1 sm:gap-4">
+                                    <dt className="min-w-0 whitespace-normal text-left">
+                                      {e.name}
+                                      {e.share !== null && <span className="ml-2 whitespace-nowrap text-xs text-muted-foreground tabular-nums max-sm:ml-0 max-sm:block">{formatShare(e.share)}</span>}
+                                    </dt>
+                                    <dd>
+                                      <Amount value={e.amount} currency={currency} />
+                                    </dd>
+                                  </div>
+                                ))}
+                              </dl>
+                            </AccordionContent>
+                          </AccordionItem>
+                        </Accordion>
+                      ) : (
+                        <Amount value={totals.operatingExpenses} currency={currency} />
+                      )}
                     </TableCell>
                   </TableRow>
 

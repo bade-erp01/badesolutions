@@ -16,7 +16,7 @@ const n = (v) => Number(v) || 0;
  * month's own figures (only where the figures on the statement make it up).
  * `method`: how the month's cost of goods sold was worked out (snapshot.meta).
  */
-export function incomeStatementHelp({ totals = {}, meta = {}, currency = "₦", salesExVat, profitBeforeTax }) {
+export function incomeStatementHelp({ totals = {}, meta = {}, currency = "₦", salesExVat, profitBeforeTax, hasExpenseLines = false }) {
   const t = totals;
   const m = (v) => formatAmount(v, currency);
   const live = meta?.method === "perpetual-fifo"; // live inventory costing
@@ -90,7 +90,7 @@ export function incomeStatementHelp({ totals = {}, meta = {}, currency = "₦", 
       sum: `${m(t.revenue)} − ${m(t.COGS)}`,
     },
     opex: {
-      what: "The cost of running the business, such as salaries, rent, transport and depreciation.",
+      what: `The cost of running the business, such as salaries, rent, transport and depreciation.${hasExpenseLines ? " Click the amount to see each account and its share of the total." : ""}`,
       how: "Everything posted to the expense accounts in the month, less reversals. Purchases, finance costs, income tax and VAT are left out.",
     },
     ebit: {
@@ -141,7 +141,7 @@ export function Head({ help, children, className }) {
         type="button"
         onPointerDown={(e) => e.preventDefault()}
         onClick={show}
-        className={cn("cursor-help text-left underline decoration-dotted decoration-muted-foreground/60 underline-offset-4", className)}
+        className={cn("cursor-help whitespace-normal text-left underline sm:whitespace-nowrap decoration-dotted decoration-muted-foreground/60 underline-offset-4", className)}
       >
         {children}
       </TooltipTrigger>

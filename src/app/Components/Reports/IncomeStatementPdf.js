@@ -26,6 +26,36 @@ export function formatAmount(value, symbol = "") {
   return `${sign}${symbol}${amountFormatter.format(Math.abs(n))}`;
 }
 
+/**
+ * What makes up a month's operating expenses, biggest first: [{ name, amount, share }], share in %
+ * of the total (null when the total isn't above 0). From the accounts saved with the month-end
+ * statement; [] for months that didn't save them, or whose accounts don't add up to the total.
+ */
+export function operatingExpenseLines(statement) {
+  const saved = Array.isArray(statement?.expenses) ? statement.expenses : [];
+  const rows = saved
+    .filter((e) => e?.bucket === "opex" && Math.abs(toNumber(e.balance)) >= 0.005)
+    .map((e) => ({ name: String(e.name || "Unnamed account").trim(), code: e.code, amount: toNumber(e.balance) }))
+    .sort((a, b) => b.amount - a.amount);
+  const total = toNumber(statement?.totals?.operatingExpenses);
+  if (!rows.length || Math.abs(rows.reduce((sum, r) => sum + r.amount, 0) - total) > 1) return [];
+  const count = {};
+  for (const r of rows) count[r.name.toLowerCase()] = (count[r.name.toLowerCase()] || 0) + 1;
+  return rows.map((r) => ({
+    // two accounts with the same name are told apart by their code
+    name: count[r.name.toLowerCase()] > 1 && r.code ? `${r.name} (${r.code})` : r.name,
+    amount: r.amount,
+    share: total > 0 ? (r.amount / total) * 100 : null,
+  }));
+}
+
+/** "64.1%", "less than 0.1%", or "" when there is no share. */
+export function formatShare(share) {
+  if (share === null || share === undefined || !Number.isFinite(share)) return "";
+  if (share > 0 && share < 0.1) return "less than 0.1%";
+  return `${(Math.round(share * 10) / 10).toFixed(1)}%`;
+}
+
 // jsPDF's built-in fonts can't draw most currency symbols (₦, ₵, ₹ …), so the
 // PDF labels the column with an ISO code instead.
 const SYMBOL_TO_CODE = {
@@ -75,6 +105,7 @@ function loadImage(src, timeoutMs = 4000) {
  * Builds and downloads a one-month income statement.
  * @param {object} args
  * @param {object} args.totals   snapshot.totals from /api/Generate/profitandLoss
+ * @param {Array} [args.expenseLines] what makes up operating expenses (operatingExpenseLines)
  * @param {number} args.year
  * @param {number} args.monthIndex 0-11
  * @param {object} [args.range]     the days covered { firstDay, lastDay } (statement meta.range)
@@ -83,6 +114,7 @@ function loadImage(src, timeoutMs = 4000) {
  */
 export async function downloadIncomeStatement({
   totals = {},
+  expenseLines = [],
   year,
   monthIndex,
   range,
@@ -150,7 +182,13 @@ export async function downloadIncomeStatement({
     line("Less: Closing inventory", t.closingInvntry, { indent: true }),
     line("Cost of goods sold", t.COGS, { subtotal: true }),
     line("Gross profit", t.grossProfit, { total: true }),
-    line("Operating expenses", t.operatingExpenses),
+    ...(expenseLines.length
+      ? [
+          section("Operating expenses"),
+          ...expenseLines.map((e) => line(e.share === null ? e.name : `${e.name} (${formatShare(e.share)})`, e.amount, { indent: true })),
+          line("Total operating expenses", t.operatingExpenses, { subtotal: true }),
+        ]
+      : [line("Operating expenses", t.operatingExpenses)]),
     line("Operating profit", t.ebit, { total: true }),
     line("Other income", t.otherIncome),
     line("Finance costs", t.interest),
