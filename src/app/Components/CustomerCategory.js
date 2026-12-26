@@ -48,7 +48,7 @@ function CustomerCategoryPieChart({ customersList, invoiceList, userData }) {
             customers
               .filter((c) => c.Debt > 0)
               .reduce((acc, curr) => acc + curr.Debt, 0),
-            userData.business.currency?.currency
+            businessCurrency(userData.business)
           )}
         </span>
       </div>
@@ -68,7 +68,7 @@ function CustomerCategoryPieChart({ customersList, invoiceList, userData }) {
           },
           {
             title: "Total Debt",
-            value: `${userData.business.currency?.currency?.Symbol || "₦"}${customers
+            value: `${businessCurrency(userData.business).Symbol}${customers
               .filter((c) => c.Debt > 0)
               .reduce((acc, curr) => acc + curr.Debt, 0)
               .toLocaleString()}`,
@@ -112,7 +112,7 @@ function CustomerCategoryPieChart({ customersList, invoiceList, userData }) {
               <div key={debtor._id} className="w-full text-center mt-3">
                 <span className="mx-1 text-black bg-gray-100 px-2 py-1 rounded text-xs">
                   {debtor.Username} owes:
-                  {userData.business.currency?.currency?.Symbol || "₦"}
+                  {businessCurrency(userData.business).Symbol}
                   {debtor.Debt.toLocaleString()}
                 </span>
                 <span className="mx-2 text-black">|</span>
@@ -287,6 +287,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { businessCurrency } from "@/lib/currency";
 
 // Utility: group customers by category
 function getCategoryData(customers) {

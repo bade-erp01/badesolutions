@@ -13,6 +13,7 @@ import PurchaseDumpModal from "@/app/Components/Reports/PurchaseDump";
 import AddPriceListModal from "@/app/Components/PricelistCreate";
 import { Plus, Package } from "lucide-react";
 import Notch from "@/app/Components/Notch";
+import { businessCurrency } from "@/lib/currency";
 
 export const metadata = {
   title: "Business Automated Dynamic Enterprise [B.A.D.E]",
@@ -116,7 +117,7 @@ export default async function Productlayout({ children, params }) {
 
           {/* digital products sold and downloaded (the backend allows the same four roles) */}
           {(userData?.user?.isAdmin || userData?.user?.editProduct || userData?.user?.isCFO || userData?.user?.isAccountant) && (
-            <DigitalSalesReport currency={userData?.business?.currency?.currency?.Symbol || "₦"} />
+            <DigitalSalesReport currency={businessCurrency(userData?.business).Symbol} />
           )}
 
           {/* change many products at once from the filled template, ₦2,000 per upload */}

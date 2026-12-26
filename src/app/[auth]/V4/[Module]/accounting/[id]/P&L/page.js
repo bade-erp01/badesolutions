@@ -79,6 +79,7 @@ import {
   Tooltip,
   Legend,
 } from "chart.js";
+import { businessCurrency } from "@/lib/currency";
 
 ChartJS.register(
   CategoryScale,
@@ -153,7 +154,7 @@ export default function Page({ baseUrl, userData, data }) {
     period: "",
   });
 
-  const currency = userData?.business?.currency?.currency?.Symbol || "₦";
+  const currency = businessCurrency(userData?.business).Symbol;
 
   // month number (1-12) -> snapshot
   const snapshotsByMonth = useMemo(() => {

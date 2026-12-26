@@ -23,6 +23,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { pricelistSetter } from "../../../Functions/Functions";
 import SalesTeamMap from "@/app/Components/SalesTeamMap";
 import Fold from "@/components/erp/Fold";
+import { businessCurrency } from "@/lib/currency";
 
 const PALETTE = {
   light: { s1: "#257de0", s2: "#f47230", ink2: "#666666", grid: "#e7e7e7", axis: "#c2c2c2", surface: "#ffffff", ink: "#191919" },
@@ -130,7 +131,7 @@ export default function NewDash({ userData }) {
   const base = useErpBase();
   const { resolvedTheme } = useTheme();
   const c = PALETTE[resolvedTheme === "dark" ? "dark" : "light"];
-  const symbol = userData?.business?.currency?.currency?.Symbol || "₦";
+  const symbol = businessCurrency(userData?.business).Symbol;
   const [period, setPeriod] = useState("today");
   const [custom, setCustom] = useState({ from: "", to: "" });
   const [warehouse, setWarehouse] = useState("");

@@ -9,6 +9,7 @@ import {totalInWords} from "../../../Functions/Functions"
 import {plsWait} from "../../../Functions/Mics"
 import { closeWait } from "@/lib/feedback"
 import { PrinterIcon } from "@heroicons/react/24/outline";
+import { businessCurrency } from "@/lib/currency";
 
 const PaymentReceipt = ({business,payment,cust}) => {
   const [Payment] = useState(payment)
@@ -59,7 +60,7 @@ const PaymentReceipt = ({business,payment,cust}) => {
   // Footer
   const finalY = doc.lastAutoTable.finalY + 10;
   doc.setFontSize(10);
-  doc.text(`In words: ${totalInWords(Payment.crAmount,business.currency.currency)}`, 20, finalY);
+  doc.text(`In words: ${totalInWords(Payment.crAmount,businessCurrency(business))}`, 20, finalY);
   doc.text(`Payment Method:${Payment?.type}`, 20, finalY + 7);
   doc.text('Generated with Business Automated Dynamic Enterprise!', 105, finalY + 20, null, null, 'center');
 

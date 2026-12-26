@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TaskForm, TaskList } from "@/app/Components/TeamTasks";
 import Fold from "@/components/erp/Fold";
+import { businessCurrency } from "@/lib/currency";
 
 const displayName = (p) => [p?.firstName, p?.lastName].filter(Boolean).join(" ") || p?.name || "Staff member";
 const fmt = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00+01:00`).toLocaleDateString("en-NG", { day: "numeric", month: "short" }) : "");
@@ -49,7 +50,7 @@ export default function HrmDashboard({ userData }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [taskRefresh, setTaskRefresh] = useState(0);
-  const currency = userData?.business?.currency?.currency?.Symbol || "₦";
+  const currency = businessCurrency(userData?.business).Symbol;
 
   const load = useCallback(async () => {
     setLoading(true);

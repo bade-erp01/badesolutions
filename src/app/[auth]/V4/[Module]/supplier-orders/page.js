@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import SupplierOrderDialog, { SupplyStateBadge } from "@/app/Components/SupplierOrders/SupplierOrderDialog";
 import SupplierProfitReport, { canSeeSupplierProfit } from "@/app/Components/SupplierOrders/SupplierProfitReport";
 import { STATE_TABS, canActSupplierOrders, canSeeSupplierOrders, day, naira } from "@/app/Components/SupplierOrders/shared";
+import { businessCurrency } from "@/lib/currency";
 
 export default function SupplierOrdersPage() {
   const base = useErpBase();
@@ -88,7 +89,7 @@ export default function SupplierOrdersPage() {
           <p className="text-sm text-muted-foreground">Products supplied to order. Each supplier sends its items straight to the customer once the order is paid.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {canSeeSupplierProfit(me) && <SupplierProfitReport currency={user?.business?.currency?.currency?.Symbol || "₦"} vendor={vendor} />}
+          {canSeeSupplierProfit(me) && <SupplierProfitReport currency={businessCurrency(user?.business).Symbol} vendor={vendor} />}
           <Button variant="outline" size="sm" onClick={load} disabled={loading} className="gap-2">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Refresh
           </Button>

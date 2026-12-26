@@ -11,6 +11,7 @@ import PartialInvoiceDisplay from "@/app/Components/PartialInvoiceDisplay";
 import Notch from "@/app/Components/Notch";
 import Link from "next/link";
 import { ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
+import { businessCurrency } from "@/lib/currency";
 
 export const metadata = {
   title: "B.A.D.E ERP Platform",
@@ -172,7 +173,7 @@ async function StoreLayoutContent({ params }) {
             Total Payment Recorded
           </span>
           <h5 className="mt-1 text-2xl font-semibold text-black">
-            {userInfo.business.currency?.currency?.Symbol || "₦"}
+            {businessCurrency(userInfo.business).Symbol}
             {Number(Inv?.paymentMethod)?.toLocaleString(undefined, {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,

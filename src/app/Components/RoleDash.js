@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Delta, Kpi, money } from "@/app/Components/NewDash";
 import SalesTeamMap from "@/app/Components/SalesTeamMap";
+import { businessCurrency } from "@/lib/currency";
 
 const PERIODS = [{ key: "today", label: "Today" }, { key: "week", label: "Last 7 days" }, { key: "month", label: "This month" }];
 const PREV = { today: "yesterday", week: "the 7 days before", month: "the same days before" };
@@ -61,7 +62,7 @@ function ListCard({ title, action, empty, items, children }) {
 
 export default function RoleDash({ userData }) {
   const base = useErpBase();
-  const symbol = userData?.business?.currency?.currency?.Symbol || "₦";
+  const symbol = businessCurrency(userData?.business).Symbol;
   const [period, setPeriod] = useState("today");
   const { data, error, isValidating, mutate } = useSWR(`/api/dashboard/me?period=${period}`, fetcher, { refreshInterval: 60000, revalidateOnFocus: true, keepPreviousData: true });
   const link = (path) => `${base}/${path}`;

@@ -40,6 +40,7 @@ import CustomerCancelBanner from "./CustomerCancelBanner";
 import ReturnRequestsBanner from "./ReturnRequestsBanner";
 import CourierPanel from "./CourierPanel";
 import LoyaltyBanner from "./LoyaltyBanner";
+import { businessCurrency } from "@/lib/currency";
 
 const KIND_LABEL = { toOrder: "To order", digital: "Digital" };
 
@@ -64,7 +65,7 @@ export default function InvoicePhone({
   const [more, setMore] = useState(false);
   const business = userInfo.business || {};
   const user = userInfo.user || {};
-  const currency = business.currency?.currency?.Symbol || "";
+  const currency = businessCurrency(business).Symbol;
   const status = String(bill.billStatus || "");
   const STATUS = status.toUpperCase();
   const isCancelled = STATUS === "CANCELLED";
@@ -214,7 +215,7 @@ export default function InvoicePhone({
             </div>
           </>
         )}
-        <p className="px-4 py-3 text-sm italic text-sp-muted">{totalInWords(bill.grandTotal, business.currency?.currency)}</p>
+        <p className="px-4 py-3 text-sm italic text-sp-muted">{totalInWords(bill.grandTotal, businessCurrency(business))}</p>
       </Card>
 
       {/* ========== DELIVERY DETAILS (online orders) ========== */}
@@ -274,7 +275,7 @@ export default function InvoicePhone({
             canAct={can.actSupplierOrders}
           />
         )}
-        {showPayments && <InvoicePayments billId={bill._id} />}
+        {showPayments && <InvoicePayments billId={bill._id} currency={currency} />}
       </div>
 
       {business.invoicePolicy && (

@@ -35,6 +35,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import MerchantRequestPanel from "./MerchantRequestPanel";
 import useIsPhone from "@/lib/useIsPhone";
 import TransitPhone from "./TransitPhone";
+import { businessCurrency } from "@/lib/currency";
 
 export default function TransitPage({
   user,
@@ -370,7 +371,7 @@ export default function TransitPage({
       // ✍️ Signatures & Words (normal)
       doc.setFontSize(10).setFont("helvetica", "normal");
       doc.text(
-        `${totalInWords(bill.grandTotal, business.currency?.currency)}`,
+        `${totalInWords(bill.grandTotal, businessCurrency(business))}`,
         margin,
         currentY
       );
@@ -425,7 +426,7 @@ export default function TransitPage({
   const isPending = status === "pending";
   const isDeclined = status === "declined";
   const isConverted = status === "converted";
-  const symbol = Business.currency?.currency?.Symbol || "";
+  const symbol = businessCurrency(Business).Symbol;
   const money = (n) => `${symbol}${Number(n || 0).toFixed(2)}`;
   const canRemove = user.raiseInvoice && isDraft;
   const lineSum = Singlebill.orders.reduce((s, l) => s + (Number(l.total) || 0), 0);
@@ -439,7 +440,7 @@ export default function TransitPage({
         Business={Business}
         Singlebill={Singlebill}
         products={productList}
-        totalWords={totalInWords(Singlebill.grandTotal, Business.currency?.currency)}
+        totalWords={totalInWords(Singlebill.grandTotal, businessCurrency(Business))}
         merchantPanel={<MerchantRequestPanel request={Singlebill} user={user} />}
         savingLines={lines.savingLines}
         adding={lines.adding}
@@ -789,7 +790,7 @@ export default function TransitPage({
               </CardHeader>
               <CardContent>
                 <p className="italic text-sm sm:text-base text-primary">
-                  {totalInWords(Singlebill.grandTotal, Business.currency?.currency)}
+                  {totalInWords(Singlebill.grandTotal, businessCurrency(Business))}
                 </p>
               </CardContent>
             </Card>

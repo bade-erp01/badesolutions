@@ -50,6 +50,7 @@ import { safeUrl } from "@/lib/security/safeUrl";
 import { printReceipt } from "@/lib/pos/printReceipt";
 import useIsPhone from "@/lib/useIsPhone";
 import InvoicePhone from "./InvoicePhone";
+import { businessCurrency } from "@/lib/currency";
 
 // a confirmed sale on the POS roll printer (80 mm), like a POS receipt (src/lib/pos/printReceipt.js),
 // for businesses that print invoices on 80mm (Settings → Business account → Invoice paper)
@@ -892,7 +893,7 @@ const generatePdf = async (business, customer, bill) => {
     const amountWords =
       totalInWords(
         bill?.grandTotal,
-        business?.currency?.currency
+        businessCurrency(business)
       );
 
     const amountLines =
@@ -2348,7 +2349,7 @@ const generatePdf = async (business, customer, bill) => {
                   "Price",
                   "Promo",
                   "VAT",
-                  `Total (${userInfo.business.currency?.currency?.Symbol || "₦"})`,
+                  `Total (${businessCurrency(userInfo.business).Symbol})`,
                 ].map((th, i) => (
                   <th
                     key={i}
@@ -2476,11 +2477,11 @@ const generatePdf = async (business, customer, bill) => {
                     )}
                   </td>
                   <td className="px-4 py-2 text-center text-xs">
-                    {userInfo.business.currency?.currency?.Symbol || "₦"}
+                    {businessCurrency(userInfo.business).Symbol}
                     {bill.priceListPrice?.toFixed(2) || 0}
                   </td>
                   <td className="px-4 py-2 text-center text-xs">
-                    {userInfo.business.currency?.currency?.Symbol || "₦"}
+                    {businessCurrency(userInfo.business).Symbol}
                     {bill.promotionData?.toFixed(2) || 0}
                   </td>
                   <td className="px-4 py-2 text-center text-xs">
@@ -2489,7 +2490,7 @@ const generatePdf = async (business, customer, bill) => {
                       : 0}
                   </td>
                   <td className="px-4 py-2 font-bold text-right text-xs">
-                    {userInfo.business.currency?.currency?.Symbol || "₦"}
+                    {businessCurrency(userInfo.business).Symbol}
                     {bill.total?.toFixed(2) || 0}
                   </td>
                 </tr>
@@ -2538,14 +2539,14 @@ const generatePdf = async (business, customer, bill) => {
                 <div>
                   <p className="text-xs text-muted-foreground">Price</p>
                   <p className="font-medium">
-                    {userInfo.business.currency?.currency?.Symbol || "₦"}
+                    {businessCurrency(userInfo.business).Symbol}
                     {bill.priceListPrice?.toFixed(2) || 0}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Promo</p>
                   <p className="font-medium">
-                    {userInfo.business.currency?.currency?.Symbol || "₦"}
+                    {businessCurrency(userInfo.business).Symbol}
                     {bill.promotionData?.toFixed(2) || 0}
                   </p>
                 </div>
@@ -2560,7 +2561,7 @@ const generatePdf = async (business, customer, bill) => {
                 <div>
                   <p className="text-xs text-muted-foreground">Total</p>
                   <p className="font-bold">
-                    {userInfo.business.currency?.currency?.Symbol || "₦"}
+                    {businessCurrency(userInfo.business).Symbol}
                     {bill.total?.toFixed(2) || 0}
                   </p>
                 </div>
@@ -2638,35 +2639,35 @@ const generatePdf = async (business, customer, bill) => {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal:</span>
                 <strong>
-                  {userInfo.business.currency?.currency?.Symbol || "₦"}
+                  {businessCurrency(userInfo.business).Symbol}
                   {Singlebill.subTotal?.toFixed(2)}
                 </strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Discount:</span>
                 <strong>
-                  {userInfo.business.currency?.currency?.Symbol || "₦"}
+                  {businessCurrency(userInfo.business).Symbol}
                   {Singlebill.discount?.toFixed(2) || 0}
                 </strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Tax Rate:</span>
                 <strong>
-                  {userInfo.business.currency?.currency?.Symbol || "₦"}
+                  {businessCurrency(userInfo.business).Symbol}
                   {(Number(Singlebill.taxRate) || 0).toFixed(2)}
                 </strong>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Shipping Fee:</span>
                 <strong>
-                  {userInfo.business.currency?.currency?.Symbol || "₦"}
+                  {businessCurrency(userInfo.business).Symbol}
                   {(Number(Singlebill.shippingFee) || 0).toFixed(2)}
                 </strong>
               </div>
               <div className="flex justify-between text-base sm:text-lg font-bold mt-4 border-t border-border pt-3">
                 <span>Grand Total:</span>
                 <span>
-                  {userInfo.business.currency?.currency?.Symbol || "₦"}
+                  {businessCurrency(userInfo.business).Symbol}
                   {Singlebill.grandTotal?.toFixed(2)}
                 </span>
               </div>
@@ -2682,7 +2683,7 @@ const generatePdf = async (business, customer, bill) => {
               <p className="italic text-sm sm:text-base text-orange-600 dark:text-orange-400 mb-6">
                 {totalInWords(
                   Singlebill.grandTotal,
-                  userInfo.business.currency.currency,
+                  businessCurrency(userInfo.business),
                 )}
               </p>
 
@@ -2759,7 +2760,7 @@ const generatePdf = async (business, customer, bill) => {
         {/* ========== PAYMENTS on this invoice (not printed) ========== */}
         {!["DRAFT", "REQUISITION"].includes(String(Singlebill.billStatus || "").toUpperCase()) && (
           <div className="my-6 print:hidden">
-            <InvoicePayments billId={Singlebill._id} />
+            <InvoicePayments billId={Singlebill._id} currency={businessCurrency(userInfo.business).Symbol} />
           </div>
         )}
 

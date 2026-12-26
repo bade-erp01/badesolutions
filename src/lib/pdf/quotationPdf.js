@@ -8,6 +8,7 @@ import QRCode from "qrcode";
 import moment from "moment";
 import { totalInWords } from "../../../Functions/Functions";
 import { loadImageAsDataURL, openPdfForPrint } from "./common";
+import { businessCurrency } from "@/lib/currency";
 
 // Builds the quotation and returns the jsPDF document.
 // business: the signed-in user's business; customer: bill.customer;
@@ -285,7 +286,7 @@ export async function buildQuotationPdf(
   doc.setFontSize(7.5);
   doc.setTextColor(...DARK);
 
-  const amountWords = totalInWords(grandTotal, business.currency?.currency);
+  const amountWords = totalInWords(grandTotal, businessCurrency(business));
 
   const words = doc.splitTextToSize(amountWords || "N/A", pageWidth - 20);
 

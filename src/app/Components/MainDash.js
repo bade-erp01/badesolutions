@@ -289,18 +289,18 @@ export default function MainDash({ userData }) {
                       return (
                         <>
                           <ArrowTrendingUpIcon className="w-4 h-4" />
-                          {`Up ${percentage}% from ${moment().subtract(1, "day").format("dddd")}'s (${userData.business.currency?.currency?.Symbol || "₦"}${formatNumberShort(yesterday)})`}
+                          {`Up ${percentage}% from ${moment().subtract(1, "day").format("dddd")}'s (${businessCurrency(userData.business).Symbol}${formatNumberShort(yesterday)})`}
                         </>
                       );
                     } else if (today < yesterday) {
                       return (
                         <>
                           <ArrowTrendingDownIcon className="w-4 h-4" />
-                          {`Dipped ${percentage}% from ${moment().subtract(1, "day").format("dddd")}'s (${userData.business.currency?.currency?.Symbol || "₦"}${formatNumberShort(yesterday)})`}
+                          {`Dipped ${percentage}% from ${moment().subtract(1, "day").format("dddd")}'s (${businessCurrency(userData.business).Symbol}${formatNumberShort(yesterday)})`}
                         </>
                       );
                     } else {
-                      return `No change from ${moment().subtract(1, "day").format("dddd")}'s (${userData.business.currency?.currency?.Symbol || "₦"}${formatNumberShort(yesterday)})`;
+                      return `No change from ${moment().subtract(1, "day").format("dddd")}'s (${businessCurrency(userData.business).Symbol}${formatNumberShort(yesterday)})`;
                     }
                   })()}
                 </div>
@@ -448,7 +448,7 @@ export default function MainDash({ userData }) {
                             </TableCell>
                             <TableCell>{invoice.customerName}</TableCell>
                             <TableCell className="text-right font-medium font-mono">
-                              {userData.business.currency?.currency?.Symbol || "₦"}
+                              {businessCurrency(userData.business).Symbol}
                               {invoice.grandTotal?.toLocaleString()}
                             </TableCell>
                             <TableCell>{invoice.RaiseBy}</TableCell>
@@ -574,7 +574,7 @@ export default function MainDash({ userData }) {
                         const progress = Math.min(Math.max(percentage, 0), 100);
 
                         const currency =
-                          userData?.business?.currency?.currency?.Symbol || "₦";
+                          businessCurrency(userData?.business).Symbol;
 
                         return (
                           <Card
@@ -672,7 +672,7 @@ export default function MainDash({ userData }) {
                           >
                             <div className="flex flex-col">
                               <span className="text-sm font-semibold font-mono">
-                                {userData.business.currency?.currency?.Symbol || "₦"}
+                                {businessCurrency(userData.business).Symbol}
                                 {payment.crAmount.toLocaleString()}
                               </span>
                               <span className="text-xs">
@@ -728,7 +728,7 @@ export default function MainDash({ userData }) {
                     {tenantData.debtorsArray.map((debtor) => (
                       <span key={debtor._id} className="mx-1 px-2 py-1 rounded">
                         {debtor.Username} owes{" "}
-                        {userData.business.currency?.currency?.Symbol || "₦"}
+                        {businessCurrency(userData.business).Symbol}
                         {debtor.Debt?.toLocaleString()},
                       </span>
                     ))}
@@ -841,7 +841,7 @@ const PurchaseOrderTotal = ({ tenantData, userData }) => {
 
   return (
     <p className="text-2xl font-bold mt-1">
-      {userData.business.currency?.currency?.Symbol || "₦"}
+      {businessCurrency(userData.business).Symbol}
       {formatNumberShort(total)}
     </p>
   );
@@ -852,7 +852,7 @@ const TodaySaleTotal = ({ tenantData, userData }) => {
 
   return (
     <p className="text-2xl font-bold mt-1">
-      {userData.business.currency?.currency?.Symbol || "₦"}
+      {businessCurrency(userData.business).Symbol}
       {formatNumberShort(total)}
     </p>
   );
@@ -863,7 +863,7 @@ const TodaySRevenueTotal = ({ tenantData, userData }) => {
 
   return (
     <p className="text-2xl font-bold mt-1">
-      {userData.business.currency?.currency?.Symbol || "₦"}
+      {businessCurrency(userData.business).Symbol}
       {formatNumberShort(total)}
     </p>
   );
@@ -877,7 +877,7 @@ const ExpenseTotal = ({ tenantData, userData }) => {
 
   return (
     <p className="text-2xl font-bold mt-1">
-      {userData.business.currency?.currency?.Symbol || "₦"}
+      {businessCurrency(userData.business).Symbol}
       {formatNumberShort(total)}
     </p>
   );
@@ -900,6 +900,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { businessCurrency } from "@/lib/currency";
 
 // byPriceList (GET /Report?v=2): this month's [{ priceList, total }] from the server; without it,
 // the latest invoices are grouped here as before

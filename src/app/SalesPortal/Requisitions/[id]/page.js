@@ -16,6 +16,7 @@ import { totalInWords, EXPRESS_PRIVATE_URL } from "../../../../../Functions/Func
 import AppShell from "../../_ui/AppShell";
 import { Alert, BottomBar, Button, Card, CardTitle, ConfirmSheet, Empty, Field, Input, Sheet, StatusBadge, When } from "../../_ui/ui";
 import { currencyOf, money2 } from "../../_ui/format";
+import { businessCurrency } from "@/lib/currency";
 
 export default function RequisitionPage({ Business, bill, products = [], user }) {
   const router = useRouter();
@@ -182,7 +183,7 @@ export default function RequisitionPage({ Business, bill, products = [], user })
           <span className="font-semibold">Total</span>
           <span className="text-xl font-bold tabular-nums">{money2(bill.grandTotal, currency)}</span>
         </div>
-        <p className="px-4 py-3 text-sm italic text-sp-muted">{totalInWords(bill.grandTotal, Business.currency?.currency)}</p>
+        <p className="px-4 py-3 text-sm italic text-sp-muted">{totalInWords(bill.grandTotal, businessCurrency(Business))}</p>
       </Card>
 
       {(Business.invoicePolicy || bill.RaiseBy) && (

@@ -13,7 +13,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const amountText = (n, symbol) => `${symbol}${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const naira = (n) => amountText(n, "₦"); // Paystack's own charges are always naira
 
 export const billPaymentsKey = (billId) => (billId ? `/api/Bill/${billId}/payments` : null);
 export const billPaymentsFetcher = async (url) => {
@@ -30,7 +31,8 @@ const STATUS = {
   Reversed: { label: "Reversed", className: "bg-orange-100 text-orange-800 border-orange-200" },
 };
 
-export default function InvoicePayments({ billId }) {
+export default function InvoicePayments({ billId, currency = "₦" }) {
+  const money = (n) => amountText(n, currency);
   const { auth } = useParams();
   const { data, error, isValidating, mutate } = useSWR(billPaymentsKey(billId), billPaymentsFetcher, { revalidateOnFocus: true });
 
@@ -49,14 +51,14 @@ export default function InvoicePayments({ billId }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Figure label="Invoice total" value={naira(data.total)} />
-          <Figure label="Paid (posted)" value={naira(data.paid)} />
-          <Figure label="Awaiting confirmation" value={naira(data.pending)} muted={!data.pending} />
-          <Figure label="Balance" value={naira(data.balance)} strong />
+          <Figure label="Invoice total" value={money(data.total)} />
+          <Figure label="Paid (posted)" value={money(data.paid)} />
+          <Figure label="Awaiting confirmation" value={money(data.pending)} muted={!data.pending} />
+          <Figure label="Balance" value={money(data.balance)} strong />
         </dl>
         {data.pending > 0 && (
           <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900">
-            {naira(data.pending)} has been received and is waiting for an accountant to confirm it. {data.dueNow > 0 ? `${naira(data.dueNow)} is still to be paid.` : "Nothing else is due."}
+            {money(data.pending)} has been received and is waiting for an accountant to confirm it. {data.dueNow > 0 ? `${money(data.dueNow)} is still to be paid.` : "Nothing else is due."}
           </p>
         )}
         {data.payments.length === 0 ? (
@@ -74,7 +76,7 @@ export default function InvoicePayments({ billId }) {
                   {p.online?.paystackFee > 0 && <span className="text-xs text-muted-foreground">Paystack kept {naira(p.online.paystackFee)}</span>}
                   <span className="ml-auto flex items-center gap-2">
                     <Badge variant="outline" className={st.className}>{p.reversal ? "Reversal" : st.label}</Badge>
-                    <span className={`font-semibold tabular-nums ${p.amount < 0 ? "text-orange-700" : ""}`}>{naira(p.amount)}</span>
+                    <span className={`font-semibold tabular-nums ${p.amount < 0 ? "text-orange-700" : ""}`}>{money(p.amount)}</span>
                   </span>
                 </li>
               );

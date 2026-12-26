@@ -51,6 +51,7 @@ import {
   AlertTriangle,
   Loader2,
 } from "lucide-react";
+import { businessCurrency } from "@/lib/currency";
 
 export default function TransferPage({
   user,
@@ -84,7 +85,7 @@ export default function TransferPage({
   const busy = lines.busy;
 
   const statusLower = (Singlebill?.status || "").toLowerCase();
-  const currencySymbol = Business?.currency?.currency?.Symbol || "";
+  const currencySymbol = businessCurrency(Business).Symbol;
 
   const statusVariant = (status) => {
     const s = (status || "").toLowerCase();
@@ -413,7 +414,7 @@ export default function TransferPage({
 
       doc.setFontSize(10).setFont("helvetica", "normal");
       doc.text(
-        `${totalInWords(pdfBill.grandTotal, business.currency?.currency)}`,
+        `${totalInWords(pdfBill.grandTotal, businessCurrency(business))}`,
         margin,
         currentY
       );
@@ -471,7 +472,7 @@ export default function TransferPage({
         Business={Business}
         Singlebill={Singlebill}
         products={productList}
-        totalWords={totalInWords(Singlebill.grandTotal, Business.currency?.currency)}
+        totalWords={totalInWords(Singlebill.grandTotal, businessCurrency(Business))}
         savingLines={lines.savingLines}
         adding={lines.adding}
         busy={busy}
@@ -1026,7 +1027,7 @@ export default function TransferPage({
                 <p className="italic text-sm sm:text-base text-primary">
                   {totalInWords(
                     Singlebill.grandTotal,
-                    Business.currency?.currency
+                    businessCurrency(Business)
                   )}
                 </p>
               </CardContent>

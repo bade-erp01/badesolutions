@@ -61,6 +61,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { safeUrl } from "@/lib/security/safeUrl";
+import { businessCurrency } from "@/lib/currency";
 
 // ──────────────────────────────────────────────
 // PDF helpers
@@ -106,6 +107,7 @@ export default function DraftPurchasePage({
   const [cust] = useState(customer);
   const [productList] = useState(products);
   const [updatingLineId, setUpdatingLineId] = useState(null);
+  const currency = businessCurrency(Business);
   const isPhone = useIsPhone(); // phones get the Sales Portal's design (PurchasePhone.js)
 
   // line changes and product adds save in the background, a spinner on the line (src/lib/useLineSaver.js);
@@ -416,7 +418,7 @@ export default function DraftPurchasePage({
         <>
           This removes every product on <b>{Singlebill.billReferenceNo}</b> from the warehouse, reduces the vendor&apos;s balance by{" "}
           <b>
-            {Business.currency?.currency?.Symbol || ""}
+            {currency.Symbol}
             {money(Singlebill.grandTotal)}
           </b>{" "}
           and reverses the purchase journal.
@@ -576,7 +578,7 @@ export default function DraftPurchasePage({
       const pageHeight = doc.internal.pageSize.getHeight();
       const margin = 14;
       const contentWidth = pageWidth - margin * 2;
-      const cur = pdfCurrency(business.currency?.currency);
+      const cur = pdfCurrency(businessCurrency(business));
       const vendor = cust || (typeof bill.Vendor === "object" ? bill.Vendor : {}) || {};
       const statusKey = String(bill.status || "").toLowerCase();
       const stamp = STATUS_STAMP[statusKey];
@@ -778,7 +780,7 @@ export default function DraftPurchasePage({
       doc.text("AMOUNT IN WORDS", margin, y + 4);
       doc.setFont("helvetica", "italic").setFontSize(9).setTextColor(...PDF_INK);
       const words = doc.splitTextToSize(
-        String(totalInWords(bill.grandTotal, business.currency?.currency) || ""),
+        String(totalInWords(bill.grandTotal, businessCurrency(business)) || ""),
         contentWidth - 90
       );
       doc.text(words, margin, y + 9.5);
@@ -914,7 +916,7 @@ export default function DraftPurchasePage({
         Whouse={Whouse}
         Singlebill={Singlebill}
         products={productList}
-        totalWords={totalInWords(shownTotal, Business.currency?.currency)}
+        totalWords={totalInWords(shownTotal, currency)}
         shownSubTotal={shownSubTotal}
         shownVat={shownVat}
         shownTotal={shownTotal}
@@ -1190,7 +1192,7 @@ export default function DraftPurchasePage({
                     <TableHead className="text-center whitespace-nowrap">Expiry</TableHead>
                     <TableHead className="text-center">Price</TableHead>
                     <TableHead className="text-right whitespace-nowrap">
-                      Total ({Business.currency?.currency?.Symbol})
+                      Total ({currency.Symbol})
                     </TableHead>
                     {user.raiseInvoice && isDraft && (
                       <TableHead className="w-10" />
@@ -1337,7 +1339,7 @@ export default function DraftPurchasePage({
                             <Loader2 className="h-4 w-4 animate-spin ml-auto text-muted-foreground" />
                           ) : (
                             <>
-                              {Business.currency?.currency?.Symbol}
+                              {currency.Symbol}
                               {Number(line.total || 0).toFixed(2)}
                             </>
                           )}
@@ -1442,7 +1444,7 @@ export default function DraftPurchasePage({
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Subtotal</span>
                   <strong>
-                    {Business.currency?.currency?.Symbol}
+                    {currency.Symbol}
                     {shownSubTotal.toFixed(2)}
                   </strong>
                 </div>
@@ -1465,7 +1467,7 @@ export default function DraftPurchasePage({
                     />
                   ) : (
                     <strong>
-                      {Business.currency?.currency?.Symbol}
+                      {currency.Symbol}
                       {Number(Singlebill.discount || 0).toFixed(2)}
                     </strong>
                   )}
@@ -1495,13 +1497,13 @@ export default function DraftPurchasePage({
                         }}
                       />
                       <span className="tabular-nums text-muted-foreground">
-                        {Business.currency?.currency?.Symbol}
+                        {currency.Symbol}
                         {shownVat.toFixed(2)}
                       </span>
                     </div>
                   ) : (
                     <strong>
-                      {Business.currency?.currency?.Symbol}
+                      {currency.Symbol}
                       {shownVat.toFixed(2)}
                     </strong>
                   )}
@@ -1525,7 +1527,7 @@ export default function DraftPurchasePage({
                     />
                   ) : (
                     <strong>
-                      {Business.currency?.currency?.Symbol}
+                      {currency.Symbol}
                       {Number(Singlebill.shippingFee || 0).toFixed(2)}
                     </strong>
                   )}
@@ -1552,7 +1554,7 @@ export default function DraftPurchasePage({
                 <div className="flex justify-between text-base font-bold pt-1">
                   <span>Grand Total</span>
                   <span>
-                    {Business.currency?.currency?.Symbol}
+                    {currency.Symbol}
                     {shownTotal.toFixed(2)}
                   </span>
                 </div>
@@ -1565,7 +1567,7 @@ export default function DraftPurchasePage({
               </CardHeader>
               <CardContent>
                 <p className="italic text-sm sm:text-base text-primary">
-                  {totalInWords(shownTotal, Business.currency?.currency)}
+                  {totalInWords(shownTotal, currency)}
                 </p>
               </CardContent>
             </Card>

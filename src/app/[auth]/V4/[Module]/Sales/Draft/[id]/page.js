@@ -34,6 +34,7 @@ import {
 import { ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
 import useIsPhone from "@/lib/useIsPhone";
 import DraftPhone from "./DraftPhone";
+import { businessCurrency } from "@/lib/currency";
 
 export default function DraftInvoicePage({ Business, bill, products, user }) {
   const router = useRouter();
@@ -491,7 +492,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
         isCancelled={isCancelled}
         isOlderThan24Hours={isOlderThan24Hours}
         priceListName={pricelistSetter(Singlebill.priceList, Business)}
-        totalWords={totalInWords(Singlebill.grandTotal ? Singlebill.grandTotal : 0, userInfo.business.currency?.currency)}
+        totalWords={totalInWords(Singlebill.grandTotal ? Singlebill.grandTotal : 0, businessCurrency(userInfo.business))}
         kindLabel={kindLabel}
         getInventoryValue={getInventoryValue}
         onAddProduct={handleProductSelection}
@@ -717,7 +718,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                   "Price",
                   "Promo",
                   "VAT",
-                  `Total (${userInfo.business.currency?.currency?.Symbol || "₦"})`,
+                  `Total (${businessCurrency(userInfo.business).Symbol})`,
                   " ",
                 ].map((th, i) => (
                   <th
@@ -848,7 +849,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     )}
                   </td>
                   <td className="px-4 py-2 text-center text-xs">
-                    {userInfo.business.currency?.currency?.Symbol || "₦"}
+                    {businessCurrency(userInfo.business).Symbol}
                     {billItem.promotionData || 0}
                   </td>
                   <td className="px-4 py-2 text-center text-xs">
@@ -864,7 +865,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                       </span>
                     ) : (
                       <>
-                        {userInfo.business.currency?.currency?.Symbol || "₦"}
+                        {businessCurrency(userInfo.business).Symbol}
                         {billItem.total?.toFixed(2)}
                       </>
                     )}
@@ -1031,7 +1032,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     />
                   ) : (
                     <p className="font-medium">
-                      {userInfo.business.currency?.currency?.Symbol || "₦"}
+                      {businessCurrency(userInfo.business).Symbol}
                       {billItem.priceListPrice}
                     </p>
                   )}
@@ -1045,7 +1046,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                     </p>
                   ) : (
                     <p className="font-bold">
-                      {userInfo.business.currency?.currency?.Symbol || "₦"}
+                      {businessCurrency(userInfo.business).Symbol}
                       {billItem.total?.toFixed(2)}
                     </p>
                   )}
@@ -1136,7 +1137,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Subtotal:</span>
                 <strong>
-                  {userInfo.business.currency?.currency?.Symbol || "₦"}
+                  {businessCurrency(userInfo.business).Symbol}
                   {(
                     (Singlebill?.subTotal ?? 0) - (Singlebill?.taxRate ?? 0)
                   ).toFixed(2)}
@@ -1164,7 +1165,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
                   />
                 ) : (
                   <strong>
-                    {userInfo.business.currency?.currency?.Symbol || "₦"}
+                    {businessCurrency(userInfo.business).Symbol}
                     {Singlebill.discount ? Singlebill.discount.toFixed(2) : 0}
                   </strong>
                 )}
@@ -1173,7 +1174,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Tax Rate:</span>
                 <strong>
-                  {userInfo.business.currency?.currency?.Symbol || "₦"}
+                  {businessCurrency(userInfo.business).Symbol}
                   {Singlebill.taxRate ? Singlebill.taxRate.toFixed(2) : "0.00"}
                 </strong>
               </div>
@@ -1181,7 +1182,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Shipping Fee:</span>
                 <strong>
-                  {userInfo.business.currency?.currency?.Symbol || "₦"}
+                  {businessCurrency(userInfo.business).Symbol}
                   {Singlebill.shippingFee?.toFixed(2)}
                 </strong>
               </div>
@@ -1189,7 +1190,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
               <div className="flex justify-between text-base font-bold mt-4 border-t border-border pt-3">
                 <span>GRAND TOTAL:</span>
                 <span>
-                  {userInfo.business.currency?.currency?.Symbol || "₦"}
+                  {businessCurrency(userInfo.business).Symbol}
                   {Singlebill.grandTotal
                     ? Singlebill.grandTotal?.toFixed(2)
                     : 0}
@@ -1205,7 +1206,7 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
             <p className="italic text-base text-orange-600 dark:text-orange-400">
               {totalInWords(
                 Singlebill.grandTotal ? Singlebill.grandTotal : 0,
-                userInfo.business.currency?.currency,
+                businessCurrency(userInfo.business),
               )}
             </p>
           </div>

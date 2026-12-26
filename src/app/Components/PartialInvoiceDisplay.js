@@ -7,6 +7,7 @@ import {totalInWords} from "../../../Functions/Functions";
 import moment from "moment";
 import {plsWait} from "../../../Functions/Mics"
 import { escapeHtml } from "@/lib/security/escapeHtml";
+import { businessCurrency } from "@/lib/currency";
 
 
 // data: an invoice memo (the bill as it was just before a return).
@@ -25,7 +26,7 @@ export default function PartialInvoiceDisplay({ data, business, entry, original 
   const label = original
     ? "View original invoice (before returns)"
     : entry?.no
-      ? `Return R${entry.no}${entry.date ? ` · ${moment(entry.date).format("YYYY-MM-DD")}` : ""} · ${business?.currency?.currency?.Symbol || ""}${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} credited`
+      ? `Return R${entry.no}${entry.date ? ` · ${moment(entry.date).format("YYYY-MM-DD")}` : ""} · ${businessCurrency(business).Symbol}${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} credited`
       : "View returned SKU details";
   const rtc = (ord) => (original ? "" : ord.RCRT);
   const rtp = (ord) => (original ? "" : ord.RPCS);
@@ -193,7 +194,7 @@ export default function PartialInvoiceDisplay({ data, business, entry, original 
         // ✍️ Signatures
         doc.setFontSize(7);
         doc.text(
-          `${totalInWords(totalValue, business.currency?.currency)}`,
+          `${totalInWords(totalValue, businessCurrency(business))}`,
           margin,
           currentY
         );
@@ -293,7 +294,7 @@ export default function PartialInvoiceDisplay({ data, business, entry, original 
         </table>
         <p style="margin-top: 10px; text-align: right; font-size: 13px; font-weight: 600;">
           ${escapeHtml(original ? "Invoice total" : entry ? "Credited to the customer" : "Total")}:
-          ${escapeHtml(business?.currency?.currency?.Symbol || "")}${escapeHtml(totalValue.toFixed(2))}
+          ${escapeHtml(businessCurrency(business).Symbol)}${escapeHtml(totalValue.toFixed(2))}
         </p>
         <div style="margin-top: 12px; text-align: right; display: flex; justify-content: flex-end; gap: 8px;">
           <button id="downloadAgingExcel" style="

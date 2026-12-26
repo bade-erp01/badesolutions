@@ -1,4 +1,5 @@
 // Plain helpers shared by the Sales Portal pages (usable on the server and in the browser).
+import { businessCurrency } from "@/lib/currency";
 
 export function money(n, symbol = "") {
   return `${symbol}${(Number(n) || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
@@ -32,7 +33,7 @@ export function when(iso) {
 }
 
 export function currencyOf(business) {
-  return business?.currency?.currency?.Symbol || "";
+  return businessCurrency(business).Symbol;
 }
 
 export function initials(name = "") {

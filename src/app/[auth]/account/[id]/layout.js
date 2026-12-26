@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import CreateBusinessTenant from "@/app/Components/AddTenant"
+import { businessCurrency } from "@/lib/currency";
 
 export async function generateMetadata() {
   const userData = await fetchUser();
@@ -162,17 +163,19 @@ export default async function SetUpLayout({ children, params }) {
 
             <div className="flex items-center gap-3 bg-white shadow-md p-4 rounded-md">
               <div className="shrink-0 w-10 h-10 overflow-hidden rounded-full border border-gray-300">
-                <Image
-                  height={40}
-                  width={40}
-                  src={business.currency?.currency.Flag}
-                  alt={`${business.currency?.currency.CountryName} Flag`}
-                  className="w-full h-full object-cover"
-                />
+                {businessCurrency(business).Flag && (
+                  <Image
+                    height={40}
+                    width={40}
+                    src={businessCurrency(business).Flag}
+                    alt={`${businessCurrency(business).CountryName} Flag`}
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </div>
 
               <span className="min-w-0 truncate text-lg font-semibold text-gray-800">
-                {business.currency?.currency.CountryName}
+                {businessCurrency(business).CountryName}
               </span>
 
             </div>

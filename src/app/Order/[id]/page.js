@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label";
 
 // Delivery Modal
 import DeliveryModal from "@/app/Components/Delivery";
+import { businessCurrency } from "@/lib/currency";
 
 // Helper to load image as data URL
 async function loadImageAsDataURL(url) {
@@ -418,7 +419,7 @@ export default function InvoicePage({ invoice }) {
       // Amount in words + signatures
       doc.setFontSize(7);
       doc.text(
-        `${totalInWords(bill.grandTotal, biz.currency?.currency)}`,
+        `${totalInWords(bill.grandTotal, businessCurrency(biz))}`,
         margin,
         currentY,
       );

@@ -38,6 +38,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { businessCurrency } from "@/lib/currency";
 
 export default function BusinessDatas({ data, userInfo, baseUrl }) {
   const navigation = useRouter();
@@ -398,7 +399,7 @@ export default function BusinessDatas({ data, userInfo, baseUrl }) {
           <div className="space-y-2">
             <Label htmlFor="currency">Country & Currency</Label>
             <Select
-              value={formData.currency?.currency?.CountryName || ""}
+              value={businessCurrency(formData).CountryName}
               onValueChange={(value) => {
                 const selected = currencies.find(
                   (c) => c.CountryName === value
