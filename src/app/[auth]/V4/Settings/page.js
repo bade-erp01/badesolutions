@@ -1114,7 +1114,7 @@ function UsersPermissionsPage({ users }) {
 
   const handleAddUser = async (e) => {
     e.preventDefault();
-    if (!newUser.firstName.trim() || !newUser.Email.trim()) return;
+    if (!newUser.firstName.trim() || !newUser.Email.trim() || !newUser.telephone.trim() || !newUser.DOB) return;
 
     setIsSubmitting(true);
     try {
@@ -1373,7 +1373,7 @@ function UsersPermissionsPage({ users }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label htmlFor="firstName" className={labelCls}>
-                    First Name
+                    First Name <span className="text-destructive" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="firstName"
@@ -1388,7 +1388,7 @@ function UsersPermissionsPage({ users }) {
                 </div>
                 <div className="space-y-2">
                   <label htmlFor="lastName" className={labelCls}>
-                    Last Name
+                    Last Name <span className="text-destructive" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="lastName"
@@ -1405,7 +1405,7 @@ function UsersPermissionsPage({ users }) {
 
               <div className="space-y-2">
                 <label htmlFor="email" className={labelCls}>
-                  Email Address
+                  Email Address <span className="text-destructive" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="email"
@@ -1424,11 +1424,12 @@ function UsersPermissionsPage({ users }) {
 
               <div className="space-y-2">
                 <label htmlFor="telephone" className={labelCls}>
-                  Telephone
+                  Telephone <span className="text-destructive" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="telephone"
                   type="tel"
+                  required
                   value={newUser.telephone}
                   onChange={(e) =>
                     setNewUser({ ...newUser, telephone: e.target.value })
@@ -1440,11 +1441,12 @@ function UsersPermissionsPage({ users }) {
 
               <div className="space-y-2">
                 <label htmlFor="dob" className={labelCls}>
-                  Date of Birth
+                  Date of Birth <span className="text-destructive" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="dob"
                   type="date"
+                  required
                   value={newUser.DOB}
                   onChange={(e) =>
                     setNewUser({ ...newUser, DOB: e.target.value })
