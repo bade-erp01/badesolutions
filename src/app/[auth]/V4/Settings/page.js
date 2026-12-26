@@ -85,8 +85,10 @@ export default function SettingsPage({
   useEffect(() => {
     if (tabParam && ["general", "users", "notifications", "delivery", "couriers", "cancellations", "returns", "loyalty", "pricelists", "email", "nrs", "birthdays", "payments", "store", "departments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
   }, [tabParam]);
-  const [users] = useState(
-    userList?.data?.filter((user) => user.isDev !== true) || [],
+  // from the props, not kept in state: router.refresh() after adding someone brings a new list
+  const users = useMemo(
+    () => userList?.data?.filter((user) => user.isDev !== true) || [],
+    [userList],
   );
 
   // add-on settings only for businesses that have them (backend lib/addons.js settingsFeatures;
@@ -1044,7 +1046,7 @@ function AuditLogsPanel({ logs = [] }) {
    USERS & PERMISSIONS
    ======================================================================== */
 function UsersPermissionsPage({ users }) {
-  const [usersList] = useState(users || []);
+  const usersList = users;
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);

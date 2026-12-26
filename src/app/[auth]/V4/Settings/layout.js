@@ -8,19 +8,15 @@ export default async function layout({ children }) {
   const businessInfo = userData.business;
   const baseUrl = process.env.EXPRESS_PRIVATE_URL;
 
-  // Heavy caching – 1 hour (change number as needed)
-  const cacheOptions = {
-    next: {
-      revalidate: 600, // 3600 = 1 hour | 7200 = 2 hours | 86400 = 24 hours
-      tags: ["settings-data"],
-    },
-  };
+  // Staff and stores are read fresh every time: kept here for 10 minutes, a new member of staff
+  // didn't show on Users & permissions. The backend keeps its own copy and drops it on every
+  // change, so this stays quick. The customer list (long, only used to pick one) is kept 10 minutes.
+  const cacheOptions = { next: { revalidate: 600, tags: ["settings-data"] } };
 
-  // Fetch Users, Customers and Stores in parallel with heavy caching
   const [usersRes, customersRes, storeRes] = await Promise.all([
-    serverApi("/api/Users", cacheOptions),
+    serverApi("/api/Users"),
     serverApi("/api/crm", cacheOptions),
-    serverApi("/api/Stores", cacheOptions),
+    serverApi("/api/Stores"),
   ]);
 
   const [userList, customerList, storeList] = [
