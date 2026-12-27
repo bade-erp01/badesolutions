@@ -46,6 +46,18 @@ function Agrees({ totals }) {
   );
 }
 
+/** Customers in credit are shown apart from Accounts Receivable, or why they aren't. */
+function AdvancesNote({ advances }) {
+  if (advances && !advances.amount) return null;
+  return (
+    <p className="text-xs text-muted-foreground">
+      {advances
+        ? `${naira(advances.amount)} the business owes to ${advances.customers} customer${advances.customers === 1 ? "" : "s"} in credit is shown as Customer advances, not taken off Accounts Receivable.`
+        : "Accounts Receivable is after customers in credit: how much they were owed on this date wasn't saved."}
+    </p>
+  );
+}
+
 function Tabs({ value, onChange, options, label }) {
   return (
     <nav className="inline-flex rounded-lg border p-1 text-xs" aria-label={label}>
@@ -153,6 +165,7 @@ function ByMonth() {
           {data.crossesYear && (
             <p className="text-xs text-muted-foreground">This period runs over a year end: revenue and expenses add up from its first month, across both years.</p>
           )}
+          <AdvancesNote advances={data.customerAdvances?.closing} />
           {changed.map((m) => (
             <details key={m.month} className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
               <summary className="cursor-pointer">
@@ -326,6 +339,7 @@ function AsAt() {
       {data && (
         <>
           <p className="text-xs text-muted-foreground">Revenue and expenses are from {moment(data.yearFrom).format("D MMMM YYYY")}; the other accounts are balances on the day.</p>
+          <AdvancesNote advances={data.customerAdvances} />
           <Card className="overflow-hidden rounded-xl">
             <CardContent className="overflow-x-auto p-0">
               <table className="w-full text-sm">

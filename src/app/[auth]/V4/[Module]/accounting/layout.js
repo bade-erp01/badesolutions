@@ -1,4 +1,5 @@
 import React from 'react'
+import PageGuide from "@/app/Components/Accounting/PageGuide";
 
 export const metadata = {
   title: "Business Automated Dynamic Enterprise [B.A.D.E]",
@@ -43,6 +44,7 @@ export const metadata = {
 export default function layout({children}) {
   return (
     <div>
+        <PageGuide />
         {children}
     </div>
   )

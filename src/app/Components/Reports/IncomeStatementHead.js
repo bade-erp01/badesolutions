@@ -29,9 +29,17 @@ export function incomeStatementHelp({ totals = {}, meta = {}, currency = "₦", 
 
   return {
     sales: {
-      what: "Everything invoiced in the month, before returns and without VAT.",
+      what: "Everything invoiced in the month at the full price, before promos, discounts and returns, and without VAT. Invoices posted before promos and discounts had their own lines count at the price charged.",
       how: "Sales posted to the sales accounts, less the VAT charged on them.",
       sum: t.grossSales !== undefined ? `${m(t.grossSales)} − ${m(t.vatOnSales)} VAT` : null,
+    },
+    promotions: {
+      what: "Price-list promos and online-store promotions given on the month's invoices.",
+      how: "Posted to Sales Promotions, less the share on goods returned.",
+    },
+    discounts: {
+      what: "Discounts given on the month's invoices.",
+      how: "Posted to Sales Discounts, less the share on goods returned.",
     },
     returns: {
       what: "The value of goods customers brought back in the month.",
@@ -43,8 +51,8 @@ export function incomeStatementHelp({ totals = {}, meta = {}, currency = "₦", 
     },
     revenue: {
       what: "What the business earned from sales in the month.",
-      how: `Sales (excluding VAT) − returns${deferred > 0 ? " − orders not yet delivered" : ""}.`,
-      sum: `${m(salesExVat)} − ${m(t.salesReturns)}${deferred > 0 ? ` − ${m(deferred)}` : ""}`,
+      how: `Sales (excluding VAT)${n(t.salesPromotions) ? " − promotions" : ""}${n(t.salesDiscounts) ? " − discounts" : ""} − returns${deferred > 0 ? " − orders not yet delivered" : ""}.`,
+      sum: `${m(salesExVat)}${n(t.salesPromotions) ? ` − ${m(t.salesPromotions)}` : ""}${n(t.salesDiscounts) ? ` − ${m(t.salesDiscounts)}` : ""} − ${m(t.salesReturns)}${deferred > 0 ? ` − ${m(deferred)}` : ""}`,
     },
     cogs: {
       what: "What the goods you sold in the month cost you. Click the amount to see how it is made up.",

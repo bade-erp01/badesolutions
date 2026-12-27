@@ -172,6 +172,8 @@ export async function downloadIncomeStatement({
   const pbt = t.profitBeforeTax !== undefined ? t.profitBeforeTax : (Number(t.netIncome) || 0) + (Number(t.taxes) || 0);
   const lines = [
     line("Sales (excluding VAT)", salesExVat),
+    ...(Number(t.salesPromotions) ? [line("Less: Sales promotions", t.salesPromotions, { indent: true })] : []),
+    ...(Number(t.salesDiscounts) ? [line("Less: Sales discounts", t.salesDiscounts, { indent: true })] : []),
     line("Less: Returns and allowances", t.salesReturns, { indent: true }),
     ...(Number(t.revenueDeferred) > 0 ? [line("Less: Orders not yet delivered (deferred)", t.revenueDeferred, { indent: true })] : []),
     line("Revenue", t.revenue, { subtotal: true }),

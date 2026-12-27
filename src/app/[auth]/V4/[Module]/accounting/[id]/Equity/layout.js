@@ -51,11 +51,14 @@ export const metadata = {
   facicon: "/favicon",
 };
 
-export default async function paymentlayout({ children, params }) {
-  const moduleList = await params;
+const money = (n) => Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export default async function paymentlayout() {
   const userData = await fetchUser();
   const baseUrl = process.env.EXPRESS_PRIVATE_URL;
-  const res = await serverApi(`/api/Equity`);
+  const [res, changesRes] = await Promise.all([serverApi(`/api/Equity`), serverApi(`/api/Equity/changes`)]);
+  // the statement of changes in equity, from the ledger (null: it couldn't be read)
+  const changes = changesRes.ok ? changesRes.data : null;
 
   const data = res.data || {}
 
@@ -66,11 +69,6 @@ export default async function paymentlayout({ children, params }) {
     return notFound()
   }
 
-  const ownersCapital = Number(DecryptedData.Eqt.ownersCapital.$numberDecimal); 
-  const retainedEarnings = Number(DecryptedData.Eqt.retainedEarnings.$numberDecimal); 
-  const drawings = Number(DecryptedData.Eqt.drawings.$numberDecimal); const totalEquity = ownersCapital + retainedEarnings - drawings;
-  const formattedEquity = totalEquity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2, });
-
   return (
     <div className="flex flex-col">
         {/* Sidebar (collapsible on mobile) */}
@@ -78,39 +76,16 @@ export default async function paymentlayout({ children, params }) {
           <BackButton />
           <hr />
           <nav className="space-y-4">
-            <span className="group flex items-center gap-4 p-3 rounded-md hover:bg-gray-700 transition text-xs w-full">
-              Owners Capital:{" "}
-              {ownersCapital.toLocaleString(
-                undefined,
-                {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }
-              )}
-            </span>
-             <span className="group flex items-center gap-4 p-3 rounded-md hover:bg-gray-700 transition text-xs w-full">
-              Drawings:{" "}
-              {drawings.toLocaleString(
-                undefined,
-                {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }
-              )}
-            </span>
-            
-            <span className="group flex items-center gap-4 p-3 rounded-md hover:bg-gray-700 transition text-xs w-full">
-              Retained Earnings:{" "} {retainedEarnings.toLocaleString(
-                undefined,
-                {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                }
-              )}
-            </span>
-            <span className="group flex items-center gap-4 p-3 rounded-md hover:bg-gray-700 transition text-sm w-full">
-              {moduleList.id}:{" "} {formattedEquity}
-            </span>
+            {(changes?.lines || []).filter((l) => l.closing).map((l) => (
+              <span key={l.name} className="flex items-center justify-between gap-4 px-3 py-2 text-xs w-full">
+                {l.name} <span className="tabular-nums">{money(l.closing)}</span>
+              </span>
+            ))}
+            {changes && (
+              <span className="flex items-center justify-between gap-4 p-3 text-sm font-semibold w-full">
+                Total equity <span className="tabular-nums">{money(changes.totals.closing)}</span>
+              </span>
+            )}
 
             <hr />
             <EquityForm EXPRESS_PRIVATE_URL={baseUrl} user={userData.user}  Accounts={DecryptedData.account} VendorsList={DecryptedData.vendors}/>
@@ -118,7 +93,7 @@ export default async function paymentlayout({ children, params }) {
         </Notch>{" "}
         {/* Main Content Area */}
         <main className="flex-1 ">
-          <Page data={DecryptedData.Eqt} EXPRESS_PRIVATE_URL={baseUrl} userData={userData}/>
+          <Page data={DecryptedData.Eqt} changes={changes} EXPRESS_PRIVATE_URL={baseUrl} userData={userData}/>
         </main>
       </div>
   );

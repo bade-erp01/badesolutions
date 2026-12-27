@@ -469,6 +469,18 @@ export default function Page({ baseUrl, userData, data }) {
                     </TableCell>
                   </TableRow>
 
+                  {[
+                    ["Less: Sales promotions", totals.salesPromotions, help.promotions],
+                    ["Less: Sales discounts", totals.salesDiscounts, help.discounts],
+                  ].filter(([, value]) => Number(value)).map(([label, value, tip]) => (
+                    <TableRow key={label}>
+                      <TableCell className="pl-6 text-muted-foreground"><Head help={tip}>{label}</Head></TableCell>
+                      <TableCell className="text-right text-muted-foreground">
+                        <Amount value={value} currency={currency} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+
                   <TableRow>
                     <TableCell className="pl-6 text-muted-foreground"><Head help={help.returns}>Less: Returns and allowances</Head></TableCell>
                     <TableCell className="text-right text-muted-foreground">
