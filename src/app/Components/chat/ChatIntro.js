@@ -20,7 +20,9 @@ export default function ChatIntro() {
   const { data } = useSWR(UNREAD, null), { page } = useChatPlace(), path = usePathname(), router = useRouter();
   const go = useRef(null);
   useEffect(() => { go.current = () => openChat(null, router, page); });
-  const due = data?.introSeen === false && path !== page; // undefined: an older backend, so nothing
+  // not during a new business's short first-weeks view (read from the cache only: Components/onboarding)
+  const { data: onboarding } = useSWR("/api/onboarding", null);
+  const due = data?.introSeen === false && path !== page && !onboarding?.starter?.active; // undefined: an older backend, so nothing
   useEffect(() => {
     if (!due || shown) return undefined;
     let quiet = 0, d = null;

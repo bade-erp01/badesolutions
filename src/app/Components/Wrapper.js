@@ -42,6 +42,7 @@ import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import ThemeToggle from "@/components/theme-toggle.jsx";
 import GettingStarted from "@/app/Components/onboarding/GettingStarted";
+import { mayBeStarting, StarterToggle, useOnboarding } from "@/app/Components/onboarding/useOnboarding";
 import { useUser } from "@/components/UserProvider";
 import CookiesPolicyAlert from "@/app/Components/Cookies";
 import PrivacyIdleOverlay from "@/app/Components/PrivacyOverlay";
@@ -121,7 +122,13 @@ export default function Wrapper({ children }) {
     );
   }, [user?.user?.toogledTenants]);
 
-  const navApps = useMemo(() => {
+  // administrators of a new business: a short menu for the first weeks, with "Show everything"
+  const starting = mayBeStarting(user);
+  const { data: onboarding, failed } = useOnboarding(starting);
+  const waiting = starting && !onboarding && !failed; // no full menu for a moment before the short one
+  const starter = (starting && onboarding?.starter) || null;
+
+  const allApps = useMemo(() => {
     let apps;
     if (user?.business?.subscriptionplan?.trim() === "Basic") {
       apps = [
@@ -142,6 +149,7 @@ export default function Wrapper({ children }) {
       ? [...apps, { Name: "Sales Management", url: "Sales" }]
       : apps;
   }, [user?.business?.subscriptionplan, user?.user?.Apps]);
+  const navApps = waiting ? [] : starter?.active ? allApps.filter((a) => starter.apps.includes(String(a.url || "").toLowerCase())) : allApps;
 
   // Selected value must come from the toogledTenants array
   const selectedTenantId = useMemo(() => {
@@ -287,12 +295,14 @@ export default function Wrapper({ children }) {
               className="w-full justify-start cursor-pointer"
               onClick={() => router.push(base)}
             >
-              Business Overview
+              {starter?.active ? "Your next step" : "Business Overview"}
             </Button>
           )}
 
+          <StarterToggle starter={starter} className="mt-3" />
+
           {/* App Store: administrators on every plan (lib/appStoreAccess.js) */}
-          {canOpenAppStore(user?.user, user?.business) && (
+          {!waiting && !starter?.active && canOpenAppStore(user?.user, user?.business) && (
             <Button
               variant="ghost"
               className="w-full justify-start cursor-pointer"
@@ -408,9 +418,11 @@ export default function Wrapper({ children }) {
                         className="w-full justify-start cursor-pointer"
                         onClick={() => router.push(base)}
                       >
-                        Business Overview
+                        {starter?.active ? "Your next step" : "Business Overview"}
                       </Button>
                     )}
+
+                    <StarterToggle starter={starter} className="mt-3" />
                     
                   </nav>
 
@@ -550,6 +562,7 @@ export default function Wrapper({ children }) {
           onClose={() => setMobileMenuOpen(false)}
           user={user}
           apps={navApps}
+          starter={starter}
           tenants={activeTenants}
           selectedTenantId={selectedTenantId}
           onSwitchTenant={handleTenantSwitch}

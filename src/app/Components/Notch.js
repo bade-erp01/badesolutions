@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 
@@ -16,11 +16,15 @@ import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 
 import { useUser } from "@/components/UserProvider";
+import { mayBeStarting } from "@/app/Components/onboarding/useOnboarding";
 
 export default function Notch({ children }) {
   const [isOpen, setIsOpen] = useState(false);
 
   const { user } = useUser();
+  // a new business's first two weeks (Components/onboarding), known from the session at once
+  const starting = useRef(false);
+  useEffect(() => { starting.current = mayBeStarting(user); }, [user]);
   const router = useRouter(), { page } = useChatPlace();
   const chatSupport = () => openSupport(router, page).then(() => setIsOpen(false), toastError);
 
@@ -70,6 +74,12 @@ export default function Notch({ children }) {
    * ============================================================
    */
 
+  // ?bulk=<kind>: back from paying for a bulk upload, or the "Upload from Excel" step. BulkUpload.js is
+  // in this menu and opens itself on that address, but only once the menu is open
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has("bulk")) setIsOpen(true);
+  }, []);
+
   useEffect(() => {
     const hasSeenTour = localStorage.getItem("sidePan");
 
@@ -78,6 +88,8 @@ export default function Notch({ children }) {
     }
 
     const timer = setTimeout(() => {
+      // one pop-up at a time, and none of this in a new business's first two weeks: it waits for a later visit
+      if (starting.current || document.querySelector(".driver-popover, [role=dialog]")) return;
       startTour();
     }, 1500);
 

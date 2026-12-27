@@ -11,7 +11,10 @@ const SubscriptionReminder = ({ Business }) => {
     if (moment(Business?.subscriptionEndDate).isValid()) {
       const diffDays = moment(Business?.subscriptionEndDate).diff(moment(), 'days');
 
-      if (diffDays >= 0 && diffDays < 30) {
+      // a business in its first two weeks has just paid or started its trial: only a close end is news to it
+      const isNew = Date.now() - Date.parse(Business?.activationAt || "") < 14 * 86400000;
+
+      if (diffDays >= 0 && diffDays < 30 && !(isNew && diffDays > 7)) {
         setDaysLeft(diffDays);
 
         const logo = safeUrl(Business.companyLogo, "");
@@ -30,7 +33,7 @@ const SubscriptionReminder = ({ Business }) => {
         });
       }
     }
-  }, [Business?.subscriptionEndDate]);
+  }, [Business?.subscriptionEndDate, Business?.activationAt]);
 
   return null; // This component only triggers the toast
 };

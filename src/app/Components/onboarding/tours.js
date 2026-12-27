@@ -69,7 +69,7 @@ export const TOURS = {
     title: "Raise your first invoice",
     steps: [
       { el: t("crm-list"), title: "Start from the customer", text: "Open the customer and press Create Invoice: prices come from their price list." },
-      { title: "From draft to invoice", text: "Add the products, then send it for approval. Approving takes the stock out and adds it to what the customer owes. All invoices are under Sales." },
+      { title: "From draft to invoice", text: "Add the products, then approve it with your Operational Code (BADE emailed it to you when you set your password). Approving takes the stock out and adds it to what the customer owes. All invoices are under Sales." },
     ],
   },
   "record-payment": {
@@ -77,6 +77,21 @@ export const TOURS = {
     steps: [
       { el: t("accounting-ar"), title: "Customer payments", text: "Open Accounts Receivable to record what a customer paid, the bank it went to and the invoice it's for. It clears what they owe and updates the books." },
     ],
+  },
+  "take-payment": {
+    title: "Record your first payment",
+    steps: [
+      { el: t("crm-list"), title: "Start from the customer", text: "Open the customer who paid and press Register Down Payment: the amount and the bank or cash account it went to." },
+      { title: "Confirm it", text: "The payment opens as pending. Press Confirm Payment on it once the money is really in: it clears what the customer owes." },
+    ],
+  },
+  "add-subscription": {
+    title: "Set up your first subscription",
+    steps: [{ title: "New Subscription", text: "Press New Subscription: choose the customer, what they pay and how often. BADE bills them each time it is due." }],
+  },
+  "create-event": {
+    title: "Create your first event",
+    steps: [{ title: "New event", text: "Press New event: its name, date and place, then the tickets. Publish it and share its page." }],
   },
   "open-store": {
     title: "Open your online store",

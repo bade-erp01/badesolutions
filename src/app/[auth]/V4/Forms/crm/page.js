@@ -45,7 +45,11 @@ export default function NewCustomerForm({
   const [user] = useState(sanitizedUserData.user);
   const [salespersons] = useState(sanitizedSalespersons);
   
-  const [formData, setFormData] = useState({signUpVia:'sales-app'});
+  const [formData, setFormData] = useState({
+    signUpVia:'sales-app',
+    // only one person in the business: they are the sales person
+    ...(sanitizedSalespersons.length === 1 ? { salesPerson: sanitizedSalespersons[0]._id } : {}),
+  });
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [serverMsg, setServerMsg] = useState(null);

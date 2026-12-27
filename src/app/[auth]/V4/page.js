@@ -13,9 +13,14 @@ import "animate.css";
 import { Badge } from "@/components/ui/badge";
 
 import InvoiceRealtimeListener from "@/app/Components/InvoiceRealtimeListener";
+import StarterHome from "@/app/Components/onboarding/StarterHome";
+import { mayBeStarting, useOnboarding } from "@/app/Components/onboarding/useOnboarding";
 
 export default function Dashboard() {
   const { user } = useUser();
+  // administrators of a new business: the short first-weeks home (Components/onboarding/StarterHome.js)
+  const starting = mayBeStarting(user);
+  const { data: onboarding, failed } = useOnboarding(starting);
   const [weather, setWeather] = useState(null);
   const [locationName, setLocationName] = useState("");
   const [loadingWeather, setLoadingWeather] = useState(true);
@@ -183,6 +188,18 @@ export default function Dashboard() {
 
     return `${greetings[lang]?.[timeOfDay] || greetings.en[timeOfDay]}, ${name}.`;
   };
+
+  if (starting && !onboarding && !failed) {
+    return <div className="mx-auto h-72 w-full max-w-2xl animate-pulse rounded-2xl bg-muted" role="status" aria-label="Loading your home page" />;
+  }
+  if (starting && onboarding?.starter?.active) {
+    return (
+      <div className="space-y-6">
+        <SubscriptionReminder Business={user?.business} />
+        <StarterHome starter={onboarding.starter} name={user?.user?.firstName === "Admin" ? "" : user?.user?.firstName} business={user?.business?.companyName} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 sm:space-y-8 v5:max-md:space-y-4">

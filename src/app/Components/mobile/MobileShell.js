@@ -25,6 +25,7 @@ import { appHref, appMeta, inApp, tabApps } from "./apps";
 import { useErpBase } from "@/lib/useErpBase";
 import { erpVersion, switchHref } from "@/lib/erpPath";
 import { moreLinks } from "./moreLinks";
+import { StarterToggle } from "@/app/Components/onboarding/useOnboarding";
 import ChristmasHat from "@/app/Components/ChristmasHat";
 
 const toId = (v) => (v && typeof v === "object" ? String(v) : v != null ? String(v) : "");
@@ -159,7 +160,7 @@ export function MobileTabBar({ apps, onOpenMenu }) {
   );
 }
 
-export function MobileMenu({ open, onClose, user, apps, tenants, selectedTenantId, onSwitchTenant }) {
+export function MobileMenu({ open, onClose, user, apps, starter, tenants, selectedTenantId, onSwitchTenant }) {
   const router = useRouter();
   const pathname = usePathname() || "";
   const base = useErpBase();
@@ -221,7 +222,7 @@ export function MobileMenu({ open, onClose, user, apps, tenants, selectedTenantI
           <nav className="overflow-hidden rounded-2xl border" aria-label="All apps">
             <button type="button" onClick={() => go(base)} className={row}>
               <Home className="h-5 w-5 text-muted-foreground" />
-              <span className="flex-1">Business Overview</span>
+              <span className="flex-1">{starter?.active ? "Your next step" : "Business Overview"}</span>
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             </button>
             {apps.map((app) => {
@@ -243,6 +244,8 @@ export function MobileMenu({ open, onClose, user, apps, tenants, selectedTenantI
               </button>
             )}
           </nav>
+
+          <StarterToggle starter={starter} className="h-11 rounded-xl" onDone={onClose} />
 
           {tenants.length > 0 && (
             <div className="space-y-1.5">
@@ -268,7 +271,7 @@ export function MobileMenu({ open, onClose, user, apps, tenants, selectedTenantI
           </div>
 
           <div className="overflow-hidden rounded-2xl border">
-            {moreLinks(me, business).map(({ label, path, icon: Icon }) => (
+            {moreLinks(me, business).filter((l) => !starter?.active || l.path === "Settings").map(({ label, path, icon: Icon }) => (
               <button key={path} type="button" onClick={() => go(`${base}/${path}`)} className={row}>
                 <Icon className="h-5 w-5 text-muted-foreground" />
                 <span className="flex-1">{label}</span>

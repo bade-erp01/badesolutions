@@ -14,6 +14,7 @@ import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { runTour } from "./runTour";
+import { reloadOnboarding, useOnboarding } from "./useOnboarding";
 
 // `buttonOnly`: a second copy (the phone header) that only opens the list; the tours are started by the
 // one copy in the desktop header, which stays mounted on phones too
@@ -21,19 +22,15 @@ export default function GettingStarted({ base, isAdmin = false, isHome = false, 
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [data, setData] = useState(null); // { items, done, total, dismissed, shellSeen }
+  const { data } = useOnboarding(); // { items, done, total, dismissed, shellSeen, starter }
   const [open, setOpen] = useState(false);
   const [team, setTeam] = useState(null);
   const running = useRef(false);
   const shellStarted = useRef(false); // the screen tour starts by itself at most once per visit
 
-  const load = useCallback(async () => {
-    const r = await api.get("/api/onboarding");
-    if (r.ok) setData(r.data);
-    return r.ok ? r.data : null;
-  }, []);
+  const load = reloadOnboarding;
 
-  useEffect(() => { load(); }, [load, pathname]);
+  useEffect(() => { if (!buttonOnly) reloadOnboarding(); }, [pathname, buttonOnly]);
 
   const start = useCallback(async (id) => {
     if (running.current) return;
@@ -43,7 +40,7 @@ export default function GettingStarted({ base, isAdmin = false, isHome = false, 
     } finally {
       running.current = false;
     }
-  }, [load]);
+  }, []);
 
   // a "Show me" link: ?tour=<id> on the job's page
   const tourParam = params?.get("tour");
@@ -56,11 +53,17 @@ export default function GettingStarted({ base, isAdmin = false, isHome = false, 
     start(id);
   }, [tourParam, start, buttonOnly]);
 
-  // the first time on BADE (any device): the screen tour, once
+  // the first time on BADE (any device): the screen tour, once (after the short starter view, when
+  // the whole screen is there to show)
   useEffect(() => {
-    if (buttonOnly || !isHome || !data || data.shellSeen || tourParam || shellStarted.current) return undefined;
-    const timer = setTimeout(() => { shellStarted.current = true; start("shell"); }, 1500);
-    return () => clearTimeout(timer);
+    if (buttonOnly || !isHome || !data || data.starter?.active || data.shellSeen || tourParam || shellStarted.current) return undefined;
+    const timer = setInterval(() => {
+      if (document.querySelector(".driver-popover")) return; // one pop-up at a time (the chat announcement)
+      clearInterval(timer);
+      shellStarted.current = true;
+      start("shell");
+    }, 1500);
+    return () => clearInterval(timer);
   }, [isHome, data, tourParam, start, buttonOnly]);
 
   const showMe = (item) => {
@@ -80,7 +83,7 @@ export default function GettingStarted({ base, isAdmin = false, isHome = false, 
     setTeam(r.ok ? { people: r.data.people || [] } : { error: r.data?.error || "Couldn't load the team." });
   };
 
-  if (!data) return null;
+  if (!data || data.starter?.active) return null; // the starter home page has the list itself
   const allDone = data.total > 0 && data.done === data.total;
   const pct = data.total ? Math.round((data.done / data.total) * 100) : 0;
 

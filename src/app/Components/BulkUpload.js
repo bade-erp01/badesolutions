@@ -165,8 +165,8 @@ export default function BulkUpload({ kind = "products", className = "" }) {
             <DialogDescription>
               {batch?.free
                 ? <>{K.intro.replace("{max}", batch?.maxRows || 200)}, free for your first {K.many}. Every row is checked first. {K.note}</>
-                : <>{K.intro.replace("{max}", batch?.maxRows || (K.changes ? 500 : 200))}, for {naira(batch?.price || (K.changes ? 2000 : 1500))} per
-              upload{kind === "products" ? " (free while you have no products yet)" : ""}. Every row is checked before you pay. {K.note}</>}
+                : <>{K.intro.replace("{max}", batch?.maxRows || (K.changes ? 500 : 200))}, {kind === "products" ? "free while you have no products yet, then" : "for"} {naira(batch?.price || (K.changes ? 2000 : 1500))} per
+              upload. Every row is checked before you pay. {K.note}</>}
             </DialogDescription>
           </DialogHeader>
 
