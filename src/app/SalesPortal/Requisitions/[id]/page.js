@@ -14,6 +14,7 @@ import api from "@/lib/api";
 import { printQuotationPdf } from "@/lib/pdf/quotationPdf";
 import { totalInWords, EXPRESS_PRIVATE_URL } from "../../../../../Functions/Functions";
 import AppShell from "../../_ui/AppShell";
+import BillComments from "../../_ui/BillComments";
 import { Alert, BottomBar, Button, Card, CardTitle, ConfirmSheet, Empty, Field, Input, Sheet, StatusBadge, When } from "../../_ui/ui";
 import { currencyOf, money2 } from "../../_ui/format";
 import { businessCurrency } from "@/lib/currency";
@@ -202,6 +203,8 @@ export default function RequisitionPage({ Business, bill, products = [], user })
           )}
         </Card>
       )}
+
+      <BillComments billId={bill._id} />
 
       {!isDraft && (
         <p className={`text-center text-sm font-semibold ${isCancelled ? "text-sp-bad" : "text-sp-muted"}`}>

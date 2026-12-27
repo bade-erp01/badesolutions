@@ -24,8 +24,8 @@ const LEVEL_ICON = {
   error: <XCircle className="h-4 w-4 text-red-600" />,
 };
 
-// navigate={false} (Sales Portal): a click only marks the notification as read. Its link points
-// into the ERP, which a sales rep must not be sent to.
+// navigate={false} (Sales Portal): only links to portal pages open (a comment naming a rep). Others
+// point into the ERP, which a sales rep must not be sent to: the click only marks them as read.
 export default function NotificationBell({ navigate = true }) {
   const router = useRouter();
   // pages outside the realtime provider still get the list, just not live updates
@@ -79,7 +79,7 @@ export default function NotificationBell({ navigate = true }) {
       setUnseen((c) => Math.max(0, c - 1));
       markSeen(n._id);
     }
-    if (navigate && n.url) {
+    if (n.url && (navigate || n.url.startsWith("/SalesPortal/"))) {
       setOpen(false);
       router.push(n.url);
     }

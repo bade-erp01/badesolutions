@@ -1,5 +1,6 @@
 "use client";
 
+import BillComments from "@/app/Components/BillComments";
 import { useState, useEffect, useRef, Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
@@ -1226,6 +1227,11 @@ export default function DraftInvoicePage({ Business, bill, products, user }) {
             <h4 className="font-semibold text-foreground mb-2">Issued by</h4>
             <p className="text-sm font-medium">{Singlebill.RaiseBy}</p>
           </div>
+        </div>
+
+        {/* ========== COMMENTS: the team only (not printed) ========== */}
+        <div className="mt-10 print:hidden">
+          <BillComments billId={Singlebill._id} />
         </div>
 
         {/* ========== FOOTER ========== */}

@@ -33,6 +33,7 @@ import { askFor, closeWait, confirm, notice } from "@/lib/feedback";
 import useLineSaver from "@/lib/useLineSaver";
 import useIsPhone from "@/lib/useIsPhone";
 import PurchasePhone from "./PurchasePhone";
+import BillComments from "@/app/Components/BillComments";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -1607,6 +1608,9 @@ export default function DraftPurchasePage({
               <h4 className="font-semibold text-sm">{Singlebill.billReferenceNo}</h4>
             </div>
           </div>
+
+          {/* comments: the team only (not printed) */}
+          <BillComments billId={Singlebill._id} vendor />
 
           {/* Footer */}
           <div className="pt-6 border-t border-border text-center text-xs text-muted-foreground tracking-wide">

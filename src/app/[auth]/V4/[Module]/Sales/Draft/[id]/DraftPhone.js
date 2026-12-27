@@ -6,6 +6,7 @@
 // permissions are the same as on a computer. Changes save in the background (a spinner on the line);
 // while anything is saving, checkout, print, duplicate, delete, remove and discount are off.
 
+import BillComments from "@/app/Components/BillComments";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -250,6 +251,8 @@ export default function DraftPhone({
           )}
         </Card>
       )}
+
+      <BillComments billId={Singlebill._id} />
 
       <BottomBar aboveTabs>
         {canCheckout && (

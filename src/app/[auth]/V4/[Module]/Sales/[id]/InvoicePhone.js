@@ -32,6 +32,7 @@ import InvoiceDownloads from "@/app/Components/InvoiceDownloads";
 import SupplierOrdersPanel from "@/app/Components/SupplierOrdersPanel";
 import SendPayLink from "@/app/Components/SendPayLink";
 import InvoicePayments from "@/app/Components/InvoicePayments";
+import BillComments from "@/app/Components/BillComments";
 import PaystackPayLinkNotice from "@/app/Components/PaystackPayLinkNotice";
 import StockCheckNotice from "@/app/Components/StockCheckNotice";
 import { safeUrl } from "@/lib/security/safeUrl";
@@ -276,6 +277,7 @@ export default function InvoicePhone({
           />
         )}
         {showPayments && <InvoicePayments billId={bill._id} currency={currency} />}
+        <BillComments billId={bill._id} />
       </div>
 
       {business.invoicePolicy && (

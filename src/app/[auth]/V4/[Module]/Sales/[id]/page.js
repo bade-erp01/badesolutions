@@ -31,6 +31,7 @@ import SupplierOrdersPanel from "@/app/Components/SupplierOrdersPanel";
 import { canActSupplierOrders, canSeeSupplierOrders } from "@/app/Components/SupplierOrders/shared";
 import SendPayLink from "@/app/Components/SendPayLink";
 import InvoicePayments from "@/app/Components/InvoicePayments";
+import BillComments from "@/app/Components/BillComments";
 import PaystackPayLinkNotice from "@/app/Components/PaystackPayLinkNotice";
 import StockCheckNotice from "@/app/Components/StockCheckNotice";
 import {
@@ -2763,6 +2764,11 @@ const generatePdf = async (business, customer, bill) => {
             <InvoicePayments billId={Singlebill._id} currency={businessCurrency(userInfo.business).Symbol} />
           </div>
         )}
+
+        {/* ========== COMMENTS: the team only (not printed) ========== */}
+        <div className="my-6 print:hidden">
+          <BillComments billId={Singlebill._id} />
+        </div>
 
         {/* ========== SIGNATURE & T&C ========== */}
         <div className="mt-10 sm:mt-12 flex flex-col md:flex-row justify-between items-start gap-8">

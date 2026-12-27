@@ -39,6 +39,7 @@ import {
   Textarea,
   When,
 } from "@/app/SalesPortal/_ui/ui";
+import BillComments from "@/app/Components/BillComments";
 import { currencyOf, money2 } from "@/app/SalesPortal/_ui/format";
 import { safeUrl } from "@/lib/security/safeUrl";
 import {
@@ -407,6 +408,8 @@ export default function PurchasePhone({
           </div>
         )}
       </Card>
+
+      <BillComments billId={Singlebill._id} vendor />
 
       <BottomBar aboveTabs>
         {main && (

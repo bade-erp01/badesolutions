@@ -61,6 +61,7 @@ export function WebSocketProvider({ children, user }) {
       actionLabel = null,
       onAction = null,
       playSound = false,
+      inPortal = false, // its link is a Sales Portal page
       sticky = false, // stays until closed (things someone has to act on)
     }) => {
       // If socket is not connected, do nothing
@@ -99,9 +100,9 @@ export function WebSocketProvider({ children, user }) {
         duration: sticky ? Infinity : 8000,
       };
 
-      // no "View" in the Sales Portal: the links point into the ERP, where a sales rep must not go
+      // no "View" in the Sales Portal for links into the ERP, where a sales rep must not go
       const inSalesPortal = typeof window !== "undefined" && window.location.pathname.startsWith("/SalesPortal");
-      if (actionLabel && typeof onAction === "function" && !inSalesPortal) {
+      if (actionLabel && typeof onAction === "function" && (inPortal || !inSalesPortal)) {
         options.action = {
           label: actionLabel,
           onClick: onAction,
@@ -286,6 +287,7 @@ export function WebSocketProvider({ children, user }) {
         text: data?.message && data.message !== data.title ? data.message : "",
         actionLabel: url ? "View" : null,
         onAction: url ? () => router.push(url) : null,
+        inPortal: url.startsWith("/SalesPortal/"),
         playSound: action,
         sticky: action,
       });
