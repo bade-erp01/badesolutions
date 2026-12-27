@@ -53,7 +53,7 @@ export default function Details({ chat, meId, onBack, onChanged, onGone }) {
       <Bar onBack={onBack}><p className="font-semibold">{group ? "Group" : "Chat"}</p></Bar>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="flex items-center gap-3 p-4">
-          <Face id={chat.otherId || chat.id} name={chat.name} group={group} online={chat.online} />
+          <Face id={chat.otherId || chat.id} name={chat.name} group={group} support={chat.type === "support"} online={chat.online} />
           {name === null ? (
             <><p className="min-w-0 flex-1 truncate font-semibold">{chat.name}</p>{chat.isOwner && <Button type="button" variant="ghost" size="icon" className="h-9 w-9" onClick={() => setName(chat.name)} aria-label="Rename the group"><Pencil className="h-4 w-4" /></Button>}</>
           ) : (

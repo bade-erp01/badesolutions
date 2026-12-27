@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Maximize2, MessageCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ChatApp from "./ChatApp";
+import ChatIntro from "./ChatIntro";
 import { countUnread, isOnScreen, openChat, useChatPlace, useLive, useOpenRequests, useUnread } from "./chatApi";
 
 export default function ChatButton({ panel = false }) {
@@ -21,7 +22,7 @@ export default function ChatButton({ panel = false }) {
   const close = () => setShown(false);
   return (
     <>
-      <Button type="button" variant="ghost" size="icon" className="relative shrink-0" onClick={() => (shown ? close() : openChat(null, router, page))} aria-label={`Chat${unread ? `, ${unread} unread` : ""}`} aria-expanded={panel ? shown : undefined}>
+      <Button type="button" variant="ghost" size="icon" className="relative shrink-0" data-tour="chat" onClick={() => (shown ? close() : openChat(null, router, page))} aria-label={`Chat${unread ? `, ${unread} unread` : ""}`} aria-expanded={panel ? shown : undefined}>
         <MessageCircle className="h-5 w-5" />
         {unread > 0 && <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-semibold leading-none text-white">{unread > 99 ? "99+" : unread}</span>}
       </Button>
@@ -38,7 +39,7 @@ export default function ChatButton({ panel = false }) {
   );
 }
 
-/** Once per page: the pop-up for a new message, and the unread number. A busy chat keeps one pop-up, with its newest words. */
+/** Once per page: the pop-up for a new message, the unread number, and "Chat is here" the first time. A busy chat keeps one pop-up, with its newest words. */
 export function ChatAlerts() {
   const router = useRouter(), { page } = useChatPlace(), { subscribe } = useLive();
   useEffect(() => subscribe("chat:message", (d = {}) => {
@@ -51,5 +52,5 @@ export function ChatAlerts() {
       action: { label: "Open", onClick: () => openChat(roomId, router, page) },
     });
   }), [subscribe, router, page]);
-  return null;
+  return <ChatIntro />;
 }

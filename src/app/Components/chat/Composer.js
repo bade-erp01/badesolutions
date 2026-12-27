@@ -128,7 +128,7 @@ export default function Composer({ chat, meId, reply, editing, onDone, onSend, o
               {menu && (
                 <ul className="absolute bottom-full left-0 z-10 mb-1 w-48 overflow-hidden rounded-lg border bg-popover py-1 text-sm shadow-md">
                   <li><button type="button" onClick={() => { setMenu(false); chooser.current.click(); }} className="flex w-full items-center gap-3 px-3 py-2.5 hover:bg-muted"><Paperclip className="h-4 w-4" /> Photo or PDF</button></li>
-                  {Object.entries(RECORDS).map(([k, r]) => <li key={k}><button type="button" onClick={() => { setMenu(false); setPick(k); }} className="flex w-full items-center gap-3 px-3 py-2.5 hover:bg-muted"><r.icon className="h-4 w-4" /> {r.label}</button></li>)}
+                  {!chat.support && Object.entries(RECORDS).map(([k, r]) => <li key={k}><button type="button" onClick={() => { setMenu(false); setPick(k); }} className="flex w-full items-center gap-3 px-3 py-2.5 hover:bg-muted"><r.icon className="h-4 w-4" /> {r.label}</button></li>)}
                 </ul>
               )}
               <input ref={chooser} type="file" accept={TYPES} multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />

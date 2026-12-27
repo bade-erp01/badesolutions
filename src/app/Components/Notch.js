@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 import { Squares2X2Icon } from "@heroicons/react/24/solid";
-import { MessageCircle } from "lucide-react";
+import { LifeBuoy, MessageCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toastError } from "@/lib/feedback";
+import { openSupport, useChatPlace } from "@/app/Components/chat/chatApi";
 
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
@@ -18,6 +21,8 @@ export default function Notch({ children }) {
   const [isOpen, setIsOpen] = useState(false);
 
   const { user } = useUser();
+  const router = useRouter(), { page } = useChatPlace();
+  const chatSupport = () => openSupport(router, page).then(() => setIsOpen(false), toastError);
 
   /*
    * ============================================================
@@ -222,37 +227,17 @@ export default function Notch({ children }) {
                 dark:border-zinc-800
               "
             >
+              {user?.user?.isDev !== true && (
+                <Button type="button" onClick={chatSupport} className="mb-2 h-11 w-full gap-2 rounded-xl font-medium">
+                  <LifeBuoy className="h-5 w-5" />
+                  Chat with BADE Support
+                </Button>
+              )}
               <Button
                 type="button"
+                variant="outline"
                 onClick={openWhatsApp}
-                className="
-                  h-11
-
-                  w-full
-
-                  gap-2
-
-                  rounded-xl
-
-                  bg-green-600
-
-                  font-medium
-
-                  text-white
-
-                  shadow-lg
-
-                  shadow-green-600/20
-
-                  transition-all
-                  duration-200
-
-                  hover:bg-green-700
-
-                  hover:shadow-green-600/30
-
-                  active:scale-[0.98]
-                "
+                className="h-11 w-full gap-2 rounded-xl font-medium"
               >
                 <MessageCircle className="h-5 w-5" />
                 Contact Support on WhatsApp

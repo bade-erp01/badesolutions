@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
-import { ArrowLeft, Check, FileText, Search, Users } from "lucide-react";
+import { ArrowLeft, Check, FileText, LifeBuoy, Search, Users } from "lucide-react";
 import { toastError } from "@/lib/feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,11 +13,11 @@ import { LIST, get, sizeOf } from "./chatApi";
 const TINTS = ["bg-sky-100 text-sky-900", "bg-emerald-100 text-emerald-900", "bg-amber-100 text-amber-900", "bg-rose-100 text-rose-900", "bg-violet-100 text-violet-900", "bg-teal-100 text-teal-900"];
 const letters = (s) => String(s || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
 
-export function Face({ id = "", name, group = false, online = false, small = false }) {
+export function Face({ id = "", name, group = false, support = false, online = false, small = false }) {
   const tint = TINTS[[...String(id)].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length];
   return (
-    <span className={`relative flex shrink-0 items-center justify-center rounded-full font-semibold ${small ? "h-7 w-7 text-[10px]" : "h-10 w-10 text-sm"} ${tint}`} aria-hidden="true">
-      {group ? <Users className={small ? "h-3.5 w-3.5" : "h-5 w-5"} /> : letters(name)}
+    <span className={`relative flex shrink-0 items-center justify-center rounded-full font-semibold ${small ? "h-7 w-7 text-[10px]" : "h-10 w-10 text-sm"} ${support ? "bg-primary text-primary-foreground" : tint}`} aria-hidden="true">
+      {support ? <LifeBuoy className={small ? "h-3.5 w-3.5" : "h-5 w-5"} /> : group ? <Users className={small ? "h-3.5 w-3.5" : "h-5 w-5"} /> : letters(name)}
       {online && <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background bg-emerald-500" />}
     </span>
   );

@@ -49,6 +49,10 @@ export function openChat(roomId, router, page) {
   const e = new CustomEvent(OPEN, { detail: roomId, cancelable: true });
   if (window.dispatchEvent(e)) router.push(roomId ? `${page}?chat=${roomId}` : page);
 }
+/** Opens this person's chat with BADE Support (made the first time). */
+export async function openSupport(router, page) {
+  openChat((await call("post", `${LIST}/support`, {})).id, router, page);
+}
 export function useOpenRequests(handler) {
   const ref = useRef(handler);
   useEffect(() => { ref.current = handler; });
@@ -63,7 +67,7 @@ export function useOpenRequests(handler) {
  * One more unread, counted here and not asked for: in a busy group every message would make every screen
  * call the server. Called once per message (ChatAlerts), as a page can hold two chat icons.
  */
-export const countUnread = (d) => { if (!d.mine && !d.chat?.muted && !isOnScreen(d.roomId)) mutateKey(UNREAD, (u) => u && { unread: u.unread + 1 }, { revalidate: false }); };
+export const countUnread = (d) => { if (!d.mine && !d.chat?.muted && !isOnScreen(d.roomId)) mutateKey(UNREAD, (u) => u && { ...u, unread: u.unread + 1 }, { revalidate: false }); };
 
 /** The unread number, kept up to date live. */
 export function useUnread() {

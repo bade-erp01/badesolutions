@@ -73,6 +73,7 @@ export function useRoom(roomId, startAt, onGone) {
     const off = [
       subscribe("chat:message", here((d) => {
         setTyping((t) => { const { [d.message.byId]: _, ...rest } = t; return rest; });
+        if (live.current.chat?.support) catchUp(); // the support desk: who has it now, and whether it is open
         if (live.current.edges.newer) return; // reading far back: it comes with "newest"
         setMessages((l) => merge(l, [d.message]));
         if (!d.mine) return;
@@ -143,8 +144,11 @@ export function useRoom(roomId, startAt, onGone) {
   const lastTyped = useRef(0);
   const typed = () => { const now = Date.now(); if (now - lastTyped.current > 2000) { lastTyped.current = now; emit({ type: "chat:typing", roomId }); } };
 
+  /** BADE staff: take, release, solve, reopen. */
+  const handle = async (action) => { try { await call("patch", `${at}/support`, { action }); await catchUp(); mutateKey((k) => typeof k === "string" && k.startsWith(LIST) && !k.includes("/rooms/") && !k.includes("/messages/")); return true; } catch (e) { toastError(e); return false; } };
+
   return {
-    chat, messages, sending, edges, error, typing: Object.values(typing).map((t) => t.name), reload: load, newest: () => load(), older: () => page("older"), newer: () => page("newer"), markRead, send, retry, discard, typed,
+    handle, chat, messages, sending, edges, error, typing: Object.values(typing).map((t) => t.name), reload: load, newest: () => load(), older: () => page("older"), newer: () => page("newer"), markRead, send, retry, discard, typed,
     edit: (m, text, mentions) => change("patch", m, { text, mentions }), remove: (m) => change("del", m),
   };
 }
