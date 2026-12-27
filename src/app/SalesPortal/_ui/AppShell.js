@@ -28,6 +28,7 @@ import { logout as salesLogoutAction } from "../../../../lib/SalesPortalUser";
 import { logoutOneSignal } from "@/app/Components/OneSignalProvider";
 import { resetPostHog } from "@/app/Components/PostHogProvider";
 import NotificationBell from "@/app/Components/NotificationBell";
+import ChatButton from "@/app/Components/chat/ChatButton";
 import { Avatar, Button, ConfirmSheet, Segmented, Select, Sheet } from "./ui";
 import { useSalesTheme } from "./theme";
 
@@ -79,7 +80,8 @@ export default function AppShell({ userData, title, subtitle, back, tabs = true,
             <p className="truncate text-sm font-semibold">{title || `${user.firstName || ""} ${user.lastName || ""}`.trim() || "Sales"}</p>
             <p className="truncate text-xs text-sp-muted">{subtitle ?? business.companyName}</p>
           </div>
-          <div className="text-sp-muted [&_button]:rounded-lg">
+          <div className="flex text-sp-muted [&_button]:rounded-lg">
+            <ChatButton />
             {/* links to ERP pages only mark as read; links to portal pages open */}
             <NotificationBell navigate={false} />
           </div>

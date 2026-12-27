@@ -67,7 +67,7 @@ export default async function paymentlayout({ params }) {
               <PaymentReceipt business={userData.business} payment={data.Payment} cust={data.Payment.customer?.Username.toUpperCase()} />
           )}
 
-          {data?.Payment?.status === "posted" && !data?.Payment?.BillNo &&
+          {data?.Payment?.status === "posted" && !data?.Payment?.BillNo && !data?.Payment?.bills?.length &&
             (userData?.user?.isAccountant || userData?.user?.postPayment) && (
               <DialogDemo
                 PayId={data.Payment}

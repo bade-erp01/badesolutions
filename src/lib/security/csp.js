@@ -111,6 +111,7 @@ export function buildCsp(nonce) {
       ...IMAGE_HOSTS,
       ...MAP_TILES,
       ...ONESIGNAL,
+      "https://api.cloudinary.com", // private photos in the staff chat: links that end after 10 minutes
       ...apiOrigins,
       !isProd && "http://localhost:*",
       ...extra("CSP_EXTRA_IMG_SRC"),

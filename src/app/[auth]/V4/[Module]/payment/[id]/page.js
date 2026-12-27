@@ -149,6 +149,20 @@ export default function SinglePaymentPage({ userInfo, payment, cust, bank }) {
           <Detail label="Gateway" value={payment?.type} />
         </CardContent>
 
+        {payment?.bills?.length > 0 && (
+          <CardContent className="space-y-2 border-t pt-5">
+            <h2 className="font-semibold">Paid for {payment.bills.length} invoices</h2>
+            <ul className="divide-y text-sm">
+              {payment.bills.map((b) => (
+                <li key={String(b.billId)} className="flex justify-between gap-3 py-2">
+                  <span className="min-w-0 break-words">{b.invoice || "Invoice"}</span>
+                  <span className="tabular-nums">₦{Number(b.amount || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        )}
+
         {isPayLink && (
           <CardContent className="space-y-2 border-t pt-5">
             <div className="flex items-center justify-between gap-2">

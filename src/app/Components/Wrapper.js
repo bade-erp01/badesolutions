@@ -63,6 +63,7 @@ import { useDispatch } from "react-redux";
 import { logout as logoutAction } from "../../../lib/User";
 import api, { logout as serverLogout } from "@/lib/api";
 import NotificationBell from "@/app/Components/NotificationBell";
+import ChatButton, { ChatAlerts } from "@/app/Components/chat/ChatButton";
 import { logoutOneSignal } from "@/app/Components/OneSignalProvider";
 import { resetPostHog } from "@/app/Components/PostHogProvider";
 // phones (below 768px) only: header, bottom tabs and menu in the Sales Portal's style
@@ -505,6 +506,8 @@ export default function Wrapper({ children }) {
 
             {/* ===== RIGHT ZONE ===== */}
             <div className="flex items-center gap-3 sm:gap-4 shrink-0">
+              <ChatButton panel />
+              <ChatAlerts />
               <NotificationBell />
               <div className="theme-toggle">
                 <ThemeToggle />

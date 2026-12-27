@@ -8,6 +8,7 @@ import OneSignalProvider from "@/app/Components/OneSignalProvider";
 import { PostHogIdentify } from "@/app/Components/PostHogProvider";
 import PushNotificationGate from "@/app/Components/PushNotificationGate";
 import { WebSocketProvider } from "@/app/Components/WebSocketProvider";
+import { ChatAlerts } from "@/app/Components/chat/ChatButton";
 import InstallPrompt from "./_ui/InstallPrompt";
 import SalesManifest from "./_ui/SalesManifest";
 import { SalesTheme } from "./_ui/theme";
@@ -45,6 +46,7 @@ export default async function layout({ children }) {
         <GeoUpdater userData={userData} baseUrl={process.env.EXPRESS_PRIVATE_URL} />
         <PushNotificationGate />
         <InstallPrompt />
+        <ChatAlerts />
         {children}
         <Toasts />
       </WebSocketProvider>

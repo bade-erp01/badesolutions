@@ -39,6 +39,8 @@ import { useUser } from "@/components/UserProvider";
 import { safeUrl } from "@/lib/security/safeUrl";
 import DeliveryFees from "./DeliveryFees";
 import CourierDelivery from "./CourierDelivery";
+import B2BShop from "./B2BShop";
+import B2BAccess from "./B2BAccess";
 import CancellationReasons from "./CancellationReasons";
 import StoreReturns from "./StoreReturns";
 import StoreLoyalty from "./StoreLoyalty";
@@ -83,7 +85,7 @@ export default function SettingsPage({
   // page finder) opens that tab, also when the page is already open
   const tabParam = useSearchParams().get("tab");
   useEffect(() => {
-    if (tabParam && ["general", "users", "notifications", "delivery", "couriers", "cancellations", "returns", "loyalty", "pricelists", "email", "nrs", "birthdays", "payments", "store", "departments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
+    if (tabParam && ["general", "users", "notifications", "delivery", "couriers", "b2b", "b2b-access", "cancellations", "returns", "loyalty", "pricelists", "email", "nrs", "birthdays", "payments", "store", "departments", "audit", "App"].includes(tabParam)) setActiveTab(tabParam);
   }, [tabParam]);
   // from the props, not kept in state: router.refresh() after adding someone brings a new list
   const users = useMemo(
@@ -99,6 +101,8 @@ export default function SettingsPage({
 
   // only when the backend says so: it is still being built (COURIER_DELIVERY)
   const hasCouriers = businessInfo?.features?.courierDelivery === true;
+  const hasB2B = businessInfo?.features?.b2b === true; // likewise (B2B_CONNECT), and only where BADE staff switched it on
+  const isStaff = userData?.user?.isDev === true;
 
   // Sections, grouped (?tab ids unchanged: links and the Ctrl+K page finder use them)
   const groups = [
@@ -124,6 +128,7 @@ export default function SettingsPage({
         { id: "store", label: "Online store", show: isAdmin && has("onlineStore") },
         { id: "delivery", label: "Delivery fees", show: isAdmin && sellsGoods },
         { id: "couriers", label: "Courier delivery", show: isAdmin && hasCouriers },
+        { id: "b2b", label: "B2B shop", show: isAdmin && hasB2B },
         { id: "cancellations", label: "Cancellation reasons", show: isAdmin && sellsGoods },
         { id: "returns", label: "Store returns", show: isAdmin && has("onlineStore") },
         { id: "loyalty", label: "Loyalty", show: isAdmin && has("onlineStore") },
@@ -139,6 +144,7 @@ export default function SettingsPage({
         { id: "birthdays", label: "Customer birthdays", show: isAdmin && hasNicheApp("crm") },
       ],
     },
+    { label: "BADE staff", items: [{ id: "b2b-access", label: "B2B access", show: isStaff }] },
   ]
     .map((g) => ({ ...g, items: g.items.filter((i) => i.show) }))
     .filter((g) => g.items.length);
@@ -234,6 +240,8 @@ export default function SettingsPage({
         )}
         {activeTab === "delivery" && isAdmin && <DeliveryFees isAdmin={userData?.user?.isAdmin === true} />}
         {activeTab === "couriers" && isAdmin && hasCouriers && <CourierDelivery />}
+        {activeTab === "b2b" && isAdmin && hasB2B && <B2BShop />}
+        {activeTab === "b2b-access" && isStaff && <B2BAccess />}
         {activeTab === "cancellations" && isAdmin && <CancellationReasons isAdmin={isAdmin} />}
         {activeTab === "returns" && isAdmin && has("onlineStore") && <StoreReturns isAdmin={isAdmin} />}
         {activeTab === "loyalty" && isAdmin && has("onlineStore") && <StoreLoyalty isAdmin={isAdmin} />}

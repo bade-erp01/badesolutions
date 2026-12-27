@@ -82,6 +82,16 @@ export default function PayPage() {
                 <div className="rounded-lg bg-muted p-4">
                   <p className="text-sm text-muted-foreground">{info.part ? "Part payment requested" : "Amount to pay"}</p>
                   <p className="text-3xl font-bold mt-1">{naira(info.charge ?? info.amount)}</p>
+                  {info.lines?.length > 1 && (
+                    <ul className="mt-3 max-h-56 space-y-1 overflow-y-auto border-t pt-3 text-sm">
+                      {info.lines.map((l, i) => (
+                        <li key={i} className="flex justify-between gap-3">
+                          <span className="min-w-0 break-words text-muted-foreground">{l.what}</span>
+                          <span className="tabular-nums">{naira(l.amount)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {(info.part || info.fee > 0) && (
                     <dl className="mt-3 space-y-1 border-t pt-3 text-sm">
                       {info.part && (
