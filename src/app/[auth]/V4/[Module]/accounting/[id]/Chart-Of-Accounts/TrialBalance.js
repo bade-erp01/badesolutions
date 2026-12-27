@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Head } from "@/app/Components/Reports/IncomeStatementHead";
+import { TRIAL_HEADS as HELP, accountHelp, trialHelp } from "@/app/Components/Accounting/statementHelp";
 import { ErrorMessage } from "../../../../../../../../Functions/Mics";
 
 const money = (n) => (Number(n) || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -195,11 +197,11 @@ function PeriodTable({ data }) {
         <tr>
           <th className="px-3 py-2 font-medium">Code</th>
           <th className="px-3 py-2 font-medium">Account</th>
-          <th className={TH}>Opening balance</th>
-          <th className={TH}>Debits</th>
-          <th className={TH}>Credits</th>
-          <th className={TH}>Closing debit</th>
-          <th className={TH}>Closing credit</th>
+          <th className={TH}><Head help={HELP.opening}>Opening balance</Head></th>
+          <th className={TH}><Head help={HELP.debits}>Debits</Head></th>
+          <th className={TH}><Head help={HELP.credits}>Credits</Head></th>
+          <th className={TH}><Head help={HELP.closingDebit}>Closing debit</Head></th>
+          <th className={TH}><Head help={HELP.closingCredit}>Closing credit</Head></th>
         </tr>
       </thead>
       <tbody>
@@ -207,7 +209,7 @@ function PeriodTable({ data }) {
         {data.rows.map((x) => (
           <tr key={x._id} className="border-b border-border/60">
             <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{x.code}</td>
-            <td className="px-3 py-2">{x.name}</td>
+            <td className="px-3 py-2"><Head help={trialHelp(x)}>{x.name}</Head></td>
             <td className={cn(TD, "text-muted-foreground")}>{side(x.opening)}</td>
             <td className={TD}>{amount(x.debit)}</td>
             <td className={TD}>{amount(x.credit)}</td>
@@ -219,7 +221,7 @@ function PeriodTable({ data }) {
       <tfoot>
         <tr className="border-t-2 font-semibold">
           <td />
-          <td className="px-3 py-2">Total</td>
+          <td className="px-3 py-2"><Head help={HELP.total}>Total</Head></td>
           <td className={cn(TD, "text-xs")}>{t.opening.balanced ? "" : `Off by ${naira(Math.abs(t.opening.difference))}`}</td>
           <td className={TD}>{naira(t.movement.debit)}</td>
           <td className={TD}>{naira(t.movement.credit)}</td>
@@ -257,7 +259,7 @@ function MonthsTable({ data }) {
         {rows.length === 0 && <Empty cols={data.months.length * 2 + 3} text="No entries in this period." />}
         {rows.map((x) => (
           <tr key={x._id} className="border-b border-border/60">
-            <td className="sticky left-0 bg-card px-3 py-2">{x.name}</td>
+            <td className="sticky left-0 bg-card px-3 py-2"><Head help={trialHelp(x)}>{x.name}</Head></td>
             {x.months.map((m, i) => (
               <MonthCells key={data.months[i].month} debit={m.debit} credit={m.credit} />
             ))}
@@ -267,7 +269,7 @@ function MonthsTable({ data }) {
       </tbody>
       <tfoot>
         <tr className="border-t-2">
-          <td className="sticky left-0 bg-card px-3 py-2 font-semibold">Total</td>
+          <td className="sticky left-0 bg-card px-3 py-2 font-semibold"><Head help={HELP.total}>Total</Head></td>
           {data.months.map((m) => (
             <MonthCells key={m.month} debit={m.totals.debit} credit={m.totals.credit} strong />
           ))}
@@ -280,8 +282,8 @@ function MonthsTable({ data }) {
 
 const MonthHead = () => (
   <>
-    <th className={cn(TH, "border-l")}>Debits</th>
-    <th className={TH}>Credits</th>
+    <th className={cn(TH, "border-l")}><Head help={HELP.debits}>Debits</Head></th>
+    <th className={TH}><Head help={HELP.credits}>Credits</Head></th>
   </>
 );
 const MonthCells = ({ debit, credit, strong }) => (
@@ -347,8 +349,8 @@ function AsAt() {
                   <tr>
                     <th className="px-3 py-2 font-medium">Code</th>
                     <th className="px-3 py-2 font-medium">Account</th>
-                    <th className={TH}>Debit</th>
-                    <th className={TH}>Credit</th>
+                    <th className={TH}><Head help={HELP.dayDebit}>Debit</Head></th>
+                    <th className={TH}><Head help={HELP.dayCredit}>Credit</Head></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -356,7 +358,7 @@ function AsAt() {
                   {data.rows.map((x) => (
                     <tr key={x._id} className="border-b border-border/60">
                       <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{x.code}</td>
-                      <td className="px-3 py-2">{x.name}</td>
+                      <td className="px-3 py-2"><Head help={accountHelp(x)}>{x.name}</Head></td>
                       <td className={TD}>{amount(x.debit)}</td>
                       <td className={TD}>{amount(x.credit)}</td>
                     </tr>
@@ -365,7 +367,7 @@ function AsAt() {
                 <tfoot>
                   <tr className="border-t-2 font-semibold">
                     <td />
-                    <td className="px-3 py-2">Total</td>
+                    <td className="px-3 py-2"><Head help={HELP.total}>Total</Head></td>
                     <td className={TD}>{naira(data.totals.debit)}</td>
                     <td className={TD}>{naira(data.totals.credit)}</td>
                   </tr>

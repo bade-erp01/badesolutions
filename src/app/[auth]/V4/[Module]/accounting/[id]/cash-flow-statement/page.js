@@ -12,6 +12,8 @@ import api from "@/lib/api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Head } from "@/app/Components/Reports/IncomeStatementHead";
+import { adjustmentHelp, cashFlowHelp, cashLineHelp, workingCapitalHelp } from "@/app/Components/Accounting/statementHelp";
 import { ErrorMessage } from "../../../../../../../../Functions/Mics";
 
 const SELECT = "h-9 rounded-md border bg-background px-2 text-sm";
@@ -21,21 +23,21 @@ const money = (n) => {
   return v < 0 ? `(${s})` : s;
 };
 
-function Row({ label, amount, strong, muted, indent }) {
+function Row({ help, label, amount, strong, muted, indent }) {
   return (
     <div className={cn("flex items-baseline justify-between gap-4 py-1.5 text-sm", strong && "border-t font-semibold", muted && "text-muted-foreground")}>
-      <span className={cn(indent && "pl-4")}>{label}</span>
+      <span className={cn(indent && "pl-4")}><Head help={help} className="sm:whitespace-normal">{label}</Head></span>
       <span className={cn("tabular-nums", Number(amount) < 0 && "text-red-600")}>{money(amount)}</span>
     </div>
   );
 }
 
-function Section({ title, section, totalLabel }) {
+function Section({ title, section, totalLabel, help, totalHelp }) {
   return (
     <div>
-      <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
-      {section.lines.length ? section.lines.map((l) => <Row key={l.key} label={l.label} amount={l.amount} indent />) : <p className="py-1.5 pl-4 text-sm text-muted-foreground">No cash moved for this.</p>}
-      <Row label={totalLabel} amount={section.total} strong />
+      <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted-foreground"><Head help={help} className="uppercase tracking-wide">{title}</Head></h3>
+      {section.lines.length ? section.lines.map((l) => <Row key={l.key} help={cashLineHelp(l.key)} label={l.label} amount={l.amount} indent />) : <p className="py-1.5 pl-4 text-sm text-muted-foreground">No cash moved for this.</p>}
+      <Row help={totalHelp} label={totalLabel} amount={section.total} strong />
     </div>
   );
 }
@@ -96,6 +98,7 @@ export default function CashFlowStatement() {
 
   const options = data?.available || [];
   const ok = data && !data.checks.length;
+  const help = data ? cashFlowHelp(data) : {};
   return (
     <div className="w-full space-y-4 p-2 sm:p-4">
       <Card>
@@ -151,15 +154,15 @@ export default function CashFlowStatement() {
           <div className="grid w-full items-start gap-4 lg:grid-cols-5">
           <Card className="lg:col-span-3">
             <CardContent className="space-y-5 pt-6">
-              <Section title="Operating activities" section={data.operating} totalLabel="Net cash from operating activities" />
-              <Section title="Investing activities" section={data.investing} totalLabel="Net cash from investing activities" />
-              <Section title="Financing activities" section={data.financing} totalLabel="Net cash from financing activities" />
+              <Section help={help.operating} totalHelp={help.sectionTotal} title="Operating activities" section={data.operating} totalLabel="Net cash from operating activities" />
+              <Section help={help.investing} totalHelp={help.sectionTotal} title="Investing activities" section={data.investing} totalLabel="Net cash from investing activities" />
+              <Section help={help.financing} totalHelp={help.sectionTotal} title="Financing activities" section={data.financing} totalLabel="Net cash from financing activities" />
               <div>
-                {!!data.notFlows.openingBalances && <Row label="Opening balances brought in (books cut-over; not a cash flow)" amount={data.notFlows.openingBalances} muted />}
-                {!!data.unclassified.amount && <Row label="Not classified (cash lines without a matching entry)" amount={data.unclassified.amount} muted />}
-                <Row label="Net change in cash" amount={data.netChange} strong />
-                <Row label="Cash at the start of the period" amount={data.openingCash} />
-                <Row label="Cash at the end of the period" amount={data.closingCash} strong />
+                {!!data.notFlows.openingBalances && <Row help={help.openingBalances} label="Opening balances brought in (books cut-over; not a cash flow)" amount={data.notFlows.openingBalances} muted />}
+                {!!data.unclassified.amount && <Row help={help.unclassified} label="Not classified (cash lines without a matching entry)" amount={data.unclassified.amount} muted />}
+                <Row help={help.netChange} label="Net change in cash" amount={data.netChange} strong />
+                <Row help={help.openingCash} label="Cash at the start of the period" amount={data.openingCash} />
+                <Row help={help.closingCash} label="Cash at the end of the period" amount={data.closingCash} strong />
               </div>
               {!!data.notFlows.transfers && (
                 <p className="text-xs text-muted-foreground">Transfers between the business&apos;s own cash and bank accounts ({money(data.notFlows.transfers)}) are not cash flows and are left out.</p>
@@ -174,11 +177,11 @@ export default function CashFlowStatement() {
               <CardDescription>The indirect method: it must give the same operating cash as above.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Row label="Net profit for the period" amount={data.indirect.netProfit} />
-              {data.indirect.adjustments.map((x) => <Row key={x.label} label={`Add back: ${x.label}`} amount={x.amount} indent />)}
-              {data.indirect.workingCapital.map((x) => <Row key={x.account} label={x.label} amount={x.amount} indent />)}
-              <Row label="Net cash from operating activities" amount={data.indirect.total} strong />
-              {Math.abs(data.indirect.difference) >= 1 && <Row label="Difference from the direct method" amount={data.indirect.difference} muted />}
+              <Row help={help.netProfit} label="Net profit for the period" amount={data.indirect.netProfit} />
+              {data.indirect.adjustments.map((x) => <Row key={x.label} help={adjustmentHelp(x.label)} label={`Add back: ${x.label}`} amount={x.amount} indent />)}
+              {data.indirect.workingCapital.map((x) => <Row key={x.account} help={workingCapitalHelp(x)} label={x.label} amount={x.amount} indent />)}
+              <Row help={help.indirectTotal} label="Net cash from operating activities" amount={data.indirect.total} strong />
+              {Math.abs(data.indirect.difference) >= 1 && <Row help={help.difference} label="Difference from the direct method" amount={data.indirect.difference} muted />}
             </CardContent>
           </Card>
 
@@ -191,7 +194,7 @@ export default function CashFlowStatement() {
                 <div className="flex justify-between border-b pb-1 text-xs text-muted-foreground"><span>Account</span><span className="flex gap-8"><span>Start</span><span>End</span></span></div>
                 {data.cashAccounts.map((a) => (
                   <div key={a.name} className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
-                    <span>{a.name}</span>
+                    <span><Head help={help.account}>{a.name}</Head></span>
                     <span className="flex gap-8 tabular-nums"><span>{money(a.opening)}</span><span>{money(a.closing)}</span></span>
                   </div>
                 ))}

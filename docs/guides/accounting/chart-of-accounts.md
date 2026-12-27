@@ -25,6 +25,8 @@ A few accounts are marked **Less:** in front of their name. They reduce their gr
 3. Change the dates and click **Show** to see another period.
 4. **Opening** is the balance before the period, **Movement** is the change, **Closing** is the balance after it.
 
+**Point at any underlined name** to read what the account is and how its balance was worked out. On a phone, tap the account: the panel says it at the top. In the Trial balance tab, tap the name.
+
 **Excel** downloads the whole list.
 
 ## Messages at the top

@@ -134,14 +134,17 @@ export function incomeStatementHelp({ totals = {}, meta = {}, currency = "₦", 
   };
 }
 
-/** A head with its explanation on hover, keyboard focus or (on phones) a tap. */
-export function Head({ help, children, className }) {
+/**
+ * A head with its explanation on hover, keyboard focus or (on phones) a tap. `tap={false}`: a press does what
+ * is around it instead (a table row that opens). help.sumLabel names the figures ("This month").
+ */
+export function Head({ help, children, className, tap = true }) {
   const [open, setOpen] = useState(false);
   if (!help) return children;
   // Radix closes a tooltip on press; here a press shows it, so phones can read it too
   const show = (e) => {
     e.preventDefault();
-    setOpen(true);
+    setOpen(tap);
   };
   return (
     <Tooltip open={open} onOpenChange={setOpen}>
@@ -159,7 +162,7 @@ export function Head({ help, children, className }) {
           <span className="font-semibold">How it&apos;s worked out: </span>
           {help.how}
         </p>
-        {help.sum && <p className="tabular-nums">This month: {help.sum}</p>}
+        {help.sum && <p className="tabular-nums">{help.sumLabel || "This month"}: {help.sum}</p>}
       </TooltipContent>
     </Tooltip>
   );

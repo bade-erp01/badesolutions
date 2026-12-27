@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { ErrorMessage } from "../../../../../../../../Functions/Mics";
+import { Head } from "@/app/Components/Reports/IncomeStatementHead";
+import { accountHelp, chartHelp, groupHelp, groupTotalHelp } from "@/app/Components/Accounting/statementHelp";
 import TrialBalance from "./TrialBalance";
 
 const GROUPS = [
@@ -77,7 +79,7 @@ const FinancialOverview = ({ data }) => {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold">Chart of accounts</h1>
-          <p className="text-sm text-muted-foreground">Balances from the ledger, on each account&apos;s normal side. Click an account to see its entries.</p>
+          <p className="text-sm text-muted-foreground">Balances from the ledger, on each account&apos;s normal side. Point at a name to read what it is. Click an account to see its entries.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {trial && (
@@ -111,7 +113,7 @@ const FinancialOverview = ({ data }) => {
         {GROUPS.map(([g, label]) => (
           <Card key={g} className="rounded-xl">
             <CardContent className="p-4">
-              <p className="text-xs text-muted-foreground">{label}</p>
+              <p className="text-xs text-muted-foreground"><Head help={groupHelp(g)}>{label}</Head></p>
               <p className="mt-1 text-base font-semibold tabular-nums">{naira(totals[g])}</p>
             </CardContent>
           </Card>
@@ -151,7 +153,7 @@ const FinancialOverview = ({ data }) => {
                 {GROUPS.map(([g, label]) => {
                   const list = filtered.filter((a) => (a.group || a.type) === g);
                   if (!list.length) return null;
-                  return <GroupRows key={g} label={label} list={list} total={totals[g]} onOpen={setOpen} showTotal={!search.trim()} />;
+                  return <GroupRows key={g} group={g} label={label} list={list} total={totals[g]} onOpen={setOpen} showTotal={!search.trim()} />;
                 })}
                 {filtered.length === 0 && (
                   <tr>
@@ -174,19 +176,19 @@ const FinancialOverview = ({ data }) => {
   );
 };
 
-function GroupRows({ label, list, total, onOpen, showTotal }) {
+function GroupRows({ group, label, list, total, onOpen, showTotal }) {
   return (
     <>
       <tr className="bg-muted/30">
         <td colSpan={5} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {label}
+          <Head help={groupHelp(group)} className="uppercase tracking-wide">{label}</Head>
         </td>
       </tr>
       {list.map((a) => (
         <tr key={a._id} onClick={() => onOpen(a)} className="cursor-pointer border-b border-border/60 hover:bg-accent/50">
           <td className="px-4 py-2.5 font-mono text-xs text-muted-foreground">{a.code}</td>
           <td className="px-4 py-2.5">
-            <span className={cn(a.contra && "pl-4")}>{a.contra ? `Less: ${a.name}` : a.name}</span>
+            <span className={cn(a.contra && "pl-4")}><Head tap={false} help={chartHelp(a, signed(a))}>{a.contra ? `Less: ${a.name}` : a.name}</Head></span>
             <span className="ml-2 inline-flex gap-1 align-middle">
               {a.source && a.source !== "ledger" && <Badge variant="outline" className="text-[10px]">from {a.source}</Badge>}
               {a.duplicate && <Badge variant="destructive" className="text-[10px]">duplicate</Badge>}
@@ -200,7 +202,7 @@ function GroupRows({ label, list, total, onOpen, showTotal }) {
       {showTotal && (
         <tr className="border-b-2">
           <td />
-          <td className="px-4 py-2 font-semibold">Total {label.toLowerCase()}</td>
+          <td className="px-4 py-2 font-semibold"><Head help={groupTotalHelp(group)}>Total {label.toLowerCase()}</Head></td>
           <td className="hidden md:table-cell" />
           <td className="hidden md:table-cell" />
           <td className="px-4 py-2 text-right font-semibold tabular-nums">{naira(total)}</td>
@@ -243,6 +245,7 @@ function AccountSheet({ account, onClose }) {
         </SheetHeader>
         {account && (
           <div className="space-y-4 px-4 pb-6 text-sm">
+            {accountHelp(account) && <p className="text-muted-foreground">{accountHelp(account).what} {accountHelp(account).how}</p>}
             {account.source && account.source !== "ledger" && (
               <p className="rounded-md bg-muted p-2 text-xs">
                 Elsewhere in the app this account shows the {account.source} ({naira(account.storedBalance)}); the ledger shows {naira(account.ledgerBalance)}.

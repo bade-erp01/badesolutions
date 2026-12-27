@@ -21,8 +21,9 @@
 1. Open the page. It shows the position **now**.
 2. Look at the badge first. "Balanced" means you can rely on the arithmetic.
 3. Read the **Checks** box, if there is one.
-4. To see earlier month ends, choose the year. The chart shows assets, liabilities and equity month by month.
-5. Under **Download balance sheet**, choose "Now" or a month end to get it in Excel.
+4. **Point at any underlined line** (or tap it on a phone) to read what it is and how it was worked out.
+5. To see earlier month ends, choose the year. The chart shows assets, liabilities and equity month by month.
+6. Under **Download balance sheet**, choose "Now" or a month end to get it in Excel.
 
 A copy is saved on the 2nd of every month and doesn't change afterwards. Banks and investors usually ask for a month-end copy.
 

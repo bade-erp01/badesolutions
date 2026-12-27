@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 import { ErrorMessage, plsWait, SuccessToast } from "../../../../../../../../Functions/Mics";
 import moment from "moment";
 import Notch from "@/app/Components/Notch";
+import { Head } from "@/app/Components/Reports/IncomeStatementHead";
+import { balanceLineHelp, balanceSheetHelp } from "@/app/Components/Accounting/statementHelp";
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
@@ -111,9 +113,9 @@ export default function BalanceSheet({ data }) {
             {current ? (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-                  <Total title="Assets" value={current.totals.assets} className="text-purple-500" />
-                  <Total title="Liabilities" value={current.totals.liabilities} className="text-red-500" />
-                  <Total title="Equity" value={current.totals.equity} className="text-green-600" />
+                  <Total help={balanceSheetHelp(current).assets} title="Assets" value={current.totals.assets} className="text-purple-500" />
+                  <Total help={balanceSheetHelp(current).liabilities} title="Liabilities" value={current.totals.liabilities} className="text-red-500" />
+                  <Total help={balanceSheetHelp(current).equityTotal} title="Equity" value={current.totals.equity} className="text-green-600" />
                 </div>
                 <Statement bs={current} />
                 {(current.checks || []).length > 0 && (
@@ -168,11 +170,11 @@ export default function BalanceSheet({ data }) {
   );
 }
 
-function Total({ title, value, className }) {
+function Total({ title, help, value, className }) {
   return (
     <Card className="border-gray-100">
       <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
+        <CardTitle className="text-base"><Head help={help}>{title}</Head></CardTitle>
       </CardHeader>
       <CardContent>
         <span className={cn("text-lg sm:text-xl font-bold break-all", className)}>{naira(value)}</span>
@@ -183,14 +185,15 @@ function Total({ title, value, className }) {
 
 function Statement({ bs }) {
   const t = bs.totals;
+  const help = balanceSheetHelp(bs);
   const subtotal = { currentAssets: t.currentAssets, nonCurrentAssets: t.nonCurrentAssets, currentLiabilities: t.currentLiabilities, nonCurrentLiabilities: t.nonCurrentLiabilities, equity: t.equity };
-  const totalAfter = { nonCurrentAssets: ["Total assets", t.assets], nonCurrentLiabilities: ["Total liabilities", t.liabilities], equity: ["Total liabilities and equity", t.liabilitiesAndEquity] };
+  const totalAfter = { nonCurrentAssets: ["Total assets", t.assets, help.assets], nonCurrentLiabilities: ["Total liabilities", t.liabilities, help.liabilities], equity: ["Total liabilities and equity", t.liabilitiesAndEquity, help.both] };
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <tbody>
           {SECTIONS.map(([key, label]) => (
-            <SectionRows key={key} label={label} rows={(bs.sections && bs.sections[key]) || []} subtotal={subtotal[key]} total={totalAfter[key]} />
+            <SectionRows key={key} section={key} help={help.sections[key]} subtotalHelp={help.subtotals[key]} label={label} rows={(bs.sections && bs.sections[key]) || []} subtotal={subtotal[key]} total={totalAfter[key]} />
           ))}
         </tbody>
       </table>
@@ -198,11 +201,11 @@ function Statement({ bs }) {
   );
 }
 
-function SectionRows({ label, rows, subtotal, total }) {
+function SectionRows({ section, help, subtotalHelp, label, rows, subtotal, total }) {
   return (
     <>
       <tr>
-        <td colSpan={2} className="pt-4 pb-1 font-semibold">{label}</td>
+        <td colSpan={2} className="pt-4 pb-1 font-semibold"><Head help={help}>{label}</Head></td>
       </tr>
       {rows.length === 0 && (
         <tr>
@@ -214,18 +217,18 @@ function SectionRows({ label, rows, subtotal, total }) {
         <tr key={`${r.accountId || r.name}-${i}`} className="border-b border-gray-100">
           <td className={cn("pl-4 py-1", (r.computed || r.adjustment) && "italic")}>
             {r.code ? `${r.code} · ` : ""}
-            {r.name}
+            <Head help={balanceLineHelp(r, section)} className={cn((r.computed || r.adjustment) && "italic")}>{r.name}</Head>
           </td>
           <td className={cn("text-right py-1 tabular-nums", r.balance < 0 && "text-red-600")}>{naira(r.balance)}</td>
         </tr>
       ))}
       <tr>
-        <td className="pl-4 py-1 font-medium">Total {label.toLowerCase()}</td>
+        <td className="pl-4 py-1 font-medium"><Head help={subtotalHelp}>Total {label.toLowerCase()}</Head></td>
         <td className="text-right py-1 font-medium tabular-nums">{naira(subtotal)}</td>
       </tr>
       {total && (
         <tr className="border-t-2">
-          <td className="py-2 font-bold">{total[0]}</td>
+          <td className="py-2 font-bold"><Head help={total[2]}>{total[0]}</Head></td>
           <td className="text-right py-2 font-bold tabular-nums">{naira(total[1])}</td>
         </tr>
       )}

@@ -12,7 +12,8 @@ Profit and cash are different. You can make a profit and have no money, because 
 1. Choose the first month under **From** and the last month beside it, up to 24 months. Click **Show**.
 2. Look at the coloured box. Green means every naira is explained. Amber lists what to check.
 3. Read the three sections, then the closing cash.
-4. Click **Excel** to download it.
+4. **Point at any underlined line** (or tap it on a phone) to read what it is and how it was worked out.
+5. Click **Excel** to download it.
 
 Amounts in brackets, such as (250,000.00), are money going **out**.
 
