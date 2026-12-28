@@ -3,13 +3,14 @@
 // Bank accounts (backend lib/accounting/bankAccounts.js): the business's accounts with their
 // balances; add an account (with its opening balance), transfer between two accounts, rename,
 // and — administrators and the CFO — adjust an account to its bank statement balance, the
-// difference going to a reason (bank charges, interest, opening balance or suspense). Every
+// difference going to a reason (bank charges, interest, opening balance or suspense). Reconcile
+// (Components/Accounting/BankRec) matches an uploaded statement line by line. Every
 // change posts a statement line and a journal; a balance is never typed in directly.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeftRight, Landmark, Loader2, Pencil, Plus, Scale } from "lucide-react";
+import { ArrowLeftRight, ListChecks, Landmark, Loader2, Pencil, Plus, Scale } from "lucide-react";
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -83,6 +84,12 @@ export default function BankAccountsManager({ accounts = [], user }) {
               </Link>
               {canManage && (
                 <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" asChild>
+                    <Link href={`/${params.auth}/V4/accounting/accounting/Bank-Accounts/Bank-Accounts/Reconcile/${a._id}`}>
+                      <ListChecks className="mr-1 h-3.5 w-3.5" />
+                      Reconcile
+                    </Link>
+                  </Button>
                   <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: "rename", account: a })}>
                     <Pencil className="mr-1 h-3.5 w-3.5" />
                     Rename
@@ -275,6 +282,9 @@ function RenameDialog({ account, onClose, onDone }) {
   );
 }
 
+// the backend refuses more than this as bank charges (bankAccounts.js BIG_CHARGE)
+const BIG_CHARGE = 1000000;
+
 function AdjustDialog({ account, onClose, onDone }) {
   const [reasons, setReasons] = useState([]);
   const [f, setF] = useState({ statementBalance: "", reason: "", note: "", date: todayKey() });
@@ -290,7 +300,7 @@ function AdjustDialog({ account, onClose, onDone }) {
       onClose={onClose}
       busy={busy}
       submitLabel="Post adjustment"
-      disabled={diff === null || diff === 0 || !f.reason || !f.note.trim()}
+      disabled={diff === null || diff === 0 || !f.reason || !f.note.trim() || (f.reason === "bank-charges" && Math.abs(diff) > BIG_CHARGE)}
       onSubmit={async () => {
         const out = await submit({ ...f, statementBalance: statement });
         if (out) onDone(out.changed ? `Adjusted by ${naira(out.difference)}` : "Already matches the statement");
@@ -310,6 +320,9 @@ function AdjustDialog({ account, onClose, onDone }) {
           {diff ? `Difference: ${diff > 0 ? "+" : ""}${naira(diff)}` : "No difference: nothing to adjust."}
         </p>
       )}
+      {Math.abs(diff || 0) > BIG_CHARGE && (
+        <p className="text-xs text-amber-700">This is a large difference. Use Reconcile to find what it is; it can&apos;t be posted as bank charges.</p>
+      )}
       <Field label="Reason">
         <Select value={f.reason} onValueChange={(v) => setF((x) => ({ ...x, reason: v }))}>
           <SelectTrigger>
@@ -317,7 +330,7 @@ function AdjustDialog({ account, onClose, onDone }) {
           </SelectTrigger>
           <SelectContent>
             {reasons.map((r) => (
-              <SelectItem key={r.value} value={r.value}>
+              <SelectItem key={r.value} value={r.value} disabled={r.value === "bank-charges" && Math.abs(diff || 0) > BIG_CHARGE}>
                 {r.label} → {r.account}
               </SelectItem>
             ))}
