@@ -31,9 +31,9 @@ const decode = (s) => {
 };
 
 // pages right under /V4 (or /V5) that belong to one app-store app
-const PAGE_APPS = { appraisals: "hr", recruitment: "hr", payroll: "hr", assistant: "assistant", events: "events" };
+const PAGE_APPS = { appraisals: "hr", recruitment: "hr", payroll: "hr", assistant: "assistant", events: "events", facilities: "facilities" };
 // sold in the app store: locked when not installed, even if the catalogue couldn't be read
-const ALWAYS_STORE_APPS = ["hr"];
+const ALWAYS_STORE_APPS = ["hr", "facilities"];
 
 /** The app-store app a path belongs to ("" for core pages). */
 export function appOfPath(pathname) {

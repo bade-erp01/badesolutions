@@ -70,7 +70,7 @@ import { resetPostHog } from "@/app/Components/PostHogProvider";
 // phones (below 768px) only: header, bottom tabs and menu in the Sales Portal's style
 import { MobileHeader, MobileMenu, MobileTabBar } from "@/app/Components/mobile/MobileShell";
 import UsageBeacon from "@/app/Components/UsageBeacon";
-import { appHref, hasApp } from "@/app/Components/mobile/apps";
+import { appHref, hasApp, withFacilities } from "@/app/Components/mobile/apps";
 import { useErpBase } from "@/lib/useErpBase";
 import { ERP_ROOT, erpVersion, switchHref } from "@/lib/erpPath";
 import SwitchBusiness from "@/app/Components/SwitchBusiness";
@@ -149,7 +149,8 @@ export default function Wrapper({ children }) {
       ? [...apps, { Name: "Sales Management", url: "Sales" }]
       : apps;
   }, [user?.business?.subscriptionplan, user?.user?.Apps]);
-  const navApps = waiting ? [] : starter?.active ? allApps.filter((a) => starter.apps.includes(String(a.url || "").toLowerCase())) : allApps;
+  const shownApps = waiting ? [] : starter?.active ? allApps.filter((a) => starter.apps.includes(String(a.url || "").toLowerCase())) : allApps;
+  const navApps = withFacilities(shownApps, user?.business);
 
   // Selected value must come from the toogledTenants array
   const selectedTenantId = useMemo(() => {

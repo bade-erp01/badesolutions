@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   LifeBuoy,
   Package,
+  PackageOpen,
   Receipt,
   Repeat,
   Sparkles,
@@ -36,10 +37,11 @@ const APPS = {
   assistant: { short: "Reg AI", icon: Sparkles },
   helpdesk: { short: "Help Desk", icon: LifeBuoy },
   hr: { short: "HR", icon: ClipboardCheck },
+  facilities: { short: "Facilities", icon: PackageOpen },
 };
 
 // bottom tabs: Home, then the first three of these the user has, then More
-const TAB_ORDER = ["store", "crm", "product", "payment", "expense", "accounting", "delivery"];
+const TAB_ORDER = ["store", "crm", "product", "payment", "expense", "accounting", "delivery", "facilities"];
 
 export const appMeta = (app) => {
   const m = APPS[String(app?.url || "").toLowerCase()];
@@ -55,10 +57,14 @@ export function tabApps(apps = []) {
 // (Reg AI, url "Assistant", is the existing Assistant page).
 const SINGLE_SEGMENT = new Set(["assistant"]);
 // Apps whose page has another name: the Human Resources app (url "hr") opens Appraisals
-const PAGE_OF = { hr: "Appraisals", events: "Events" }; // Events & Ticketing (url "events") opens /V4/Events
+const PAGE_OF = { hr: "Appraisals", events: "Events", facilities: "Facilities" }; // Events & Ticketing (url "events") opens /V4/Events
 
 /** Has the business installed this app (its modules list)? */
 export const hasApp = (business, url) => (business?.modules || []).some((m) => String(m?.url || "").toLowerCase() === String(url).toLowerCase());
+
+/** Facilities is for all staff of a business that has it, whatever apps each person was given. */
+export const withFacilities = (apps, business) =>
+  hasApp(business, "facilities") && !apps.some((a) => String(a?.url || "").toLowerCase() === "facilities") ? [...apps, { Name: "Facilities", url: "facilities" }] : apps;
 
 /** Where an app's tile goes. `base`: "/<business>/V4" or "/V5" (useErpBase). */
 export const appHref = (base, app) => {

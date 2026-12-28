@@ -18,6 +18,14 @@ import AddOnsBilling from "@/app/Components/AddOnsBilling";
 
 const naira = (n) => `₦${(Number(n) || 0).toLocaleString("en-NG")}`;
 
+// Apps made for chosen businesses: not on sale, so not in the catalogue the page reads. Shown as
+// installed to the businesses that have them.
+const PRIVATE_APPS = [
+  { id: 900400, url: "facilities", Name: "Facilities", Description: "Staff ask a store for items, the storekeeper hands them over, and items that must come back are followed until they do. With a report." },
+];
+const privateApps = (business) =>
+  PRIVATE_APPS.filter((a) => (business?.modules || []).some((m) => String(m?.url || "").toLowerCase() === a.url)).map((a) => ({ ...a, installed: true, noVideo: true }));
+
 const ModulesPage = ({ userInfo }) => {
   const [isMounted, setIsMounted] = useState(false);
   // modules and prices from the backend (BadeAdmin "modulecatalogue")
@@ -85,9 +93,9 @@ const ModulesPage = ({ userInfo }) => {
             <div className="space-y-3">
               <p className="text-sm font-medium">One-time apps</p>
               {!modules && <p className="text-sm text-muted-foreground">{loadError || "Loading apps…"}</p>}
-              {modules && modules.length === 0 && <p className="text-sm text-muted-foreground">No one-time apps right now.</p>}
+              {modules && modules.length === 0 && !privateApps(userInfo?.business).length && <p className="text-sm text-muted-foreground">No one-time apps right now.</p>}
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {(modules || []).map((item, index) => (
+                {(modules ? [...privateApps(userInfo?.business), ...modules] : []).map((item, index) => (
                   <ModuleTile key={item.id || index} item={item} userInfo={userInfo} />
                 ))}
               </div>
@@ -200,7 +208,7 @@ const ModuleTile = ({ item, userInfo }) => {
           <Button size="sm" disabled>{item.comingSoon ? "Coming soon" : "Not available to buy"}</Button>
         )}
         {/* how the app works: catalogue videoUrl, YouTube until each app has its own video */}
-        {!item.comingSoon && (
+        {!item.comingSoon && !item.noVideo && (
           <Button size="sm" variant="outline" asChild>
             <a href={safeUrlOrNull(item.videoUrl) || "https://www.youtube.com"} target="_blank" rel="noopener noreferrer" aria-label={`Watch how ${item.Name} works (opens in a new tab)`}>
               <PlayCircle className="mr-1 h-4 w-4" />
