@@ -62,7 +62,7 @@ export default function Work({ id, onBack }) {
   const gapOnly = !signed && !left.length && Math.abs(s.difference) >= 0.01;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 p-1 pb-24 sm:p-4 sm:pb-24">
+    <div className="space-y-5 p-1 pb-24">
       <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
         <ArrowLeft className="h-4 w-4" /> All reconciliations
       </button>
@@ -216,16 +216,16 @@ function Agreement({ rec }) {
   const rows = [
     [`BADE's balance on ${day(rec.to)}`, s.badeAt],
     s.late && ["Entries and reversals BADE dates later", s.late],
-    [`Less: on BADE, not yet at the bank (${s.outstandingCount})`, -s.outstanding],
-    [`Add: at the bank, not yet on BADE (${s.bankOnlyCount})`, s.bankOnly],
+    [`Leaving out what is not yet at the bank (${s.outstandingCount})`, -s.outstanding],
+    [`Including what is not yet on BADE (${s.bankOnlyCount})`, s.bankOnly],
     ["The bank should show", s.expected, true],
     ["The bank shows", s.closing, true],
   ].filter(Boolean);
   const ok = Math.abs(s.difference) < 0.01;
   return (
     <div className="rounded-lg border p-4 text-sm">
-      {rows.map(([label, n, bold]) => (
-        <div key={label} className={`flex justify-between gap-3 py-1 ${bold ? "border-t font-medium" : ""}`}><span>{label}</span><span className="tabular-nums">{naira(n || 0)}</span></div>
+      {rows.map(([label, n, bold], i) => (
+        <div key={label} className={`flex justify-between gap-3 py-1 ${bold ? "border-t font-medium" : ""}`}><span>{label}</span><span className="tabular-nums">{!bold && i > 0 && n > 0 ? "+" : ""}{naira(n || 0)}</span></div>
       ))}
       <div className={`mt-1 flex justify-between gap-3 rounded px-2 py-2 font-semibold ${ok ? "bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-100" : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-100"}`}>
         <span>Difference</span><span className="tabular-nums">{naira(s.difference)}</span>

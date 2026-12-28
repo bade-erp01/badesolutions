@@ -42,7 +42,7 @@ export default function BankRec({ accountId, backHref }) {
   const inProgress = reconciliations.find((r) => r.status === "open");
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 p-1 sm:p-4">
+    <div className="space-y-5 p-1">
       <Link href={backHref} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:underline">
         <ArrowLeft className="h-4 w-4" /> Bank accounts
       </Link>
