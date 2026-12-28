@@ -89,6 +89,9 @@ export default function BadeCollect({ view, ledgerBanks = [], onChange }) {
             Customers pay through BADE&apos;s Paystack and Paystack pays the money straight into your bank account, usually the next working day.
             You pay Paystack&apos;s usual charge (1.5%, + ₦100 from ₦2,500, at most ₦2,000); BADE takes nothing.
           </p>
+          {!bade && view?.limitMonthly > 0 && !view.kyc?.on && (
+            <p className="mt-2 text-xs">If the account is in your business name, you can collect up to <b>{naira(view.limitMonthly)} a month</b> before BADE approves it. After that there is no limit.</p>
+          )}
         </div>
       </div>
 

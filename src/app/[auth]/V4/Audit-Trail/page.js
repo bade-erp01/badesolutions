@@ -23,7 +23,6 @@ const ACTIONS = {
   "user.business-access": "User given another business",
   "store.settings": "Store settings",
   "store.domain": "Store address / domain",
-  "store.developers": "Store developer settings",
   "courier.key": "Courier account key",
   "courier.settings": "Courier settings",
   "courier.book": "Courier booked",

@@ -343,7 +343,6 @@ export default function OnlineStore({ isAdmin, business, stores: storeList }) {
         </CardContent>
       </Card>
 
-      <Developers isAdmin={isAdmin} />
 
       {editing && <RuleDialog rule={editing} catalog={catalog} onClose={() => setEditing(null)} onSaved={saved} />}
 
@@ -469,104 +468,6 @@ function AdCampaigns({ isAdmin }) {
           ))}
         </div>
         {(data?.campaigns || []).length > 0 && <p className="text-xs text-muted-foreground">Paid campaigns run only for the approved dates and appear on opted-in stores other than your own.</p>}
-      </CardContent>
-    </Card>
-  );
-}
-
-/* ---------- Developers: the Store API / @bade/store-sdk (backend controllers/storeDevelopers.js) ---------- */
-function Developers({ isAdmin }) {
-  const [d, setD] = useState(null);
-  const [adding, setAdding] = useState("");
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    api.get("/api/StoreDevelopers").then((r) => setD(r.ok ? r.data : { error: r.data?.error || r.error }));
-  }, []);
-  if (!d) return null;
-  // hidden until BADE switches the developer API on (backend lib/store/developerAccess.js)
-  if (d.error || d.enabled === false) return null;
-
-  const copy = (text, what) => {
-    navigator.clipboard?.writeText(text).then(() => SuccessToast(`${what} copied`), () => {});
-  };
-  const save = async (origins) => {
-    setBusy(true);
-    const r = await api.put("/api/StoreDevelopers", { origins });
-    setBusy(false);
-    if (!r.ok) return ErrorMessage(r.data?.error || r.error);
-    setD(r.data);
-    setAdding("");
-    SuccessToast(r.data.message || "Saved");
-  };
-  const add = (e) => {
-    e.preventDefault();
-    const v = adding.trim();
-    if (!v) return;
-    save([...d.origins, v]);
-  };
-
-  const Row = ({ label, value, what }) => (
-    <div className="space-y-1">
-      <Label>{label}</Label>
-      <div className="flex gap-2">
-        <Input readOnly value={value} className="font-mono text-xs" onFocus={(e) => e.target.select()} />
-        <Button type="button" variant="outline" onClick={() => copy(value, what)}>Copy</Button>
-      </div>
-    </div>
-  );
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">Developers</CardTitle>
-        <CardDescription className="max-w-3xl">
-          Build your own online store or shopping app on your BADE data with the Store API and the{" "}
-          <span className="font-mono">@bade/store-sdk</span> package. Orders, customers, prices and stock stay in BADE.{" "}
-          <a href={d.docs || "/developers"} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Developer guide</a>
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Row label="Store ID" value={d.storeId} what="Store ID" />
-          <Row label="API address" value={d.apiBase} what="API address" />
-        </div>
-        <div className="space-y-1">
-          <Label>Install</Label>
-          <pre className="overflow-x-auto rounded-md border bg-muted/40 px-3 py-2 text-xs">{`npm install @bade/store-sdk
-
-import { createStore } from "@bade/store-sdk";
-const store = createStore({ storeId: "${d.storeId}" });`}</pre>
-        </div>
-
-        <div className="space-y-2">
-          <Label>Web addresses allowed to use your store</Label>
-          <p className="text-xs text-muted-foreground max-w-3xl">
-            Browsers can only call your store from these addresses (https; http://localhost for testing). Your apps on phones and
-            servers don&apos;t need to be listed. Up to {d.maxOrigins}.
-          </p>
-          {d.origins.length === 0 ? (
-            <p className="text-sm text-muted-foreground">None yet.</p>
-          ) : (
-            <ul className="divide-y rounded-md border">
-              {d.origins.map((o) => (
-                <li key={o} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-                  <span className="font-mono break-all">{o}</span>
-                  {isAdmin && (
-                    <Button type="button" size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => save(d.origins.filter((x) => x !== o))}>
-                      Remove
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {isAdmin && d.origins.length < d.maxOrigins && (
-            <form onSubmit={add} className="flex max-w-xl gap-2">
-              <Input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder="https://shop.example.com" />
-              <Button type="submit" disabled={busy || !adding.trim()}>Add</Button>
-            </form>
-          )}
-        </div>
       </CardContent>
     </Card>
   );
