@@ -58,7 +58,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { BarChart3, Gift, Menu, RotateCcw, ShieldCheck, Smartphone, Wallet } from "lucide-react";
+import { BadgePercent, BarChart3, Gift, Menu, RotateCcw, ShieldCheck, Smartphone, Wallet } from "lucide-react";
 import ChristmasHat from "@/app/Components/ChristmasHat";
 import { useDispatch } from "react-redux";
 import { logout as logoutAction } from "../../../lib/User";
@@ -685,6 +685,14 @@ export function UserProfile({ user, biz }) {
 
         {/* one login, several businesses (lib/memberships.js): shown only with more than one */}
         <SwitchBusiness />
+
+        {/* BADE staff: stores asking to show adverts, or to advertise (lib/store/adHosts.js, adCampaigns.js) */}
+        {user.isDev === true && (
+          <DropdownMenuItem onClick={() => router.push(`${base}/Bade-Ads`)}>
+            <BadgePercent className="mr-2 h-4 w-4" />
+            Ad requests
+          </DropdownMenuItem>
+        )}
 
         {/* BADE staff: career applications and referral partners (lib/referrals.js) */}
         {user.isDev === true && (

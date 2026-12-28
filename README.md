@@ -105,7 +105,7 @@ those ads earns from them. How it works, the API and the payout rules are in the
 | Settings → Online store → Advertise in BADE stores | Business admin: choose 1 to 5 products and 1 to 7 days, pay once approved | `V4/Settings/OnlineStore.js` |
 | Settings → Online store → BADE ads | Business admin: apply to host ads, switch them on or off, see earnings | `V4/Settings/StorefrontSettings.js` |
 | Settings → Business account → Renew Subscription | Business admin: use ad earnings towards the renewal | `Components/Renew.js` |
-| `/<business>/V4/Bade-Ads` | BADE staff: approve or reject hosts and campaigns | `V4/Bade-Ads/page.js` |
+| `/<business>/V4/Bade-Ads` | BADE staff: approve or reject hosts and campaigns ("Ad requests" in the profile menu) | `V4/Bade-Ads/page.js` |
 
 The ads themselves are shown by the storefront app (`ecom/my-app`), not by this one.
 
