@@ -9,7 +9,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, BadgeCheck, Building2, CalendarCheck, Check, Loader2, Repeat, ShoppingBag, Store, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Building2, CalendarCheck, Check, Loader2, Repeat, ShoppingBag, Users } from "lucide-react";
 import api, { API_URL } from "@/lib/api";
 import { referralCode, rememberReferral } from "@/lib/referral";
 import GoogleButton from "@/components/GoogleButton";
@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-const ICONS = { hr: Users, retail: ShoppingBag, store: Store, subscriptions: Repeat, events: CalendarCheck, erp: Building2 };
+const ICONS = { hr: Users, retail: ShoppingBag, subscriptions: Repeat, events: CalendarCheck, erp: Building2 };
 const APP_NAMES = {
   // the Human Resources app, listed by what it does
   hr: ["Staff records and departments", "Leave and time-off", "Payroll and payslips", "Recruitment with your own careers page", "Staff appraisals", "Team tasks"],
@@ -37,7 +37,7 @@ const APP_NAMES = {
   asset: "Asset Register",
   helpdesk: "Help Desk",
 };
-const ADDON_NAMES = { 900070: "Field sales", 900080: "Your online store website", 900003: "Delivery app (add drivers as you need them)", 900030: "", 900060: "", 900050: "" };
+const ADDON_NAMES = { 900070: "Field sales", 900003: "Delivery app (add drivers as you need them)", 900030: "", 900060: "", 900050: "" };
 
 const naira = (n) => `₦${Math.round(Number(n) || 0).toLocaleString("en-NG")}`;
 
@@ -66,7 +66,7 @@ export default function GetStarted() {
     api.get("/api/v1/niches").then((r) => {
       if (cancelled) return;
       if (!r.ok) return setLoadError("We couldn't load the options. Refresh the page to try again.");
-      const list = r.data?.niches || [];
+      const list = r.data?.niches || []; // (the Online store isn't among them: it is an app, or a sign-up on the store dashboard)
       setNiches(list);
       // /get-started?niche=hr (a module's landing page) starts with it chosen
       const want = String(params.get("niche") || "").toLowerCase();
@@ -87,7 +87,7 @@ export default function GetStarted() {
   const monthly = selected.reduce((s, n) => s + n.monthly, 0) + (userCount - included) * extraUserMonthly;
   const yearlyMonths = selected[0]?.yearlyMonthsCharged || 12;
   const yearlyFull = monthly * yearlyMonths;
-  // 5% off the first 2 yearly payments, but not on the Online store's own price (backend lib/niches.js)
+  // 5% off the first 2 yearly payments (backend lib/niches.js)
   const discountRate = Math.max(0, ...selected.map((n) => n.yearlyDiscountRate || 0));
   const undiscounted = selected.filter((n) => !n.yearlyDiscount).reduce((s, n) => s + n.monthly * yearlyMonths, 0);
   const yearlyOff = discountRate ? Math.round(Math.max(0, yearlyFull - undiscounted) * discountRate) : 0;

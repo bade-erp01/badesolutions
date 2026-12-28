@@ -6,7 +6,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, Building2, CalendarCheck, Check, ChevronLeft, ChevronRight, Loader2, PlayCircle, Repeat, ShoppingBag, Store, Users } from "lucide-react";
+import { BadgeCheck, Building2, CalendarCheck, Check, ChevronLeft, ChevronRight, Loader2, PlayCircle, Repeat, ShoppingBag, Users } from "lucide-react";
 import { rememberReferral } from "@/lib/referral";
 import api from "@/lib/api";
 import Nav1 from "../Components/Nav1";
@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { trackEvent } from "../Components/PostHogProvider";
 
-const ICONS = { hr: Users, retail: ShoppingBag, store: Store, subscriptions: Repeat, events: CalendarCheck, erp: Building2 };
+const ICONS = { hr: Users, retail: ShoppingBag, subscriptions: Repeat, events: CalendarCheck, erp: Building2 };
 const APP_NAMES = {
   // the Human Resources app, listed by what it does (like the other niches' several apps)
   hr: ["Staff records and departments", "Leave and time-off", "Payroll and payslips", "Recruitment with your own careers page", "Staff appraisals", "Team tasks"],
@@ -99,7 +99,6 @@ export default function Pricing() {
                     items={[
                       ...n.apps.flatMap((a) => [].concat(APP_NAMES[a.toLowerCase()] || a)),
                       ...((n.addOns || []).some((a) => a.id === 900070) ? ["Field sales: 2 sales reps included"] : []),
-                      ...((n.addOns || []).some((a) => a.id === 900080) ? ["Your own online store website"] : []),
                       ...((n.addOns || []).some((a) => a.id === 900003) ? ["Delivery app (add drivers as you need them)"] : []),
                       ...((n.addOns || []).some((a) => a.id === 900002) ? ["Merchant portal"] : []),
                       ...((n.addOns || []).some((a) => a.id === 900040) ? ["NRS e-invoicing"] : []),
