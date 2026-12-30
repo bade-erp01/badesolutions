@@ -104,7 +104,7 @@ export default function LandingPage() {
         <p className="mt-3 mb-8 text-center text-zinc-500 max-w-2xl mx-auto">
           A short walkthrough of the B.A.D.E cloud ERP: what it does and how it fits your business.
         </p>
-        <YouTubeVideo id="C5f2orq5hTo" title="B.A.D.E ERP walkthrough" />
+        <YouTubeVideo id="qA9p4HXnSF8" title="B.A.D.E ERP: every part of it in 78 seconds" />
       </section>
 
       {/* BENTO GRID  */}

@@ -94,6 +94,12 @@ how it goes live.
 | Sign-in pages unlock after 15 s if the bot check hangs | Everyone | `components/Turnstile.js` |
 | Single customer page on phones (below 768px): the Sales Portal's phone design (balance, call / WhatsApp / directions, action tiles, sections as cards, bottom bar with Create invoice + More; every desktop action is in a tile, a section or More). Larger screens unchanged. Uses the Sales Portal's `_ui` pieces (BottomBar's `aboveTabs` sits it above the ERP tab bar; `.erp-sp` follows the ERP's dark mode) | Staff with CRM access | `V4/[Module]/crm/[id]/PhoneCustomer.js`, `lib/useIsPhone.js` |
 
+## Home page video
+
+The video on badesolutions.com.ng plays from YouTube (@BadeERP). To change it, put the new video's id and
+title in `<YouTubeVideo>` in `src/app/LandingPage.js`. It must be a landscape (16:9) video with embedding
+allowed; the cover picture comes from YouTube. Change the id before deleting an old video.
+
 ## Store ads
 
 A business can advertise its online products in other businesses' stores, and a business that shows
