@@ -104,6 +104,9 @@ export default function SingleEmployeeView({
   const states = NaijaStates.states();
   let [user] = useState(userInfo || {});
   const [data] = useState(Backdata);
+  // they switched into another business: this is this business's copy, view only (the server refuses changes too)
+  const away = data.away || null;
+  const firstName = data.firstName.charAt(0).toUpperCase() + data.firstName.slice(1);
   const [Error, setError] = useState("");
   // what was last saved, to send only what changed
   const [savedValues, setSavedValues] = useState(() => employeeFormValues(Backdata));
@@ -454,7 +457,7 @@ export default function SingleEmployeeView({
         <div className="space-y-5 mx-auto">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <h4 className="text-xl font-bold">
-              {data.firstName.charAt(0).toUpperCase() + data.firstName.slice(1)}
+              {firstName}
               &apos;s profile
             </h4>
             {(() => {
@@ -468,6 +471,13 @@ export default function SingleEmployeeView({
               );
             })()}
           </div>
+
+          {away && (
+            <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+              <p className="font-semibold">Currently working in {away.business || "another business"}</p>
+              <p className="mt-1">You can view {firstName}&apos;s profile and permissions for this business. To change them, ask {firstName} to switch back first.</p>
+            </div>
+          )}
 
           {/* Avatar & Attachment */}
           {/* <div className="flex flex-wrap gap-8 items-center py-4">
@@ -543,7 +553,7 @@ export default function SingleEmployeeView({
               )}
             </div>
             {/* HR managers, administrators and the employee themselves */}
-            {(user.isHRM || user.isAdmin || String(user._id) === String(Backdata._id)) && (
+            {!away && (user.isHRM || user.isAdmin || String(user._id) === String(Backdata._id)) && (
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Profile Image
@@ -593,6 +603,7 @@ export default function SingleEmployeeView({
                 onSubmit={handleSubmit}
                 className="border-b bg- border-gray-900/10 pb-12"
               >
+              <fieldset disabled={!!away} className="min-w-0">
                 <p className="mt-1 text-sm/6 ">
                   Ensure to provide correct Information.
                 </p>
@@ -871,12 +882,15 @@ export default function SingleEmployeeView({
                     </div>
                   </div>
                 </div>
-                <button
+                {!away && (
+                    <button
                   type="submit"
                   className="border bg-green-400 border-gray-300 rounded-md px-3 py-2 mt-3 text-sm font-semibold  transition"
                 >
                   Update Personal infomation
                 </button>
+                  )}
+              </fieldset>
               </form>
             </div>
           </div>
@@ -916,6 +930,7 @@ export default function SingleEmployeeView({
                   onSubmit={handleSubmit}
                   className="border-b border-gray-900/10 pb-12"
                 >
+                  <fieldset disabled={!!away} className="min-w-0">
                   <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-6">
                     <div className="sm:col-span-2 sm:col-start-1">
                       <label
@@ -1314,12 +1329,15 @@ export default function SingleEmployeeView({
                         </div>
                       </div> */}
                   </div>
-                  <button
+                  {!away && (
+                    <button
                     type="submit"
                     className="border border-gray-300 bg-green-400 rounded-md px-3 py-2 mt-3 text-sm font-semibold transition"
                   >
                     Update work infomation
                   </button>
+                  )}
+                  </fieldset>
                 </form>
               </div>
             </div>
@@ -1362,14 +1380,14 @@ export default function SingleEmployeeView({
                     roles.
                   </p>
 
-                  <div className="mt-10 space-y-10 ">
+                  <fieldset disabled={!!away} className="mt-10 min-w-0 space-y-10">
                     <AccessControl
                       userInfo={userInfo}
                       TenantData={businessData}
                       businessInfo={businessInfo}
                       data={data}
                     />
-                  </div>
+                  </fieldset>
                 </div>
               </div>
             )}
@@ -1377,7 +1395,7 @@ export default function SingleEmployeeView({
         </div>
         {/* form ends here */}
 
-        {(user.isAdmin || user.isHRM) && (
+        {!away && (user.isAdmin || user.isHRM) && (
           <div className="mt-6 flex items-center justify-end gap-x-6">
            {( businessData.subscriptionplan !== "Basic") && data.requestLeave &&(
              <button

@@ -6,6 +6,20 @@ import { fetchUser } from "../../../../../../../Functions/useerDataRefresh";
 import CalendarDemo from "@/app/Components/calendar"
 
 
+// why the profile didn't open, instead of an error page
+function ProfileUnavailable({ status, error }) {
+  const [title, text] =
+    status === 404 ? ["Profile not found", "This person isn't on this business's staff list."]
+    : status === 403 ? ["You can't open this profile", error || "Only administrators and HR can open a colleague's profile."]
+    : ["This profile couldn't be loaded", "Check your connection, then refresh the page."];
+  return (
+    <div className="mx-auto max-w-md px-4 py-24 text-center">
+      <h1 className="text-lg font-semibold">{title}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+    </div>
+  );
+}
+
 export default async function layout({ children, params }) {
   const Params = await params;
   const userInfo = await fetchUser();
@@ -14,6 +28,7 @@ export default async function layout({ children, params }) {
   const response = userReq.data || {};
 
   const data = Dencrypt(response.employee);
+  if (!data) return <ProfileUnavailable status={userReq.status} error={userReq.error} />;
   const custList = Dencrypt(response.cust);
   const StoreList = Dencrypt(response.stores);
 

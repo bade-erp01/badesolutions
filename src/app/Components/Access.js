@@ -7,6 +7,7 @@ import { Encrypt } from "../../../Functions/Functions";
 import { Combobox } from "@headlessui/react";
 import { confirm } from "@/lib/feedback";
 import { Switch } from "@/components/ui/switch";
+import AccessLabel from "./AccessLabel";
 
 export default function AccessControl({
   TenantData,
@@ -90,9 +91,7 @@ export default function AccessControl({
         <div className="flex flex-wrap gap-4 p-4">
           {/* Individual permission toggles using shadcn Switch */}
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to onboard new customers`}>
-              Create Customer
-            </label>
+            <AccessLabel user={formData} field="createCustomer">Create Customer</AccessLabel>
             <Switch
               checked={formData.createCustomer || false}
               onCheckedChange={(checked) => {
@@ -103,9 +102,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to register new products`}>
-              Create Product
-            </label>
+            <AccessLabel user={formData} field="createProduct">Create Product</AccessLabel>
             <Switch
               checked={formData.createProduct || false}
               onCheckedChange={(checked) => {
@@ -116,9 +113,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to update create new supplier`}>
-              Create Vendor
-            </label>
+            <AccessLabel user={formData} field="createVendor">Create Vendor</AccessLabel>
             <Switch
               checked={formData.createVendor || false}
               onCheckedChange={(checked) => {
@@ -129,9 +124,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to update customer information `}>
-              Update Customer
-            </label>
+            <AccessLabel user={formData} field="editCustomer">Update Customer</AccessLabel>
             <Switch
               checked={formData.editCustomer || false}
               onCheckedChange={(checked) => {
@@ -142,9 +135,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to update general products information `}>
-              Update Products
-            </label>
+            <AccessLabel user={formData} field="editProduct">Update Products</AccessLabel>
             <Switch
               checked={formData.editProduct || false}
               onCheckedChange={(checked) => {
@@ -155,9 +146,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData?.firstName} will be able to update purchase price of products`}>
-              Update Buying Price
-            </label>
+            <AccessLabel user={formData} field="editPurchasePrice">Update Buying Price</AccessLabel>
             <Switch
               checked={formData.editPurchasePrice || false}
               onCheckedChange={(checked) => {
@@ -168,9 +157,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer">
-              Chief Financial Officer
-            </label>
+            <AccessLabel user={formData} field="isCFO">Chief Financial Officer</AccessLabel>
             <Switch
               checked={formData.isCFO || false}
               onCheckedChange={(checked) => {
@@ -181,9 +168,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to update Suppliers infomation`}>
-              Update Vendor
-            </label>
+            <AccessLabel user={formData} field="editVendor">Update Vendor</AccessLabel>
             <Switch
               checked={formData.editVendor || false}
               onCheckedChange={(checked) => {
@@ -194,9 +179,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to generate Sales receipt from BADE`}>
-              Raise Invoice
-            </label>
+            <AccessLabel user={formData} field="raiseInvoice">Raise Invoice</AccessLabel>
             <Switch
               checked={formData.raiseInvoice || false}
               onCheckedChange={(checked) => {
@@ -207,9 +190,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to generate L.P.O`}>
-              Raise Purchase Order
-            </label>
+            <AccessLabel user={formData} field="raiseLpo">Raise Purchase Order</AccessLabel>
             <Switch
               checked={formData.raiseLpo || false}
               onCheckedChange={(checked) => {
@@ -220,9 +201,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to POST and APPROVE credit and debit note respectively`}>
-              Credit Officer
-            </label>
+            <AccessLabel user={formData} field="creditOfficer">Credit Officer</AccessLabel>
             <Switch
               checked={formData.creditOfficer || false}
               onCheckedChange={(checked) => {
@@ -233,9 +212,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to manage asset`}>
-              Asset Manager
-            </label>
+            <AccessLabel user={formData} field="AssetManager">Asset Manager</AccessLabel>
             <Switch
               checked={formData.AssetManager || false}
               onCheckedChange={(checked) => {
@@ -246,9 +223,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to Raise/Request expense`}>
-              Create Expense
-            </label>
+            <AccessLabel user={formData} field="expenseUser">Create Expense</AccessLabel>
             <Switch
               checked={formData.expenseUser || false}
               onCheckedChange={(checked) => {
@@ -259,9 +234,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to Approve expense`}>
-              Expense Approver
-            </label>
+            <AccessLabel user={formData} field="expenseApprover">Expense Approver</AccessLabel>
             <Switch
               checked={formData.expenseApprover || false}
               onCheckedChange={(checked) => {
@@ -272,9 +245,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to create and manage expense tags`}>
-              Expense Manager
-            </label>
+            <AccessLabel user={formData} field="expenseManager">Expense Manager</AccessLabel>
             <Switch
               checked={formData.expenseManager || false}
               onCheckedChange={(checked) => {
@@ -285,9 +256,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be notified when a new Sales order is generated`}>
-              Notify Sales Order
-            </label>
+            <AccessLabel user={formData} field="notifySalesOrder">Notify Sales Order</AccessLabel>
             <Switch
               checked={formData.notifySalesOrder || false}
               onCheckedChange={(checked) => {
@@ -298,9 +267,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to register payment to vendors ledger.`}>
-              Register Vendor Payment
-            </label>
+            <AccessLabel user={formData} field="postVendorPayment">Register Vendor Payment</AccessLabel>
             <Switch
               checked={formData.postVendorPayment || false}
               onCheckedChange={(checked) => {
@@ -311,9 +278,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to post payent to customers ledger.`}>
-              Register Customer Payment
-            </label>
+            <AccessLabel user={formData} field="postPayment">Register Customer Payment</AccessLabel>
             <Switch
               checked={formData.postPayment || false}
               onCheckedChange={(checked) => {
@@ -324,9 +289,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to Assign credit limit to a customer's account`}>
-              Edit Credit Limit
-            </label>
+            <AccessLabel user={formData} field="EditCreditLimit">Edit Credit Limit</AccessLabel>
             <Switch
               checked={formData.EditCreditLimit || false}
               onCheckedChange={(checked) => {
@@ -337,9 +300,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be notified when selling price of products are updated`}>
-              Notify pricelist update
-            </label>
+            <AccessLabel user={formData} field="notifyPricelistChange">Notify pricelist update</AccessLabel>
             <Switch
               checked={formData.notifyPricelistChange || false}
               onCheckedChange={(checked) => {
@@ -350,9 +311,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be notified when purchase price of products are updated`}>
-              Notify Buying Price Change
-            </label>
+            <AccessLabel user={formData} field="notifyPriceChange">Notify Buying Price Change</AccessLabel>
             <Switch
               checked={formData.notifyPriceChange || false}
               onCheckedChange={(checked) => {
@@ -366,18 +325,14 @@ export default function AccessControl({
           {(businessInfo?.modules || []).some((m) => String(m?.url || "").toLowerCase() === "events") && (
             <>
               <div className="flex items-center justify-between w-full max-w-md">
-                <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} can create events, give tickets and cancel them`}>
-                  Event Manager
-                </label>
+                <AccessLabel user={formData} field="eventManager">Event Manager</AccessLabel>
                 <Switch
                   checked={formData.eventManager || false}
                   onCheckedChange={(checked) => handleChange({ target: { name: "eventManager", checked } })}
                 />
               </div>
               <div className="flex items-center justify-between w-full max-w-md">
-                <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} can scan tickets at the door`}>
-                  Event Check-in (door)
-                </label>
+                <AccessLabel user={formData} field="eventCheckIn">Event Check-in (door)</AccessLabel>
                 <Switch
                   checked={formData.eventCheckIn || false}
                   onCheckedChange={(checked) => handleChange({ target: { name: "eventCheckIn", checked } })}
@@ -387,9 +342,7 @@ export default function AccessControl({
           )}
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer">
-              Human Resource Manager
-            </label>
+            <AccessLabel user={formData} field="isHRM">Human Resource Manager</AccessLabel>
             <Switch
               checked={formData.isHRM || false}
               onCheckedChange={(checked) => {
@@ -400,9 +353,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will verify inter-stores transfers and purchase from suppliers`}>
-              Approve Transfers / Purchase
-            </label>
+            <AccessLabel user={formData} field="allowInternalTransfers">Approve Transfers / Purchase</AccessLabel>
             <Switch
               checked={formData.allowInternalTransfers || false}
               onCheckedChange={(checked) => {
@@ -413,9 +364,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be responsible for support related issue.`}>
-              Help-Desk Officer
-            </label>
+            <AccessLabel user={formData} field="isHelpDeskOfficer">Help-Desk Officer</AccessLabel>
             <Switch
               checked={formData.isHelpDeskOfficer || false}
               onCheckedChange={(checked) => {
@@ -426,9 +375,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will be able to perform full sales return`}>
-              Cancel Invoice
-            </label>
+            <AccessLabel user={formData} field="cancelInvoice">Cancel Invoice</AccessLabel>
             <Switch
               checked={formData.cancelInvoice || false}
               onCheckedChange={(checked) => {
@@ -439,9 +386,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer">
-              Request Leave
-            </label>
+            <AccessLabel user={formData} field="requestLeave">Request Leave</AccessLabel>
             <Switch
               checked={formData.requestLeave || false}
               onCheckedChange={(checked) => {
@@ -452,9 +397,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer">
-              Approve Leave
-            </label>
+            <AccessLabel user={formData} field="approveLeave">Approve Leave</AccessLabel>
             <Switch
               checked={formData.approveLeave || false}
               onCheckedChange={(checked) => {
@@ -465,9 +408,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`${formData.firstName} will act as a middleman to verify payments befor they impact customer ledger`}>
-              Accountant
-            </label>
+            <AccessLabel user={formData} field="isAccountant">Accountant</AccessLabel>
             <Switch
               checked={formData.isAccountant || false}
               onCheckedChange={(checked) => {
@@ -478,9 +419,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`Grant ${formData.firstName} access to view sensitive business dashboards.`}>
-              C-level Dashboard
-            </label>
+            <AccessLabel user={formData} field="c_levelDash">C-level Dashboard</AccessLabel>
             <Switch
               checked={formData.c_levelDash || false}
               onCheckedChange={(checked) => {
@@ -491,9 +430,7 @@ export default function AccessControl({
           </div>
 
           <div className="flex items-center justify-between w-full max-w-md">
-            <label className="text-sm font-medium cursor-pointer" title={`Grant ${formData.firstName} access to view sensitive business Reports.`}>
-              Report User
-            </label>
+            <AccessLabel user={formData} field="ReportUser">Report User</AccessLabel>
             <Switch
               checked={formData.ReportUser || false}
               onCheckedChange={(checked) => {
@@ -515,7 +452,7 @@ export default function AccessControl({
       {/* Modular Application Access */}
       <hr />
       {businessInfo?.subscriptionplan?.trim() !== "Basic" && (
-        <div className="mt-10 space-y-10" title={`Assign view only access to ${formData.firstName} on Apps installed on business enviroment`}>
+        <div className="mt-10 space-y-10">
           <fieldset className="grid grid-cols-4">
             <legend className="text-sm/6 font-semibold col-span-4">
               Push Modular Application Access
@@ -527,9 +464,9 @@ export default function AccessControl({
 
                   return (
                     <div key={index} className="flex items-center justify-between py-3 border-b last:border-b-0 px-2 hover:rounded-lg">
-                      <label className="text-sm font-medium cursor-pointer">
+                      <AccessLabel user={formData} help={{ can: `will have ${app?.Name || "this app"} in the menu and can open it.`, note: "What they can do inside it depends on the accesses above." }}>
                         {app?.Name || ""}
-                      </label>
+                      </AccessLabel>
                       <Switch
                         checked={isChecked}
                         disabled={Boolean(appBusy)}
@@ -654,9 +591,7 @@ function SalesPortalAccess({ user, onChanged }) {
   return (
     <div className="w-full max-w-md space-y-1">
       <div className="flex items-center justify-between">
-        <label className="text-sm font-medium" title={`Give ${user.firstName || "this user"} access to the Sales Portal.`}>
-          Access sales portal
-        </label>
+        <AccessLabel user={user} field="isSalesRep">Access sales portal</AccessLabel>
         <Switch checked={has} disabled={busy || blocked} onCheckedChange={toggle} aria-label="Access sales portal" />
       </div>
       {note && <p className={`text-xs ${blocked ? "text-red-600" : "text-muted-foreground"}`}>{note}</p>}

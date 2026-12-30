@@ -1,0 +1,50 @@
+// What each user access lets a person do, shown when its name is hovered (or tapped) on the user page
+// (Components/Access.js). `can` finishes "<name> …"; `note` is a limit or a consequence worth knowing.
+// It says what the backend checks: when an access changes there, change the words here too.
+export const ACCESS_HELP = {
+  createCustomer: { can: "can add new customers, one by one or from a file." },
+  createProduct: { can: "can add new products, one by one or from a file.", note: "Setting selling prices needs Update Products." },
+  createVendor: { can: "can add new vendors (suppliers)." },
+  editCustomer: { can: "can change a customer's details, such as name, phone and address.", note: "Not the balance or the credit limit." },
+  editProduct: { can: "can change products and their selling prices.", note: "The buying price needs Update Buying Price." },
+  editPurchasePrice: { can: "can change what a product costs you to buy.", note: "Stock value and profit are worked out from this price." },
+  isCFO: {
+    can: "can open the income statement, balance sheet, cash flow, chart of accounts and equity, approve journal entries, sign off bank reconciliations and pay approved expenses.",
+    note: "Give this only to the person in charge of the business's money.",
+  },
+  editVendor: { can: "can change a vendor's details, such as phone and address." },
+  raiseInvoice: { can: "can create orders and invoices, change draft orders, sell at the POS and complete deliveries." },
+  raiseLpo: { can: "can create purchase orders and stock transfers and send them for approval.", note: "Someone with Approve Transfers / Purchase approves them." },
+  creditOfficer: {
+    can: "can raise credit notes and debit notes for customers and vendors, and see the credit risk page.",
+    note: "To close or reverse a note they must also be an Accountant, the CFO or an administrator.",
+  },
+  AssetManager: { can: "can add and manage the business's assets, such as vehicles and generators." },
+  expenseUser: { can: "can ask for an expense to be paid.", note: "Each request waits for an Expense Approver." },
+  expenseApprover: { can: "can approve, delete or reverse expenses.", note: "Approving one takes the money out of the bank account they choose in BADE." },
+  expenseManager: { can: "can create and manage the expense tags that staff choose from.", note: "Approving expenses needs Expense Approver." },
+  notifySalesOrder: { can: "gets a notification each time a new sales order is raised." },
+  postVendorPayment: { can: "can register payments made to vendors.", note: "An accountant or administrator must still post each one." },
+  postPayment: { can: "can register payments received from customers and send customers a pay link.", note: "An accountant or administrator must still post each payment they register." },
+  EditCreditLimit: { can: "can set how much each customer is allowed to owe.", note: "Only administrators can change a customer's balance." },
+  notifyPricelistChange: { can: "gets a notification when a product's selling price changes." },
+  notifyPriceChange: { can: "gets a notification when a product's buying price changes." },
+  eventManager: { can: "can create events, give out and cancel tickets, and check people in at the door." },
+  eventCheckIn: { can: "can check tickets in at the door.", note: "They can't create events or cancel tickets." },
+  isHRM: {
+    can: "can add staff and change their profiles, run and pay payroll, and manage leave, appraisals and recruitment.",
+    note: "They will see everyone's salary. Only an administrator can change the access settings on this page.",
+  },
+  allowInternalTransfers: { can: "can approve or decline purchase orders and stock transfers, and put the goods into stock.", note: "They are told when one needs approval." },
+  isHelpDeskOfficer: { can: "can work on every customer support ticket: take it, assign it, reply and mark it resolved." },
+  cancelInvoice: { can: "can cancel invoices, approve returned goods and answer return requests from the online store." },
+  requestLeave: { can: "can ask for time off.", note: "Set how many days they have under Work Information." },
+  approveLeave: { can: "can approve or decline staff requests for time off." },
+  isAccountant: {
+    can: "can post customer and vendor payments, prepare journal entries, reconcile the bank, refund customers and see the VAT report.",
+    note: "The income statement, balance sheet and chart of accounts need Chief Financial Officer.",
+  },
+  c_levelDash: { can: "sees the business dashboard, with sales totals and charts for the whole business, and where staff are on the map." },
+  ReportUser: { can: "can open and download reports: sales, deliveries, stock, customer debts, cash register, expenses, credit risk and VAT." },
+  isSalesRep: { can: "uses the Sales Portal to sell from a phone.", note: "They can no longer sign in to the ERP, and it takes one Field sales seat." },
+};
