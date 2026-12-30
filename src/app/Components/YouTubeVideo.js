@@ -43,11 +43,12 @@ function warmUpPlayer() {
   }
 }
 
-export default function YouTubeVideo({ id, title }) {
+/** `portrait`: a tall (9:16) video. `poster`: our own cover picture (YouTube's covers are wide, with bars at the sides of a tall video). */
+export default function YouTubeVideo({ id, title, portrait = false, poster }) {
   const [playing, setPlaying] = useState(false);
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-zinc-900 shadow-xl ring-1 ring-zinc-900/10">
+    <div className={`relative w-full overflow-hidden rounded-2xl bg-zinc-900 shadow-xl ring-1 ring-zinc-900/10 ${portrait ? "aspect-[9/16]" : "aspect-video"}`}>
       {playing ? (
         <iframe
           src={`${PLAYER_ORIGIN}/embed/${id}?autoplay=1&rel=0&modestbranding=1`}
@@ -77,6 +78,17 @@ export default function YouTubeVideo({ id, title }) {
           aria-label={`Play video: ${title}`}
           className="group absolute inset-0 block h-full w-full cursor-pointer"
         >
+          {poster ? (
+            <img
+              src={poster}
+              alt=""
+              width={portrait ? 720 : 1280}
+              height={portrait ? 1280 : 720}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition-opacity group-hover:opacity-90"
+            />
+          ) : (
           <picture>
             <source
               type="image/webp"
@@ -96,6 +108,7 @@ export default function YouTubeVideo({ id, title }) {
               className="h-full w-full object-cover transition-opacity group-hover:opacity-90"
             />
           </picture>
+          )}
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition-transform group-hover:scale-110 group-focus-visible:scale-110 sm:h-20 sm:w-20">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="ml-1 h-7 w-7 sm:h-9 sm:w-9">

@@ -102,6 +102,10 @@ The video on badesolutions.com.ng plays from YouTube (@BadeERP). To change it, p
 title in `<YouTubeVideo>` in `src/app/LandingPage.js`. It must be a landscape (16:9) video with embedding
 allowed; the cover picture comes from YouTube. Change the id before deleting an old video.
 
+The Sales Portal's page (`/SalesPortal`) plays its own, tall (9:16) video: `PORTAL_VIDEO` in
+`src/app/SalesPortal/page.js` (empty hides it), with our cover `public/sales-portal-video-poster.jpg`. That page is public: the location
+check of the reps' screens (`Components/GpsTracker.js`) skips it.
+
 ## Store ads
 
 A business can advertise its online products in other businesses' stores, and a business that shows

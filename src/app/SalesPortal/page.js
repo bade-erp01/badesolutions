@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle } from "lucide-react";
+import YouTubeVideo from "../Components/YouTubeVideo";
+
+// the Sales Portal video on YouTube (@BadeERP), a tall one; empty hides the section
+const PORTAL_VIDEO = "wIbac0Q3LMk";
 
 export default function SalesPortalLanding() {
   const [email, setEmail] = useState("");
@@ -69,6 +73,37 @@ export default function SalesPortalLanding() {
           </div>
         </div>
       </section>
+
+      {/* Product video */}
+      {PORTAL_VIDEO && (
+        <section aria-labelledby="video-heading" className="bg-white px-4 pt-14 sm:px-6 sm:pt-20">
+          <div className="mx-auto grid max-w-5xl items-center gap-10 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-16">
+            <div className="mx-auto w-full max-w-xs md:order-first">
+              <YouTubeVideo id={PORTAL_VIDEO} title="The BADE Sales Portal in 44 seconds" portrait poster="/sales-portal-video-poster.jpg" />
+            </div>
+            <div className="order-first text-center md:order-none md:text-left">
+              <h2 id="video-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">
+                See the Sales Portal in action
+              </h2>
+              <p className="mt-4 text-lg text-slate-600">What your reps do on their phone, and what you see, in 44 seconds.</p>
+              <ul className="mt-8 hidden space-y-4 text-left md:block">
+                {[
+                  "Today's route, with call, chat and directions",
+                  "What each customer owes, and their credit limit",
+                  "Orders taken from the stock you really have",
+                  "Payments recorded, then confirmed by accounts",
+                  "Shelf counts, statements and chat with the office",
+                ].map((t) => (
+                  <li key={t} className="flex gap-3">
+                    <CheckCircle className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
+                    <span className="text-slate-700">{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Features */}
       <section className="py-14 sm:py-20 px-4 sm:px-6 bg-white">

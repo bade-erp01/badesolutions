@@ -1,10 +1,19 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { MapPin, RefreshCcw, Loader2, ShieldAlert } from "lucide-react";
 
 
+// The reps' screens (sign-in included) need the phone's location. The public page about the portal
+// (/SalesPortal) doesn't: a visitor is never asked for it, and never blocked.
 export default function LocationGuard({ children }) {
+  const pathname = usePathname() || "";
+  if (/^\/SalesPortal\/?$/.test(pathname)) return children;
+  return <LocationGate>{children}</LocationGate>;
+}
+
+function LocationGate({ children }) {
   const [status, setStatus] = useState("checking"); // checking | granted | denied | unavailable
   const [isRequesting, setIsRequesting] = useState(false);
   const pollRef = useRef(null);
