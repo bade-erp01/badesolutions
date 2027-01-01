@@ -3,6 +3,7 @@ import "./globals.css";
 import ClientProvider from "./ClientProvider";
 import PostHogProvider from "./Components/PostHogProvider";
 import FeedbackHost from "./Components/FeedbackHost";
+import PwaRoot from "./Components/pwa/PwaRoot";
 import { Analytics } from "@vercel/analytics/next"
 import { headers } from "next/headers";
 import { CORE_KEYWORDS, ORG_NAME, SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -86,6 +87,10 @@ export const metadata = {
     apple: "/apple-touch-icon.png",
   },
 
+  // The ERP installs as "BADE". The Sales Portal, merchant and delivery layouts name their own file, so
+  // this is a plain file (an app/manifest.js would win over theirs).
+  manifest: "/manifest.webmanifest",
+
   appleWebApp: {
     capable: true,
     title: "BADE",
@@ -151,6 +156,7 @@ export default async function RootLayout({ children }) {
               className="relative left-[calc(50%-11rem)] aspect-1155/678 w-[36rem] -translate-x-1/2 rotate-[30deg] bg-gradient-to-tr from-[#2e282b] to-[#2b2b30] opacity-30 sm:left-[calc(50%-30rem)] sm:w-[72rem]"
             /> 
           </div> 
+          <PwaRoot />
           <ClientProvider>
             <PostHogProvider>
               {children}

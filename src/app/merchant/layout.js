@@ -4,12 +4,12 @@
 // (public/merchant/: manifest, service worker, offline page).
 import { SessionProvider } from "@/portals/merchant/lib/session";
 import { PwaRegister } from "@/portals/merchant/components/Pwa";
-import PortalManifest from "@/portals/PortalManifest";
 
 export const metadata = {
   title: { absolute: "BADE Merchant" }, // not "… | B.A.D.E ERP"
   description: "Your products, stock, sales and purchase orders at the businesses you supply. Powered by BADE ERP.",
   applicationName: "BADE Merchant",
+  manifest: "/merchant/manifest.webmanifest", // installs as its own app
   authors: [{ name: "BADE ERP", url: "https://badesolutions.com.ng" }],
   creator: "BADE ERP",
   publisher: "BADE ERP",
@@ -37,7 +37,6 @@ export const viewport = {
 export default function MerchantPortalLayout({ children }) {
   return (
     <div className="bade-portal antialiased">
-      <PortalManifest portal="merchant" />
       <SessionProvider>
         <PwaRegister />
         {children}

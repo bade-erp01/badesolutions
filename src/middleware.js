@@ -36,7 +36,7 @@ const NOINDEX_PATH = new RegExp(
     String.raw`^/[^/]+/(?:V4|V5|account|Account_Activation|Apps|Forgot_password|Reset_password|SetUp|User_Activation)(?:/|$)`,
     String.raw`^/SalesPortal(?:/|$)`,
     String.raw`^/(?:Order|Search|timeoff-request|Referrer)(?:/|$)`,
-    String.raw`^/(?:onboarding-success|onbarding-error|offline)(?:/|$)`,
+    String.raw`^/(?:onboarding-success|onbarding-error|open)(?:/|$)`,
     String.raw`^/jobs/(?:status|interview|offer)(?:/|$)`, // a candidate's own status / interview links (signed)
     String.raw`^/events/(?:ticket|order)(?:/|$)`, // a ticket holder's own ticket / order page (signed)
     String.raw`^/(?:merchant|delivery)(?:/|$)`, // the merchant and delivery portals

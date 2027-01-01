@@ -34,6 +34,22 @@ The first time a page is opened it can take a minute or more to compile.
 | `src/components/ui` | Base components (shadcn/ui) |
 | `src/app/merchant`, `src/app/delivery`, `src/portals` | The merchant and delivery portals (moved in from their own apps on 15 Dec 2026), at `/merchant` and `/delivery` of this site; their own colours in `src/portals/portal-theme.css` |
 
+## Installing BADE as an app
+
+People can install the ERP on a phone or computer. It opens at `/open`, which goes to their dashboard, or
+to the login page when they are signed out.
+
+| Piece | Where |
+|---|---|
+| Name, icons, start address | `public/manifest.webmanifest`. The Sales Portal, merchant and delivery layouts name their own file in `metadata.manifest`, so each installs as its own app |
+| The install link must be in `<head>` | `htmlLimitedBots` in `next.config.mjs`. Without it Next sends it in `<body>` and browsers never offer to install |
+| "Install BADE" card on the dashboard | `src/app/Components/pwa/InstallCard.js`. Waits for the notifications question, tours and announcements. "Not now" hides it for 3, then 14, then 30 days. On iPhone the notifications question shows the steps instead |
+| Row in Getting started | `src/app/Components/pwa/InstallRow.js` |
+| Offline page | `public/sw.js` and `public/offline.html`. Only that page is kept on the device, never ERP pages or figures |
+| Android icon | `public/icons/maskable-512.png`: the word must stay inside the middle 80%, Android cuts the corners |
+
+`next dev` doesn't register the offline worker. To test installing, use `npx next build` and `npx next start`.
+
 ## Screens added in December 2026
 
 The rules live in the backend; its `README.md` and `docs/go-live-2026-12.md` say how each works and

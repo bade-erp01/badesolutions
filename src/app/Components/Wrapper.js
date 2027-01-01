@@ -42,6 +42,7 @@ import { Separator } from "@/components/ui/separator";
 import { Input } from "@/components/ui/input";
 import ThemeToggle from "@/components/theme-toggle.jsx";
 import GettingStarted from "@/app/Components/onboarding/GettingStarted";
+import InstallCard from "@/app/Components/pwa/InstallCard";
 import { mayBeStarting, StarterToggle, useOnboarding } from "@/app/Components/onboarding/useOnboarding";
 import { useUser } from "@/components/UserProvider";
 import CookiesPolicyAlert from "@/app/Components/Cookies";
@@ -552,6 +553,9 @@ export default function Wrapper({ children }) {
             {children}
           </PrivacyIdleOverlay>
         </div>
+
+        {/* "Install BADE", on the home page only */}
+        {isDashboard && user?.user && user?.business && <InstallCard />}
 
         {/* anonymous page counts (which screens are used on phones) */}
         <UsageBeacon />

@@ -13,6 +13,7 @@ import { CheckCircle2, Circle, Compass, Loader2, PlayCircle, Users } from "lucid
 import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import InstallRow from "@/app/Components/pwa/InstallRow";
 import { runTour } from "./runTour";
 import { reloadOnboarding, useOnboarding } from "./useOnboarding";
 
@@ -126,6 +127,7 @@ export default function GettingStarted({ base, isAdmin = false, isHome = false, 
               </li>
             ))}
           </ul>
+          <InstallRow className="mt-2" />
 
           <div className="mt-5 flex flex-wrap gap-2 border-t pt-4">
             <Button size="sm" variant="outline" className="gap-1 text-xs" onClick={() => { setOpen(false); start("shell"); }}>

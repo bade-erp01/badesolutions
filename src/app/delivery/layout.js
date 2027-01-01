@@ -6,12 +6,12 @@ import { SessionProvider } from "@/portals/delivery/lib/session";
 import { PwaRegister } from "@/portals/delivery/components/Pwa";
 import PushNotifications from "@/portals/delivery/components/PushNotifications";
 import LocationBeacon from "@/portals/delivery/components/LocationBeacon";
-import PortalManifest from "@/portals/PortalManifest";
 
 export const metadata = {
   title: { absolute: "BADE Deliveries" }, // not "… | B.A.D.E ERP"
   description: "Your deliveries: confirm each drop with the customer's code, a photo and a signature. Powered by BADE ERP.",
   applicationName: "BADE Deliveries",
+  manifest: "/delivery/manifest.webmanifest", // installs as its own app
   authors: [{ name: "BADE ERP", url: "https://badesolutions.com.ng" }],
   creator: "BADE ERP",
   publisher: "BADE ERP",
@@ -39,7 +39,6 @@ export const viewport = {
 export default function DeliveryPortalLayout({ children }) {
   return (
     <div className="bade-portal antialiased">
-      <PortalManifest portal="delivery" />
       <SessionProvider>
         <PwaRegister />
         <PushNotifications />

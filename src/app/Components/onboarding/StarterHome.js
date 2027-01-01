@@ -11,6 +11,7 @@ import { ArrowRight, CheckCircle2, Circle, FileSpreadsheet, Loader2 } from "luci
 import api from "@/lib/api";
 import { useErpBase } from "@/lib/useErpBase";
 import { Button } from "@/components/ui/button";
+import InstallRow from "@/app/Components/pwa/InstallRow";
 import { ErrorMessage, SuccessToast } from "../../../../Functions/Mics";
 import { reloadOnboarding, setShowEverything } from "./useOnboarding";
 
@@ -87,6 +88,8 @@ export default function StarterHome({ starter, name, business }) {
           </li>
         ))}
       </ol>
+
+      <InstallRow className="rounded-2xl bg-card px-4" />
 
       <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <p>Your full dashboard opens when these are done, or on {day(starter.endsAt)}.</p>

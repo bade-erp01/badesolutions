@@ -10,7 +10,6 @@ import PushNotificationGate from "@/app/Components/PushNotificationGate";
 import { WebSocketProvider } from "@/app/Components/WebSocketProvider";
 import { ChatAlerts } from "@/app/Components/chat/ChatButton";
 import InstallPrompt from "./_ui/InstallPrompt";
-import SalesManifest from "./_ui/SalesManifest";
 import { SalesTheme } from "./_ui/theme";
 import { THEME_BOOT } from "./_ui/themeBoot";
 
@@ -21,6 +20,7 @@ export const metadata = {
   title: { default: "BADE Sales", template: "%s · BADE Sales" },
   description: "Your route, customers, products, orders and stock checks. Powered by BADE ERP.",
   applicationName: "BADE Sales",
+  manifest: "/salesportal.webmanifest", // installs as "BADE Sales", opening on the Sales Portal
   appleWebApp: { capable: true, title: "BADE Sales", statusBarStyle: "default" },
 };
 
@@ -65,8 +65,6 @@ export default async function layout({ children }) {
       />
       <SalesTheme />
       <LocationGuard>
-        {/* installs as "BADE Sales", opening on the Sales Portal */}
-        <SalesManifest />
         {hasValidSession ? signedIn : (
           <>
             {children}

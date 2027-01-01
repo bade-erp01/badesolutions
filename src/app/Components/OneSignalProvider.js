@@ -45,7 +45,7 @@ export function initOneSignal() {
   if (!initPromise) {
     initPromise = OneSignal.init({
       appId,
-      // Own scope so it doesn't replace the next-pwa worker (/sw.js) at "/".
+      // Own scope so it doesn't replace the offline-page worker (/sw.js) at "/".
       serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
       serviceWorkerParam: {
         scope: "/push/onesignal/",

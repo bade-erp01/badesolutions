@@ -1,24 +1,9 @@
-import nextPWA from "next-pwa";
-
 /** @type {import('next').NextConfig} */
-
-const withPWA = nextPWA({
-  dest: "public",
-  register: true,
-  skipWaiting: true,
-  disable: process.env.NODE_ENV === "development", // disables PWA in dev
-  // Next 15 app router doesn't serve app-build-manifest.json; precaching it 404s
-  // and aborts the whole service worker install.
-  buildExcludes: [/app-build-manifest\.json$/],
-  // Keep the OneSignal worker (its own scope) and the PDF guides (only opened when asked for) out of the next-pwa precache.
-  publicExcludes: ["!noprecache/**/*", "!push/**/*", "!guides/**/*"],
-  fallbacks: {
-    document: "/offline",
-  },
-});
-
 const nextConfig = {
   reactStrictMode: true,
+  // Put each page's title, description and manifest in <head> for everyone. Next otherwise sends them late,
+  // into <body>, where browsers ignore the manifest and never offer to install BADE.
+  htmlLimitedBots: /.*/,
   outputFileTracingRoot: process.cwd(),
 
   // Local testing only. ERP_API_PROXY=http://localhost:3000 (with NEXT_PUBLIC_API_URL=same-origin)
@@ -140,4 +125,4 @@ const nextConfig = {
   },
 };
 
-export default withPWA(nextConfig);
+export default nextConfig;

@@ -46,5 +46,3 @@ Functions/Functions.js
 # product-video and marketing tooling: kept locally, not in the repo
 /marketing-videos/
 
-# next-pwa build output: a new random name on every build
-/public/fallback-*.js

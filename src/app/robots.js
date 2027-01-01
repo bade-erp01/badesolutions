@@ -18,7 +18,7 @@ export default function robots() {
           "/timeoff-request/",
           "/onboarding-success",
           "/onbarding-error",
-          "/offline",
+          "/open", // where the installed app starts
         ],
       },
     ],
